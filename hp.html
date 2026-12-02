@@ -43,6 +43,9 @@ a:focus-visible,button:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 .main,.side{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
 .card{padding:22px 20px;border-radius:10px;background:#fff}
 .card h2{font-size:21px;color:var(--main);margin-bottom:12px}
+.camfig .live,.camfig .maint{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+.camfig .live img{width:100%;height:100%;object-fit:cover}
+.camcap{max-width:1180px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--sub)}
 .notice{padding:14px 18px;border-radius:14px;background:#fdebe7;color:#8a2412;font-weight:700}
 .live{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#b9b2a4}
 .live img{width:100%;height:100%;object-fit:cover}
@@ -176,26 +179,30 @@ function render({ ds, st, prof, tags }) {
     : open === false ? '<span class="chip off">営業時間外</span>' : '';
   const place = `${ds.prefecture || ''}${ds.city || ''}`;
   const all = ((prof && prof.photos && prof.photos.length ? prof.photos : ds.imageStoragePaths) || []).filter(Boolean).slice(0, 10).map(storageUrl);
-  const photos = all.slice(0, 3), more = all.slice(3);
   const face = prof && prof.face;
   const story = (prof && prof.story) || ds.description || '';
   let cam = camUrl(ds), sample = false;
   if (!cam && !PROD && tags.length) { cam = SAMPLE_SHELF; sample = true; } // テスト用の店：見本の売場写真に札を出す
   const map = ds.location ? `https://www.google.com/maps/search/?api=1&query=${ds.location.latitude},${ds.location.longitude}` : '';
 
-  const gallery = photos.length
-    ? `<div class="gallery"><div class="slides n${photos.length}" id="slides">${photos.map((p, i) => `<figure><img src="${esc(p)}" alt="${esc(ds.name)}の写真${i + 1}" ${i ? 'loading="lazy"' : ''}></figure>`).join('')}</div>
-       ${photos.length > 1 ? `<p class="count" id="count">1 / ${photos.length}</p>` : ''}</div>`
-    : '<div class="gallery"><div class="nophoto"></div></div>';
-
-  let camHtml = '';
-  if (cam || (st && st.maintenance)) {
+  // 一番上：カメラがある店は「今の売場」を先頭に、続けてお店の写真
+  const hasCam = !!(cam || (st && st.maintenance));
+  let camSlide = '';
+  if (hasCam) {
     const body = closed ? `<div class="maint">${CAM}<b>本日は臨時休業です</b><span>またのお越しをお待ちしています</span></div>`
       : st && st.maintenance ? `<div class="maint">${CAM}<b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>`
-      : !cameraHours(ds.businessHours) ? `<div class="maint">${CAM}<b>本日の営業は終了しました</b><span>営業時間は右（下）の表をご覧ください</span></div>`
-      : `<div class="live"><img src="${esc(cam)}" alt="今の売場の様子">${window.MIEVEGI_TAGS.html(tags, false)}<p class="tag">● LIVE</p></div>${sample ? '<p class="note">テスト用の店なので、見本の売場写真に札を出しています。</p>' : ''}`;
-    camHtml = `<section class="card"><h2>今の売場</h2>${body}<p class="note">行く前に、並んでいる野菜を確認できます。</p></section>`;
+      : !cameraHours(ds.businessHours) ? `<div class="maint">${CAM}<b>本日の営業は終了しました</b><span>また明日の売場をお楽しみに</span></div>`
+      : `<div class="live"><img id="camimg" src="${esc(cam)}" alt="今の売場の様子">${window.MIEVEGI_TAGS.html(tags, false)}<p class="tag">● LIVE 今の売場</p></div>`;
+    camSlide = `<figure class="camfig">${body}</figure>`;
   }
+  const heroPhotos = all.slice(0, hasCam ? 2 : 3), more = all.slice(hasCam ? 2 : 3);
+  const n = (hasCam ? 1 : 0) + heroPhotos.length;
+  const gallery = n
+    ? `<div class="gallery"><div class="slides n${n}" id="slides">${camSlide}${heroPhotos.map((p, i) => `<figure><img src="${esc(p)}" alt="${esc(ds.name)}の写真${i + 1}" ${i || hasCam ? 'loading="lazy"' : ''}></figure>`).join('')}</div>
+       ${n > 1 ? `<p class="count" id="count">1 / ${n}</p>` : ''}</div>
+       ${hasCam ? `<p class="camcap">いちばん上は今の売場です。${sample ? '（テスト用の店なので、見本の売場写真に札を出しています）' : '行く前に、並んでいる野菜を確認できます。'}</p>` : ''}`
+    : '<div class="gallery"><div class="nophoto"></div></div>';
+  const camHtml = '';
   const order = [['monday',1],['tuesday',2],['wednesday',3],['thursday',4],['friday',5],['saturday',6],['sunday',0]];
   const tk = todayKey();
   const hours = ds.businessHours
@@ -221,7 +228,7 @@ function render({ ds, st, prof, tags }) {
       ${story || face ? `<section class="card"><h2>わたしたちのこだわり</h2>
         ${face ? `<img src="${esc(face)}" alt="生産者の写真" style="float:right;width:112px;height:112px;margin:0 0 10px 14px;border-radius:50%;object-fit:cover;shape-outside:circle()">` : ''}
         <p class="story">${esc(story)}</p></section>` : ''}
-      ${more.length ? `<section class="card"><h2>写真</h2><div class="thumbs">${more.map((u, i) => `<button class="th" data-big="${esc(u)}" aria-label="写真${i + 4}を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : ''}
+      ${more.length ? `<section class="card"><h2>写真</h2><div class="thumbs">${more.map((u, i) => `<button class="th" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : ''}
     </div>
     <aside class="side">
       <section class="card"><h2>営業時間</h2><dl class="dl">${hours}</dl></section>
@@ -238,16 +245,28 @@ function render({ ds, st, prof, tags }) {
     lb.innerHTML = `<img src="${esc(b.dataset.big)}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); lb.focus();
   }));
   const sl = document.getElementById('slides'), ct = document.getElementById('count');
-  if (sl && ct) sl.addEventListener('scroll', () => { ct.textContent = `${Math.round(sl.scrollLeft / sl.clientWidth) + 1} / ${photos.length}`; }, { passive: true });
+  if (sl && ct) sl.addEventListener('scroll', () => { ct.textContent = `${Math.round(sl.scrollLeft / sl.clientWidth) + 1} / ${n}`; }, { passive: true });
 }
 
+let DATA = null;
+function rerender() { // スクロール位置を保ったまま描き直す
+  const y = window.scrollY, sl = document.getElementById('slides'), x = sl ? sl.scrollLeft : 0;
+  render(DATA); window.scrollTo(0, y); const s2 = document.getElementById('slides'); if (s2) s2.scrollLeft = x;
+}
 async function load() {
   if (!ID) { app.innerHTML = '<p class="note" style="padding:16px">お店が指定されていません。</p>'; return; }
   try {
-    const data = PROD ? await loadProd() : await loadDev();
-    if (!data) { app.innerHTML = '<p class="note" style="padding:16px">お店が見つかりません。</p>'; return; }
-    render(data);
-  } catch (e) { app.innerHTML = '<p class="note" style="padding:16px">読み込めませんでした。少し待ってから開き直してください。</p>'; }
+    DATA = PROD ? await loadProd() : await loadDev();
+    if (!DATA) { app.innerHTML = '<p class="note" style="padding:16px">お店が見つかりません。</p>'; return; }
+    render(DATA);
+  } catch (e) { app.innerHTML = '<p class="note" style="padding:16px">読み込めませんでした。少し待ってから開き直してください。</p>'; return; }
+  if (!PROD) {
+    // 直売所の方が札や表示を変えたら、開いているページにすぐ反映する
+    DEV.db.doc('mievegiTags/' + ID).onSnapshot(d => { DATA.tags = window.MIEVEGI_TAGS.todays(d.exists ? d.data() : null); rerender(); });
+    DEV.db.doc('mievegiStatus/' + ID).onSnapshot(d => { DATA.st = d.exists ? d.data() : null; rerender(); });
+  }
+  // カメラの画像は1分ごとに新しくする
+  setInterval(() => { const im = document.getElementById('camimg'); if (im && !/^data:/.test(im.src) && !im.src.includes('photoGallaryPosts')) im.src = im.src.replace(/([?&]t=)\d+/, '$1' + Date.now()); }, 60 * 1000);
 }
 load();
 }
