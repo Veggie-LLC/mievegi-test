@@ -1,0 +1,37 @@
+/* 見えベジ：売場の札（カメラ画像の上に置く「新入荷」「おすすめ」など）
+   位置は画像の幅・高さに対する割合（0〜100）で持つので、スマホでもPCでも同じ場所に立つ。 */
+window.MIEVEGI_TAGS = (() => {
+  const KINDS = {
+    new:  { label: '新入荷',     bg: '#1f5a32', fg: '#ffffff' },
+    pick: { label: 'おすすめ',   bg: '#e0462c', fg: '#ffffff' },
+    few:  { label: '残りわずか', bg: '#ffd34d', fg: '#3a2a00' },
+    sold: { label: '売り切れ',   bg: '#5d655f', fg: '#ffffff' }
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const clamp = n => Math.max(0, Math.min(100, +n || 0));
+  // 今日の札だけを返す（前の日の札は自動で消えた扱い）
+  const todays = doc => (doc && doc.date === today() && Array.isArray(doc.tags)) ? doc.tags : [];
+  const css = `
+  .mvtags{position:absolute;inset:0;pointer-events:none}
+  .mvtag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto}
+  .mvtag .b{display:flex;flex-direction:column;align-items:flex-start;max-width:150px;padding:4px 9px 5px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.35);font:700 13px/1.3 "Zen Kaku Gothic New",sans-serif;text-align:left}
+  .mvtag .k{font-size:10px;letter-spacing:.04em;opacity:.95}
+  .mvtag .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
+  .mvtag .p{font-size:12px}
+  .mvtag.sold .n{text-decoration:line-through}
+  .mvtag .s{width:2px;height:10px}
+  .mvtag .d{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  @media (min-width:900px){.mvtag .b{font-size:14px;max-width:180px}.mvtag .n{max-width:162px}}`;
+  function injectCss() { if (document.getElementById('mvtags-css')) return; const s = document.createElement('style'); s.id = 'mvtags-css'; s.textContent = css; document.head.appendChild(s); }
+  // 札のHTML（editable のときは各札に data-tag 番号を付ける）
+  function html(tags, editable) {
+    injectCss();
+    return `<div class="mvtags">${(tags || []).map((t, i) => { const k = KINDS[t.kind] || KINDS.new;
+      return `<${editable ? 'button type="button"' : 'div'} class="mvtag ${t.kind === 'sold' ? 'sold' : ''}" ${editable ? `data-tag="${i}" aria-label="${esc(k.label)} ${esc(t.name)}の札を直す"` : ''}
+        style="left:${clamp(t.x)}%;top:${clamp(t.y)}%;${editable ? 'border:0;background:none;padding:0;cursor:pointer;' : ''}">
+        <span class="b" style="background:${k.bg};color:${k.fg}"><span class="k">${esc(k.label)}</span>${t.name ? `<span class="n">${esc(t.name)}</span>` : ''}${t.price ? `<span class="p">${esc(t.price)}</span>` : ''}</span>
+        <span class="s" style="background:${k.bg}"></span><span class="d" style="background:${k.bg}"></span></${editable ? 'button' : 'div'}>`; }).join('')}</div>`;
+  }
+  return { KINDS, html, todays, today, clamp, esc };
+})();

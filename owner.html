@@ -52,13 +52,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
+<script src="tags.js"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -77,6 +78,38 @@ function camImage(ds) {
   const cam = (ds.cameras || []).find(c => c && c.mac);
   if (cam) return `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + cam.mac + '/latest.png')}?alt=media&t=${Date.now()}`;
   return null;
+}
+
+/* ===== 売場の札 ===== */
+const TG = window.MIEVEGI_TAGS;
+// テスト用の店にはカメラがないので、見本の売場写真を使う（本番の公開写真・読み取りのみ）
+const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
+async function saveTags(tags) {
+  await db.doc('mievegiTags/' + S.link.directSaleId).set({ tags, date: TG.today(), updatedAt: DEV.now() });
+  S.tags = tags;
+}
+function tagsView() {
+  const cam = camImage(S.ds), img = cam || SAMPLE_SHELF, ed = S.tagEdit;
+  const mark = ed ? `<div style="position:absolute;left:${ed.x}%;top:${ed.y}%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;background:#e0462c;box-shadow:0 0 0 3px rgba(224,70,44,.4);pointer-events:none"></div>` : '';
+  let form = '';
+  if (ed) {
+    form = `<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border:1.5px solid var(--green);border-radius:8px">
+      <p style="margin:0;font-weight:700">${ed.i >= 0 ? '札を直す' : '赤い丸の場所に札を置きます'}</p>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${Object.entries(TG.KINDS).map(([k, v]) =>
+        `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="min-height:44px;border-radius:8px;border:${ed.kind === k ? '3px solid var(--ink)' : '1px solid #d5cdbd'};background:${v.bg};color:${v.fg};font:700 15px 'Zen Kaku Gothic New',sans-serif">${v.label}</button>`).join('')}</div>
+      <label class="note" style="margin:0;color:var(--ink);font-weight:700">品目（なくてもOK）<input id="tgName" maxlength="14" placeholder="例：朝どれトマト" value="${esc(ed.name)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
+      <label class="note" style="margin:0;color:var(--ink);font-weight:700">値段（なくてもOK）<input id="tgPrice" maxlength="10" placeholder="例：200円" value="${esc(ed.price)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
+      <button class="big solid" id="tgPut" ${S.busy ? 'disabled' : ''}>${ed.i >= 0 ? 'この内容に直す' : 'ここに札を置く'}</button>
+      ${ed.i >= 0 ? `<button class="big ghost" style="border:1.5px solid #b8321b;color:#b8321b" id="tgDel">この札を外す</button>` : ''}
+      <button class="big ghost" id="tgCancel">やめる</button></div>`;
+  }
+  return `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+    <h2>売場に札を立てる</h2>
+    <p class="note">画像をタップすると、その場所に「新入荷」「おすすめ」などの札を置けます。お客さんが見る売場の映像に、そのまま出ます。札は毎日、閉店時間に自動で消えます。</p>
+    <div class="shot" id="tagimg" style="cursor:crosshair;overflow:visible"><img src="${esc(img)}" alt="札を置く売場の画像" style="width:100%;height:100%;object-fit:cover;border-radius:6px">${TG.html(S.tags, true)}${mark}</div>
+    ${cam ? '' : '<p class="note" style="margin:0">テスト用の店にはカメラがないので、見本の売場写真を使っています。</p>'}
+    ${form || (S.tags.length ? `<p class="note" style="margin:0">いま ${S.tags.length} 枚の札を立てています（最大12枚）。札をタップすると直せます。</p><button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="tgClear" ${S.busy ? 'disabled' : ''}>札をぜんぶ外す</button>` : '')}
+  </section>`;
 }
 
 /* ===== 写真（最大10枚＋生産者の写真） ===== */
@@ -205,6 +238,7 @@ function render() {
     body += on
       ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
       : `<button class="big alert" id="open">カメラが映らないとき</button>`;
+    body += tagsView();
     body += `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>今日の営業</h2>` + (closedToday()
       ? `<div class="box warn"><p><b>今日（${todayJa()}）は「臨時休業」と表示しています</b><br>明日になると自動で元に戻ります。</p></div>
@@ -243,6 +277,8 @@ async function loadState() {
   S.st = snap.exists ? snap.data() : null;
   S.story = prof.exists ? (prof.data().story || '') : '';
   S.links = prof.exists ? (prof.data().links || {}) : {};
+  const tg = await db.doc('mievegiTags/' + S.link.directSaleId).get();
+  S.tags = TG.todays(tg.exists ? tg.data() : null);
 }
 async function act(fn, ok) {
   S.busy = true; render();
@@ -292,6 +328,23 @@ async function fixed() {
 
 app.addEventListener('click', e => {
   const id = e.target.id;
+  const tagBtn = e.target.closest('[data-tag]');
+  if (tagBtn) { const i = +tagBtn.dataset.tag, t = S.tags[i]; S.tagEdit = { i, x: t.x, y: t.y, kind: t.kind, name: t.name || '', price: t.price || '' }; render(); return; }
+  const box = e.target.closest('#tagimg');
+  if (box) {
+    if (!S.tagEdit && S.tags.length >= 12) { alert('札は12枚までです。いらない札を外してください。'); return; }
+    const r = box.getBoundingClientRect();
+    const x = Math.round(TG.clamp((e.clientX - r.left) / r.width * 100)), y = Math.round(TG.clamp((e.clientY - r.top) / r.height * 100));
+    S.tagEdit = S.tagEdit ? { ...S.tagEdit, x, y } : { i: -1, x, y, kind: 'new', name: '', price: '' }; render(); return;
+  }
+  const kd = e.target.closest('[data-kind]');
+  if (kd && S.tagEdit) { S.tagEdit.kind = kd.dataset.kind; render(); return; }
+  if (id === 'tgCancel') { S.tagEdit = null; render(); return; }
+  if (id === 'tgPut') { const ed = S.tagEdit, t = { x: ed.x, y: ed.y, kind: ed.kind, name: ed.name.trim().slice(0, 14), price: ed.price.trim().slice(0, 10) };
+    const tags = S.tags.slice(); if (ed.i >= 0) tags[ed.i] = t; else tags.push(t);
+    act(async () => { await saveTags(tags); S.tagEdit = null; }, '札を置きました。'); return; }
+  if (id === 'tgDel') { const tags = S.tags.filter((_, i) => i !== S.tagEdit.i); act(async () => { await saveTags(tags); S.tagEdit = null; }, '札を外しました。'); return; }
+  if (id === 'tgClear' && confirm('札をぜんぶ外しますか？')) { act(() => saveTags([]), '札をぜんぶ外しました。'); return; }
   if (id === 'open') { S.mode = 'form'; S.showImg = true; S.report = true; S.msg = ''; render(); }
   if (id === 'cancel') { S.mode = 'view'; render(); }
   if (id === 'send') send();
@@ -318,6 +371,11 @@ app.addEventListener('click', e => {
     const links = { instagram: v('lkIg'), line: v('lkLine'), web: v('lkWeb') };
     act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ links, updatedAt: DEV.now() }, { merge: true }), 'リンクを保存しました。');
   }
+});
+app.addEventListener('input', e => {
+  if (!S.tagEdit) return;
+  if (e.target.id === 'tgName') S.tagEdit.name = e.target.value;
+  if (e.target.id === 'tgPrice') S.tagEdit.price = e.target.value;
 });
 app.addEventListener('change', e => {
   if (e.target.id === 'cImg') S.showImg = e.target.checked;
