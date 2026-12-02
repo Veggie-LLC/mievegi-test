@@ -48,7 +48,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 const ST = { new: ['未対応', 'var(--red)'], working: ['対応中', 'var(--orange)'], done: ['解決済み', 'var(--green)'] };
-const S = { user: null, admin: false, reports: [], maint: [], msg: '', unsub: null };
+const S = { user: null, admin: false, reports: [], maint: [], links: [], stores: [], msg: '', unsub: null };
 
 function render() {
   if (!S.user) {
@@ -73,21 +73,42 @@ function render() {
     <section style="border:2px solid ${open.length ? '#e0462c' : 'transparent'}"><h2>未対応・対応中の報告（${open.length}件）</h2>
       ${open.length ? open.map(repHtml).join('') : '<p class="note">いまは報告がありません。</p>'}</section>
     <section><h2>「調整中」を表示している直売所（${S.maint.length}店）</h2>
-      ${S.maint.length ? S.maint.map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}</p><p class="note">${d.mievegiMaintenance.since ? fmt(d.mievegiMaintenance.since) + 'から' : ''}</p></div>
+      ${S.maint.length ? S.maint.map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}</p><p class="note">${d.since ? fmt(d.since) + 'から' : ''}</p></div>
         <div class="btns"><button class="btn line" data-off="${esc(d.id)}">表示を解除する</button></div></div>`).join('') : '<p class="note">ありません。</p>'}</section>
+    <section><h2>直売所の専用リンク</h2>
+      <p class="note" style="margin-bottom:8px">直売所の方にはこのリンクをLINEなどで送ります。ログインは要りません。漏れたときは「無効にする」を押して、新しいリンクを発行してください。</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <label for="lsel" class="note">直売所</label>
+        <select id="lsel" style="min-height:44px;min-width:240px;font:15px 'Zen Kaku Gothic New',sans-serif;border:1px solid #b9b2a4;border-radius:10px;padding:0 8px">${S.stores.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select>
+        <button class="btn solid" id="issue">リンクを発行する</button></div>
+      ${S.links.map(l => `<div class="rep"><div style="flex:1 1 360px;min-width:0"><p style="margin:0;font-weight:700">${esc(l.storeName)}${l.active ? '' : '<span class="badge" style="background:#5d655f">無効</span>'}</p>
+        <p class="note" style="word-break:break-all">${esc(linkUrl(l.key))}</p><p class="note">${fmt(l.createdAt)} 発行</p></div>
+        <div class="btns">${l.active ? `<a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(linkUrl(l.key))}" target="_blank" rel="noopener">開く</a><button class="btn line" data-copy="${esc(l.key)}">コピー</button><button class="btn line" data-revoke="${esc(l.key)}">無効にする</button>` : ''}</div></div>`).join('')}
+    </section>
     <section><h2>解決済み（最近20件）</h2>${S.reports.filter(r => r.status === 'done').slice(0, 20).map(repHtml).join('') || '<p class="note">ありません。</p>'}</section>
     <p class="note">ログイン中：${esc(S.user.email)}　<button class="btn line" id="logout">ログアウト</button></p>`;
 }
 
 async function loadMaint() {
-  const snap = await db.collection('directSales').where('mievegiMaintenance.on', '==', true).get();
-  S.maint = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const snap = await db.collection('mievegiStatus').where('maintenance', '==', true).get();
+  S.maint = await Promise.all(snap.docs.map(async d => {
+    const ds = await db.doc('directSales/' + d.id).get();
+    return { id: d.id, name: ds.exists ? ds.data().name : d.id, since: d.data().since };
+  }));
 }
+async function loadLinks() {
+  const [ls, ds] = await Promise.all([db.collection('ownerLinks').get(), S.stores.length ? null : db.collection('directSales').get()]);
+  S.links = ls.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  if (ds) S.stores = ds.docs.map(d => ({ id: d.id, name: d.data().name || d.id })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+}
+const linkUrl = key => new URL('owner.html#k=' + key, location.href).href;
+function newKey() { const a = new Uint8Array(24); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function watch() {
   if (S.unsub) S.unsub();
   S.unsub = db.collection('cameraReports').orderBy('createdAt', 'desc').limit(100).onSnapshot(async snap => {
     S.reports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     try { await loadMaint(); } catch (e) {}
+    try { await loadLinks(); } catch (e) {}
     render();
   }, err => { S.msg = '報告を読み込めませんでした。（' + err.code + '）'; render(); });
 }
@@ -100,8 +121,18 @@ app.addEventListener('click', async e => {
     try { await db.doc('cameraReports/' + t.dataset.id).update({ status: t.dataset.st, updatedAt: DEV.now() }); S.msg = ''; }
     catch (err) { S.msg = '更新できませんでした。（' + err.code + '）'; render(); }
   }
+  if (t.id === 'issue') {
+    const id = document.getElementById('lsel').value, st = S.stores.find(x => x.id === id);
+    try { await db.doc('ownerLinks/' + newKey()).set({ directSaleId: id, storeName: st ? st.name : id, active: true, createdAt: DEV.now() }); await loadLinks(); S.msg = ''; render(); }
+    catch (err) { S.msg = '発行できませんでした。（' + err.code + '）'; render(); }
+  }
+  if (t.dataset.copy) { try { await navigator.clipboard.writeText(linkUrl(t.dataset.copy)); t.textContent = 'コピーしました'; } catch (err) {} }
+  if (t.dataset.revoke) {
+    try { await db.doc('ownerLinks/' + t.dataset.revoke).update({ active: false }); await loadLinks(); render(); }
+    catch (err) { S.msg = '無効にできませんでした。（' + err.code + '）'; render(); }
+  }
   if (t.dataset.off) {
-    try { await db.doc('directSales/' + t.dataset.off).update({ mievegiMaintenance: { on: false, since: DEV.now(), note: '' } }); await loadMaint(); S.msg = ''; render(); }
+    try { await db.doc('mievegiStatus/' + t.dataset.off).set({ maintenance: false, since: DEV.now(), note: '' }); await loadMaint(); S.msg = ''; render(); }
     catch (err) { S.msg = '解除できませんでした。（' + err.code + '）'; render(); }
   }
 });
