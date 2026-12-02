@@ -100,7 +100,7 @@ document.getElementById('testNote').textContent = PROD
   : 'テスト版です。テスト用のデータベースの内容を表示しています。';
 if (['soil', 'sky'].includes(q.get('theme'))) document.documentElement.dataset.theme = q.get('theme');
 const esc = DEV.esc;
-const storageUrl = p => /^https?:/.test(p) ? p : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media`;
+const storageUrl = p => /^(https?:|data:)/.test(p) ? p : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media`;
 
 /* 営業時間（今のサイトと同じルール） */
 const T = { is_open:'0', is_24hrs:'1', is_closed:'3', not_set:'4' };
