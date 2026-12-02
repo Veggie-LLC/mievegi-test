@@ -80,6 +80,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .ok{display:none;padding:14px;border-radius:12px;background:var(--chip);font-size:14px}.ok.on{display:block}
 .err{color:#c0392b;font-size:13px;min-height:1em}
 @media(prefers-reduced-motion:no-preference){.dot{animation:blink 1.6s ease-in-out infinite}@keyframes blink{50%{opacity:.35}}}
+.shot.maint{background:#f4efe3}.mbox{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px}.mbox b{font-size:16px}.mbox span{font-size:13px;color:#4d5b50}
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
@@ -169,8 +170,11 @@ function cameraShots(ds, bust) {
   const shots = [];
   if (ds.cameras && ds.cameras.length) {
     for (const cam of ds.cameras) {
-      const on = isCameraOnline(cam.lastSeen) && checkIfCameraIsOpen(ds);
-      shots.push({ live: on, src: on ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
+      const hours = checkIfCameraIsOpen(ds);
+      const online = isCameraOnline(cam.lastSeen);
+      // 時間外 → 今までどおり「本日は終了しました」。営業時間内なのにカメラだけ止まっている → 「カメラ調整中」
+      if (hours && !online) { shots.push({ live: false, maint: true }); continue; }
+      shots.push({ live: hours, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
     }
     return { kind: '見えベジ＋', shots };
   }
@@ -196,7 +200,8 @@ const stamp = () => { const d = state.loadedAt; return `${d.getHours()}:${String
 const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
-const shotHtml = (s, sh, kind) => `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">
+const shotHtml = (s, sh, kind) => sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは調整中です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div><p class="tag kind">${kind}</p></div>`
+  : `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">
   ${sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.live ? `<p class="tag time">${stamp()}</p>` : ''}</div>`;
 
 function card(s) {
