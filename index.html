@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>見えベジ（テスト版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 直売所の店先のように素朴で、迷わせない
+   IDEA: 「今の売場」をのぞく窓。売場ライブが主役で、文字は脇役
+   PICTURE: 実際の売場カメラの画像（本番データを読み取り専用で表示）
+   COLOUR and TYPE: 畑の緑・クラフト・LIVEの赤／Kiwi Maru＋Zen Kaku Gothic New
+   LAYOUT: スマホ1列。一覧→直売所ページ→直売所の方へを#で切り替え */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a12);--ink:light-dark(#18241b,#eef3ea);--sub:light-dark(#4d5b50,#b7c4b8);
+--green:light-dark(#1f5a32,#16331f);--leaf:light-dark(#1f5a32,#7cc28e);--kraft:light-dark(#f4efe3,#23271d);
+--chip:light-dark(#e3efe0,#1e3a26);--line:light-dark(#e3ddd0,#33402f);--red:#e0462c;--card:light-dark(#ffffff,#16211a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Kiwi Maru",serif;font-weight:500;line-height:1.3;margin:0;text-wrap:balance}
+a{color:var(--leaf)}
+.wrap{max-width:560px;margin:0 auto}
+.test{background:#fff4cc;color:#5a4500;font-size:13px;text-align:center;padding:6px 12px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px}
+.logo{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-family:"Kiwi Maru",serif;font-size:22px;color:var(--ink);text-decoration:none}
+.logo b{font-weight:500;color:var(--leaf)}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--leaf);color:var(--leaf);font:700 14px "Zen Kaku Gothic New",sans-serif;text-decoration:none;background:none;cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--red);color:#fff;font:700 15px "Zen Kaku Gothic New",sans-serif;text-decoration:none;border:0;cursor:pointer;width:100%}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hero{background:var(--green);color:#fff;padding:26px 20px 22px}
+.hero p{margin:0;color:#dcebd8;font-size:14px}.hero h1{font-size:30px;margin:6px 0 8px}
+.tools{display:flex;gap:8px;padding:14px 16px 4px;overflow-x:auto}
+.tools button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.area{display:flex;gap:8px;align-items:center;padding:8px 16px 0}
+.area select{flex:1;min-height:44px;font:16px "Zen Kaku Gothic New",sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
+.note{margin:8px 16px 0;font-size:13px;color:var(--sub)}
+.list{display:flex;flex-direction:column;gap:16px;padding:14px 16px 24px}
+.card{display:block;border:1px solid var(--line);border-radius:14px;overflow:hidden;color:var(--ink);text-decoration:none;background:var(--card)}
+.shot{position:relative;aspect-ratio:4/3;background:#b9b2a4}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;margin:0;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700}
+.live{left:10px;top:10px;background:var(--red);color:#fff}
+.time{right:10px;bottom:10px;background:rgba(0,0,0,.62);color:#fff;font-weight:400}
+.kind{left:10px;bottom:10px;background:#fff;color:#1f5a32}
+.body{padding:12px 14px 14px}
+.name{margin:0;font-size:17px;font-weight:700}
+.meta{margin:2px 0 8px;font-size:13px;color:var(--sub)}
+.chip{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700;background:var(--chip);color:var(--leaf)}
+.chip.off{background:var(--kraft);color:#b8321c}
+.empty{padding:24px 16px;text-align:center;color:var(--sub)}
+.cta{margin:0 16px 28px;padding:22px 18px;border-radius:16px;background:var(--kraft)}
+.cta p{margin:0 0 12px;font-size:14px;color:var(--sub)}.cta h2{font-size:19px;margin-bottom:6px}
+footer{padding:20px 16px 32px;border-top:1px solid var(--line);font-size:12px;color:var(--sub)}
+footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
+.sec{padding:18px 16px 0}.sec h2{font-size:17px;font-family:inherit;font-weight:700;margin-bottom:8px}
+.hours{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+.hours div{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+.hours div:last-child{border:0}.hours .today{background:var(--chip);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 16px 0}
+.solid{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--green);color:#fff;font-weight:700;text-decoration:none}
+.line{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1.5px solid var(--leaf);color:var(--leaf);font-weight:700;text-decoration:none}
+.box{margin:16px 16px 0;padding:16px;border-radius:14px;background:var(--kraft);font-size:14px}
+.desc{white-space:pre-wrap;margin:0;font-size:15px}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.slides .shot{flex:0 0 100%;scroll-snap-align:start}
+.dots{display:flex;gap:8px;justify-content:center;padding:8px 0 0}
+.dots button{min-width:44px;min-height:32px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:700 12px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.feat{display:flex;flex-direction:column;gap:12px}
+.feat div{padding:14px 16px;border-radius:14px;background:var(--kraft)}.feat b{display:block}.feat span{font-size:14px;color:var(--sub)}
+.price{border:2px solid var(--red);border-radius:14px;padding:16px;margin-top:12px}
+.price .p{font-size:20px;font-weight:700;color:var(--leaf);white-space:nowrap}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:16px "Zen Kaku Gothic New",sans-serif;background:var(--card);color:var(--ink)}
+.ok{display:none;padding:14px;border-radius:12px;background:var(--chip);font-size:14px}.ok.on{display:block}
+.err{color:#c0392b;font-size:13px;min-height:1em}
+@media(prefers-reduced-motion:no-preference){.dot{animation:blink 1.6s ease-in-out infinite}@keyframes blink{50%{opacity:.35}}}
+</style>
+<script src="japanese-holidays.min.js"></script>
+<script src="stores.js"></script>
+</head>
+<body>
+<p class="test">テスト版です。本番のサイト（veggie.co.jp）とは別のページです。</p>
+<header><div class="wrap bar">
+  <a class="logo" href="#top" aria-label="見えベジ トップへ"><svg width="30" height="30" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg><span>見え<b>ベジ</b></span></a>
+  <a class="pill" href="#mievegi">直売所の方へ</a>
+</div></header>
+<main class="wrap" id="app"><p class="empty">売場の情報を読み込んでいます…</p></main>
+<footer class="wrap">
+  <div>見えベジ ／ 運営：Veggie株式会社</div>
+  <nav><a href="#top">売場をみる</a><a href="#mievegi">直売所の方へ</a></nav>
+  <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>
+</footer>
+
+<script>
+{
+/* ===== 本番データの読み取り（読み取り専用） ===== */
+const PROJECT = 'veggielcc-production';
+const BUCKET = 'veggielcc-production.appspot.com';
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+const storageUrl = (path, bust) => `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(path)}?alt=media${bust ? '&t=' + bust : ''}`;
+const CLOSED_IMG = 'cameras/latest.jpg'; // 今のサイトと同じ「本日は終了しました」画像
+
+const val = x => { if (!x) return null; if ('stringValue' in x) return x.stringValue; if ('booleanValue' in x) return x.booleanValue;
+  if ('integerValue' in x) return +x.integerValue; if ('doubleValue' in x) return x.doubleValue; if ('geoPointValue' in x) return x.geoPointValue;
+  if ('timestampValue' in x) return x.timestampValue; if ('arrayValue' in x) return (x.arrayValue.values || []).map(val);
+  if ('mapValue' in x) { const o = {}; for (const [k, y] of Object.entries(x.mapValue.fields || {})) o[k] = val(y); return o; } return null; };
+
+/* ===== 営業時間とカメラ表示のルール（今のサイト plugins/library/businessHour.js・camera.js と同じ） ===== */
+const InputHourType = { is_open:'0', is_24hrs:'1', is_closed:'3', not_set:'4' };
+const isHoliday = d => !!(window.JapaneseHolidays && JapaneseHolidays.isHoliday(d));
+const currentTime = () => { const t = new Date(); return `${(t.getHours()<10?'0':'') + t.getHours()}:${(t.getMinutes()<10?'0':'') + t.getMinutes()}`; };
+const KEYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function getTodayHour(ds) {
+  const today = new Date();
+  let b = ds.businessHours[KEYS[today.getDay()]];
+  if (isHoliday(today)) b = ds.businessHours.publicHoliday;
+  return b || {};
+}
+const pad = h => (h !== '' && h.length < 5) ? '0' + h : h;
+function checkIfOpen(ds) {
+  if (!ds.businessHours) return false;
+  const b = getTodayHour(ds);
+  if (b.inputType === InputHourType.is_24hrs) return true;
+  if (b.inputType === InputHourType.is_closed) return false;
+  if (b.inputType === InputHourType.is_open) {
+    let o = b.dayHour && b.dayHour.start, c = b.dayHour && b.dayHour.end;
+    if (!o || !c) return false;
+    o = pad(o); c = pad(c);
+    return o < currentTime() && currentTime() < c;
+  }
+  return false;
+}
+function checkIfCameraIsOpen(ds) {
+  if (!ds.businessHours) return true;
+  const b = getTodayHour(ds);
+  if (b.inputType === InputHourType.is_24hrs || b.inputType === InputHourType.not_set) return true;
+  if (b.inputType === InputHourType.is_closed) return false;
+  if (b.inputType === InputHourType.is_open) {
+    let o = b.showCamera && !!b.showCamera.start ? b.showCamera.start : (b.dayHour && b.dayHour.start);
+    let c = b.dayHour && b.dayHour.end; // 今のサイトと同じく、終わりは営業時間の終わり
+    if (!o || !c) return false;
+    o = pad(o); c = pad(c);
+    return o < currentTime() && currentTime() < c;
+  }
+  return false;
+}
+function getAbsentMessage(ds) {
+  if (!ds.businessHours) return '未設定';
+  const today = new Date();
+  const k = isHoliday(today) ? 'publicHoliday' : KEYS[today.getDay()];
+  const t = ds.businessHours[k] && ds.businessHours[k].inputType;
+  if (t === InputHourType.is_closed) return '休業中';
+  if (t === InputHourType.not_set) return '未設定';
+  if (t === InputHourType.is_open) return '営業終了';
+  if (t === InputHourType.is_24hrs) return '営業中';
+  return '未設定';
+}
+const THIRTY_MINUTES = 30 * 60 * 1000;
+const isCameraOnline = lastSeen => !!lastSeen && (Date.now() - Date.parse(lastSeen)) <= THIRTY_MINUTES;
+
+/* 1店舗のカメラ画像の一覧（見えるものだけLIVE、時間外は「本日は終了しました」画像） */
+function cameraShots(ds, bust) {
+  const shots = [];
+  if (ds.cameras && ds.cameras.length) {
+    for (const cam of ds.cameras) {
+      const on = isCameraOnline(cam.lastSeen) && checkIfCameraIsOpen(ds);
+      shots.push({ live: on, src: on ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
+    }
+    return { kind: '見えベジ＋', shots };
+  }
+  const rv = ds.realtimeview || {};
+  const urls = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean);
+  const open = checkIfCameraIsOpen(ds);
+  if (!open) return { kind: '見えベジ', shots: [{ live: false, src: storageUrl(CLOSED_IMG) }] };
+  for (const u of urls) shots.push({ live: true, src: u + (u.includes('?') ? '&' : '?') + 't=' + bust });
+  return { kind: '見えベジ', shots };
+}
+
+/* ===== 画面 ===== */
+const DAYS = ['日','月','火','水','木','金','土'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app = document.getElementById('app');
+const state = { stores: [], filter: 'all', city: '', here: null, msg: '', bust: Date.now(), loadedAt: new Date() };
+
+const hourText = b => !b ? '未設定' : b.inputType === InputHourType.is_open ? `${b.dayHour.start}〜${b.dayHour.end}`
+  : b.inputType === InputHourType.is_24hrs ? '24時間' : b.inputType === InputHourType.is_closed ? '休業' : '未設定';
+const todayChip = s => checkIfOpen(s) ? `<span class="chip">営業中 ${esc(hourText(getTodayHour(s)))}</span>`
+  : `<span class="chip off">${esc(getAbsentMessage(s))}</span>`;
+const stamp = () => { const d = state.loadedAt; return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} 更新`; };
+const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
+  const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
+const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
+const shotHtml = (s, sh, kind) => `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">
+  ${sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.live ? `<p class="tag time">${stamp()}</p>` : ''}</div>`;
+
+function card(s) {
+  const dist = state.here && s.lat ? `・約${km(state.here, s).toFixed(1)}km` : '';
+  const cs = cameraShots(s, state.bust);
+  return `<a class="card" href="#store-${esc(s.id)}">${shotHtml(s, cs.shots[0], cs.kind)}
+    <div class="body"><p class="name">${esc(s.name)}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</div></a>`;
+}
+
+function listView() {
+  const S = state.stores;
+  const cities = [...new Set(S.map(s => s.city).filter(Boolean))];
+  let rows = S.filter(s => (!state.city || s.city === state.city)
+    && (state.filter !== 'live' || isLiveNow(s)) && (state.filter !== 'open' || checkIfOpen(s)));
+  if (state.here) rows = rows.slice().sort((a, b) => km(state.here, a) - km(state.here, b));
+  else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
+  const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
+  app.innerHTML = `
+  <section class="hero" id="top"><p>東京の直売所 ${S.length}か所</p><h1>今の売場が、<br>見える直売所。</h1><p>行く前に、並んでいる野菜をスマホで確認できます。</p></section>
+  <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
+  <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+  ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
+  <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
+  <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="#mievegi">直売所の方へ</a></section>`;
+}
+
+function storeView(s) {
+  const cs = cameraShots(s, state.bust);
+  const isHol = isHoliday(new Date()), today = new Date().getDay();
+  const order = [['monday',1],['tuesday',2],['wednesday',3],['thursday',4],['friday',5],['saturday',6],['sunday',0]];
+  const hp = s.url ? `<a class="line" href="${esc(s.url)}" rel="noopener">${/instagram\.com/.test(s.url) ? 'Instagram' : 'ホームページ'}</a>` : `<a class="line" href="#top">ほかの売場</a>`;
+  app.innerHTML = `
+  <div class="bar" style="padding:8px 16px"><a href="#top" style="min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:none">← 一覧へ</a></div>
+  <div class="slides" id="sl">${cs.shots.map(sh => shotHtml(s, sh, cs.kind)).join('')}</div>
+  ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
+  <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
+  <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</section>
+  <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}" rel="noopener">道順を見る</a>${hp}</div>
+  ${s.description ? `<section class="sec"><h2>この直売所について</h2><p class="desc">${esc(s.description)}</p></section>` : ''}
+  <section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
+    <div class="${isHol ? 'today' : ''}"><span>祝日${isHol ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours.publicHoliday))}</span></div></div></section>
+  <section class="sec"><h2>場所</h2><p style="margin:0">${esc(s.address)}</p></section>
+  <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="#mievegi" style="font-weight:700">直売所の方へ →</a></div>`;
+  window.scrollTo(0, 0);
+}
+
+function mievegiView() {
+  app.innerHTML = `
+  <section class="hero"><p>共同直売所・道の駅の直売コーナーへ</p><h1>売場の「今」を、<br>出荷者とお客さんに。</h1><p>届いたカメラを置くだけ。出荷者は補充のタイミングがわかり、お客さんは並んでいる野菜を見てから来られます。</p></section>
+  <section class="sec"><h2>見えベジでできること</h2><div class="feat">
+    <div><b>出荷者みんなが、売れ行きを確認できる</b><span>畑にいても棚の様子がわかり、売り切れる前に補充できます。</span></div>
+    <div><b>お客さんが、見てから来てくれる</b><span>売場の様子が、見えベジの売場一覧と直売所ページに表示されます。</span></div>
+    <div><b>営業時間に合わせて自動で表示</b><span>営業時間外は「本日は終了しました」に切り替わります。</span></div>
+    <div><b>お知らせは、LINEで送るだけ</b><span>営業日の変更や入荷の情報を送れば、Veggieがページを更新します。</span></div></div>
+    <p class="note" style="margin:10px 0 0">録画は保存しません。</p></section>
+  <section class="sec"><h2>料金</h2>
+    <div class="price"><b>見えベジカム＋売場ページ</b><p class="note" style="margin:4px 0 8px">カメラ（設定済み）、売場一覧への掲載、店頭用QR看板</p><p class="p">カメラ ［価格］円＋月 ［料金］円</p></div></section>
+  <section class="sec" style="padding-bottom:28px"><h2>まずは無料相談</h2>
+    <form id="f" novalidate>
+      <label>お名前<input id="nm" autocomplete="name"></label>
+      <label>直売所の名前<input id="sh"></label>
+      <label>売場にWi-Fiはありますか<select class="f" id="wifi"><option>ある</option><option>ない</option><option>わからない</option></select></label>
+      <label>電話番号またはメール<input id="ct" autocomplete="email"></label>
+      <p class="err" id="er" role="alert"></p>
+      <button class="btn" type="submit">相談内容を確認する</button>
+      <div class="ok" id="ok" role="status"></div>
+    </form></section>`;
+  document.getElementById('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = id => document.getElementById(id).value.trim();
+    const er = document.getElementById('er');
+    if (!v('nm') || !v('ct')) { er.textContent = 'お名前と連絡先を入力してください。'; return; }
+    er.textContent = '';
+    const body = `お名前：${v('nm')}\n直売所：${v('sh')}\nWi-Fi：${v('wifi')}\n連絡先：${v('ct')}`;
+    const ok = document.getElementById('ok');
+    ok.innerHTML = `下の内容を info@veggiejapan.com に送ってください（テスト版のため、ここからは送信されません）。<pre style="white-space:pre-wrap;margin:8px 0 0">${esc(body)}</pre>`;
+    ok.classList.add('on');
+  });
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  if (!state.stores.length) return;
+  const h = location.hash.replace('#', '');
+  if (h.startsWith('store-')) { const s = state.stores.find(x => x.id === h.slice(6)); if (s) return storeView(s); }
+  if (h === 'mievegi') return mievegiView();
+  listView();
+}
+
+async function load() {
+  const ids = window.MIEVEGI_STORE_IDS || [];
+  const res = await fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
+  const rows = await res.json();
+  const byId = {};
+  for (const r of rows) { if (!r.found) continue; const f = r.found.fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
+    const id = r.found.name.split('/').pop();
+    byId[id] = { id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
+      address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
+      businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: (o.cameras || []).filter(c => c && c.mac) }; }
+  state.stores = ids.map(id => byId[id]).filter(Boolean);
+  state.loadedAt = new Date();
+}
+
+app.addEventListener('click', e => {
+  const f = e.target.closest('[data-filter]');
+  if (f) { state.filter = f.dataset.filter; listView(); return; }
+  const d = e.target.closest('[data-shot]');
+  if (d) { const sl = document.getElementById('sl'); sl.children[+d.dataset.shot].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' }); return; }
+  if (e.target.id === 'near') {
+    try {
+      navigator.geolocation.getCurrentPosition(p => { state.here = { lat: p.coords.latitude, lng: p.coords.longitude }; state.msg = ''; listView(); },
+        () => { state.msg = '現在地を使えませんでした。地域で選んでください。'; listView(); }, { timeout: 8000 });
+    } catch (err) { state.msg = '現在地を使えませんでした。地域で選んでください。'; listView(); }
+  }
+});
+app.addEventListener('change', e => { if (e.target.id === 'city') { state.city = e.target.value; listView(); } });
+addEventListener('hashchange', route);
+
+/* 1分ごとに画像と営業時間の判定を更新、5分ごとに本番データ（カメラの最終受信時刻）を読み直す */
+let tick = 0;
+setInterval(async () => {
+  tick++; state.bust = Date.now();
+  if (tick % 5 === 0) { try { await load(); } catch (e) {} } else { state.loadedAt = new Date(); }
+  if (!document.querySelector('form')) route();
+}, 60000);
+
+load().then(route).catch(() => { app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
+}
+</script>
+</body>
+</html>
