@@ -58,7 +58,7 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -79,6 +79,56 @@ function camImage(ds) {
   return null;
 }
 
+/* ===== 営業時間とカメラを見せる時間（今の仕組みと同じデータの形で保存） ===== */
+const HDAYS = [['monday','月曜日'],['tuesday','火曜日'],['wednesday','水曜日'],['thursday','木曜日'],['friday','金曜日'],['saturday','土曜日'],['sunday','日曜日'],['publicHoliday','祝日']];
+const LEADS = [[0,'開店と同時'],[15,'15分前から'],[30,'30分前から'],[60,'1時間前から'],[120,'2時間前から'],[180,'3時間前から']];
+const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const toHM = n => `${String(Math.floor(n / 60)).padStart(2,'0')}:${String(n % 60).padStart(2,'0')}`;
+const pad5 = t => (t && t.length === 4) ? '0' + t : (t || '');
+function hoursFromDs(bh) {
+  return HDAYS.map(([k, label]) => {
+    const b = (bh && bh[k]) || {};
+    const t = b.inputType || '4';
+    const open = pad5(b.dayHour && b.dayHour.start) || '09:00', close = pad5(b.dayHour && b.dayHour.end) || '17:00';
+    const cs = b.showCamera && b.showCamera.start ? toMin(b.showCamera.start) : null;
+    const lead = cs != null && toMin(open) != null ? Math.max(0, toMin(open) - cs) : 0;
+    return { k, label, type: t === '0' ? 'open' : t === '1' ? '24' : t === '3' ? 'closed' : 'unset', open, close, lead };
+  });
+}
+function hoursToDs(rows) {
+  const out = {};
+  for (const r of rows) {
+    if (r.type === 'open') {
+      const cs = Math.max(0, toMin(r.open) - r.lead);
+      out[r.k] = { inputType: '0', dayHour: { start: r.open, end: r.close }, showCamera: { start: r.lead ? toHM(cs) : '', end: '' } };
+    } else {
+      out[r.k] = { inputType: r.type === '24' ? '1' : r.type === 'closed' ? '3' : '4', dayHour: { start: '', end: '' }, showCamera: { start: '', end: '' } };
+    }
+  }
+  return out;
+}
+function hoursView() {
+  const rows = S.hours;
+  const leadOpts = r => { const opts = LEADS.slice(); if (!opts.some(o => o[0] === r.lead)) opts.push([r.lead, r.lead + '分前から']);
+    return opts.map(([m, l]) => `<option value="${m}" ${m === r.lead ? 'selected' : ''}>${l}</option>`).join(''); };
+  return `<h2>営業時間とカメラの時間</h2>
+    <p class="note">開店前から売場を見せたいときは、「カメラを見せる」を「30分前から」などにしてください。閉店時間になると、カメラは「本日は終了しました」に切り替わります。</p>
+    <button class="big ghost" style="border:1.5px solid var(--green);color:var(--green)" id="copyMon">月曜日の設定を、月〜土にまとめてコピー</button>
+    ${rows.map((r, i) => `<div style="padding:12px 14px;border:1px solid #d5cdbd;border-radius:12px;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${r.label}</b>
+        <select data-i="${i}" data-f="type" aria-label="${r.label}の営業" style="width:auto;min-height:44px">
+          <option value="open" ${r.type === 'open' ? 'selected' : ''}>営業する</option><option value="closed" ${r.type === 'closed' ? 'selected' : ''}>休み</option>
+          <option value="24" ${r.type === '24' ? 'selected' : ''}>24時間</option><option value="unset" ${r.type === 'unset' ? 'selected' : ''}>未設定</option></select></div>
+      ${r.type === 'open' ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <label class="note" style="margin:0">開店<input type="time" data-i="${i}" data-f="open" value="${r.open}" style="width:100%;min-height:44px;font-size:16px"></label>
+        <label class="note" style="margin:0">閉店<input type="time" data-i="${i}" data-f="close" value="${r.close}" style="width:100%;min-height:44px;font-size:16px"></label></div>
+        <label class="note" style="margin:0">カメラを見せる<select data-i="${i}" data-f="lead">${leadOpts(r)}</select></label>
+        <p class="note" style="margin:0;color:var(--green);font-weight:700">お客さんにカメラが見えるのは ${toHM(Math.max(0, toMin(r.open) - r.lead))}〜${r.close}</p>` : ''}
+    </div>`).join('')}
+    <button class="big solid" id="saveHours" ${S.busy ? 'disabled' : ''}>${S.busy ? '保存中…' : 'この時間で保存する'}</button>
+    <button class="big ghost" id="cancel">やめる</button>`;
+}
+
 function render() {
   if (!S.ready) { app.innerHTML = '<p class="note">読み込み中…</p>'; return; }
   if (S.err) {
@@ -89,7 +139,9 @@ function render() {
   const ds = S.ds, on = !!(S.st && S.st.maintenance);
   document.getElementById('storeName').textContent = ds.name || S.link.storeName || '';
   let body = '';
-  if (S.mode === 'form') {
+  if (S.mode === 'hours') {
+    body = hoursView();
+  } else if (S.mode === 'form') {
     body = `<h2>カメラが映らないとき</h2>
       <p class="note" style="font-size:14px;color:var(--ink)">「送る」を押すと、次のことをまとめて行います。</p>
       <label class="chk"><input type="checkbox" id="cImg" ${S.showImg ? 'checked' : ''}><span><b>お客さんの画面に「調整中」を出す</b><small>真っ暗な画像や古い画像の代わりに表示します。</small></span></label>
@@ -116,6 +168,10 @@ function render() {
       : `<p class="note">急に休むことになったら押してください。お客さんの画面に「本日は臨時休業です」と出ます。明日になると自動で元に戻ります。</p>
          <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="closeToday" ${S.busy ? 'disabled' : ''}>今日は臨時休業にする</button>`) + `</section>
       <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+      <h2>営業時間とカメラの時間</h2>
+      <p class="note">曜日ごとの営業時間と、カメラを開店の何分前から見せるかを変えられます。</p>
+      <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="openHours">営業時間とカメラの時間を変える</button></section>
+      <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>お店のこだわり・ストーリー</h2>
       <p class="note">野菜づくりで大切にしていること、お店の始まり、おすすめの食べ方など。お店のページに載ります。</p>
       <label for="story" class="note" style="font-weight:700;color:var(--ink)">本文（1000字まで）</label>
@@ -124,8 +180,9 @@ function render() {
   }
   app.innerHTML = body + `
     <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
+      <a class="big ghost" style="display:flex;align-items:center;justify-content:center;border:1.5px solid var(--green);color:var(--green);text-decoration:none;margin-bottom:10px" href="hp.html?id=${encodeURIComponent(S.link.directSaleId)}" target="_blank" rel="noopener">お店のホームページを見る</a>
       <p class="note">このページのアドレスは、直売所の方だけにお送りしています。スマホのホーム画面に追加しておくと便利です。</p>
-      <p class="note" style="margin-top:8px">営業時間、カメラを見せる時間、「本日は終了しました」の設定は、今までどおりVeggieにご連絡ください。</p>
+      <p class="note" style="margin-top:8px">店名や住所などを変えたいときは、Veggieにご連絡ください。</p>
     </div>`;
 }
 
@@ -187,12 +244,23 @@ app.addEventListener('click', e => {
   if (id === 'fixed') fixed();
   if (id === 'closeToday' && confirm('今日（' + todayJa() + '）を臨時休業にしますか？')) act(() => writeState({ closedDate: today() }), '今日は「臨時休業」と表示しました。');
   if (id === 'undoClose') act(() => writeState({ closedDate: '' }), '「臨時休業」の表示を取り消しました。');
+  if (id === 'openHours') { S.hours = hoursFromDs(S.ds.businessHours); S.mode = 'hours'; S.msg = ''; render(); window.scrollTo(0, 0); }
+  if (id === 'copyMon') { const m = S.hours[0]; S.hours = S.hours.map((r, i) => i >= 1 && i <= 5 ? { ...r, type: m.type, open: m.open, close: m.close, lead: m.lead } : r); render(); }
+  if (id === 'saveHours') {
+    const bad = S.hours.find(r => r.type === 'open' && !(toMin(r.open) != null && toMin(r.close) != null && toMin(r.open) < toMin(r.close)));
+    if (bad) { alert(bad.label + 'の開店・閉店の時間を確かめてください。'); return; }
+    act(async () => { const bh = hoursToDs(S.hours); await db.doc('directSales/' + S.link.directSaleId).update({ businessHours: bh }); S.ds.businessHours = bh; S.mode = 'view'; }, '営業時間とカメラの時間を保存しました。');
+  }
   if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 1000);
     act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ story: t, updatedAt: DEV.now() }), 'こだわり・ストーリーを保存しました。'); }
 });
 app.addEventListener('change', e => {
   if (e.target.id === 'cImg') S.showImg = e.target.checked;
   if (e.target.id === 'cRep') S.report = e.target.checked;
+  const i = e.target.dataset && e.target.dataset.i;
+  if (i != null && S.hours) { const f = e.target.dataset.f, r = S.hours[+i];
+    if (f === 'lead') r.lead = +e.target.value; else r[f] = e.target.value;
+    if (f === 'type' || f === 'lead' || f === 'open' || f === 'close') render(); }
 });
 window.addEventListener('hashchange', () => location.reload());
 start();
