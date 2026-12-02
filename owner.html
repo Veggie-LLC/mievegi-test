@@ -52,7 +52,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
-<script src="tags.js?v=2"></script>
+<script src="tags.js?v=3"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -108,7 +108,7 @@ function tagsView() {
     <p class="note">画像をタップすると、その場所に「新入荷」「おすすめ」などの札を置けます。お客さんが見る売場の映像に、そのまま出ます。札は毎日、閉店時間に自動で消えます。</p>
     <div class="shot" id="tagimg" style="cursor:crosshair;overflow:visible"><img src="${esc(img)}" alt="札を置く売場の画像" style="width:100%;height:100%;object-fit:cover;border-radius:6px">${TG.html(S.tags, true)}${mark}</div>
     ${cam ? '' : '<p class="note" style="margin:0">テスト用の店にはカメラがないので、見本の売場写真を使っています。</p>'}
-    ${form || (S.tags.length ? `<p class="note" style="margin:0">いま ${S.tags.length} 枚の札を立てています（最大12枚）。札をタップすると直せます。</p><button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="tgClear" ${S.busy ? 'disabled' : ''}>札をぜんぶ外す</button>` : '')}
+    ${form || (S.tags.length ? `<p class="note" style="margin:0">いま ${S.tags.length} 枚の札を立てています（最大12枚）。札を<b>指で押したまま動かす</b>と場所を変えられます。タップすると中身を直せます。</p><button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="tgClear" ${S.busy ? 'disabled' : ''}>札をぜんぶ外す</button>` : '')}
   </section>`;
 }
 
@@ -326,8 +326,38 @@ async function fixed() {
   render();
 }
 
+/* 札を指（マウス）で押したまま動かす */
+let drag = null, justDragged = false;
+app.addEventListener('pointerdown', e => {
+  const t = e.target.closest('#tagimg [data-tag]');
+  if (!t || S.tagEdit) return;
+  const box = document.getElementById('tagimg').getBoundingClientRect(), i = +t.dataset.tag;
+  drag = { el: t, i, box, sx: e.clientX, sy: e.clientY, x0: S.tags[i].x, y0: S.tags[i].y, x: S.tags[i].x, y: S.tags[i].y, moved: false };
+  t.setPointerCapture(e.pointerId);
+});
+app.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return; // 少し動いただけならタップ扱い
+  drag.moved = true; e.preventDefault();
+  drag.x = Math.round(TG.clamp(drag.x0 + dx / drag.box.width * 100));
+  drag.y = Math.round(TG.clamp(drag.y0 + dy / drag.box.height * 100));
+  drag.el.style.left = drag.x + '%'; drag.el.style.top = drag.y + '%';
+});
+const endDrag = () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved) return;
+  justDragged = true; setTimeout(() => { justDragged = false; }, 300);
+  const tags = S.tags.map((t, i) => i === d.i ? { ...t, x: d.x, y: d.y } : t);
+  act(() => saveTags(tags), '札を動かしました。');
+};
+app.addEventListener('pointerup', endDrag);
+app.addEventListener('pointercancel', endDrag);
+
 app.addEventListener('click', e => {
   const id = e.target.id;
+  if (justDragged && e.target.closest('#tagimg')) return; // 動かした直後のクリックは無視
   const tagBtn = e.target.closest('[data-tag]');
   if (tagBtn) { const i = +tagBtn.dataset.tag, t = S.tags[i]; S.tagEdit = { i, x: t.x, y: t.y, kind: t.kind, name: t.name || '', price: t.price || '' }; render(); return; }
   const box = e.target.closest('#tagimg');

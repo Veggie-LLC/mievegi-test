@@ -29,7 +29,7 @@ window.MIEVEGI_TAGS = (() => {
     injectCss();
     return `<div class="mvtags">${(tags || []).map((t, i) => { const k = KINDS[t.kind] || KINDS.new;
       return `<${editable ? 'button type="button"' : 'div'} class="mvtag ${t.kind === 'sold' ? 'sold' : ''}" ${editable ? `data-tag="${i}" aria-label="${esc(k.label)} ${esc(t.name)}の札を直す"` : ''}
-        style="left:${clamp(t.x)}%;top:${clamp(t.y)}%;${editable ? 'border:0;background:none;padding:0;cursor:pointer;' : ''}">
+        style="left:${clamp(t.x)}%;top:${clamp(t.y)}%;${editable ? 'border:0;background:none;padding:0;cursor:grab;touch-action:none;' : ''}">
         <span class="b" style="background:${k.bg};color:${k.fg}"><span class="k">${esc(k.label)}</span>${t.name ? `<span class="n">${esc(t.name)}</span>` : ''}${t.price ? `<span class="p">${esc(t.price)}</span>` : ''}</span>
         <span class="s" style="background:${k.bg}"></span><span class="d" style="background:${k.bg}"></span></${editable ? 'button' : 'div'}>`; }).join('')}</div>`;
   }
