@@ -22,9 +22,9 @@ h2{margin:0;font-size:18px}
 .box{padding:12px 14px;border-radius:12px;background:#eaf3e6;display:flex;gap:8px;align-items:flex-start}
 .box.warn{background:#fdebe7}
 .box p{margin:0;font-size:14px}
-.shot{position:relative;aspect-ratio:4/3;border-radius:12px;background:#b9b2a4;overflow:hidden}
+.shot{position:relative;aspect-ratio:4/3;border-radius:6px;background:#b9b2a4;overflow:hidden}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
-.maint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;border-radius:12px;background:var(--kraft);border:1px solid var(--line);text-align:center;padding:12px}
+.maint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;border-radius:6px;background:var(--kraft);border:1px solid var(--line);text-align:center;padding:12px}
 .maint b{font-size:16px}.maint span{font-size:13px;color:var(--sub)}
 .big{width:100%;min-height:56px;border-radius:12px;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .solid{border:0;background:var(--green);color:#fff}
@@ -102,12 +102,12 @@ async function loadPhotos() {
 }
 function photosView() {
   const cell = (id, label) => S.photos[id]
-    ? `<div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#ddd"><img src="${S.photos[id]}" alt="${label}" style="width:100%;height:100%;object-fit:cover">
+    ? `<div style="position:relative;aspect-ratio:1/1;border-radius:6px;overflow:hidden;background:#ddd"><img src="${S.photos[id]}" alt="${label}" style="width:100%;height:100%;object-fit:cover">
         ${id === 'p0' ? '<span style="position:absolute;left:6px;top:6px;padding:0 8px;border-radius:6px;background:#1f5a32;color:#fff;font-size:11px;font-weight:700">表紙</span>' : ''}
         <div style="position:absolute;left:4px;right:4px;bottom:4px;display:flex;gap:4px">
           ${id !== 'p0' && id !== 'face' ? `<button data-cover="${id}" style="flex:1;min-height:32px;border:0;border-radius:6px;background:rgba(255,255,255,.92);font:700 11px 'Zen Kaku Gothic New',sans-serif">表紙に</button>` : ''}
           <button data-del="${id}" aria-label="${label}を消す" style="flex:1;min-height:32px;border:0;border-radius:6px;background:rgba(255,255,255,.92);color:#b8321b;font:700 11px 'Zen Kaku Gothic New',sans-serif">消す</button></div></div>`
-    : `<label style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:1/1;border-radius:10px;border:1.5px dashed #b9b2a4;color:var(--sub);font-size:12px;cursor:pointer;text-align:center">
+    : `<label style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:1/1;border-radius:6px;border:1.5px dashed #b9b2a4;color:var(--sub);font-size:12px;cursor:pointer;text-align:center">
         <span style="font-size:24px;line-height:1" aria-hidden="true">＋</span>${label}<input type="file" accept="image/*" data-up="${id}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`;
   const nums = SLOTS.filter(id => S.photos[id]).length;
   const next = SLOTS.find(id => !S.photos[id]);
