@@ -105,6 +105,8 @@ const PROJECT = 'veggielcc-production';
 const BUCKET = 'veggielcc-production.appspot.com';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const storageUrl = (path, bust) => `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(path)}?alt=media${bust ? '&t=' + bust : ''}`;
+const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json'; // 画像の更新時刻（サーバー側で定期確認）
+const STALE_MS = 60 * 60 * 1000; // 1時間以上更新がない画像はLIVEにしない
 const CLOSED_IMG = 'cameras/latest.jpg'; // 今のサイトと同じ「本日は終了しました」画像
 
 const val = x => { if (!x) return null; if ('stringValue' in x) return x.stringValue; if ('booleanValue' in x) return x.booleanValue;
@@ -174,7 +176,7 @@ function cameraShots(ds, bust) {
       const online = isCameraOnline(cam.lastSeen);
       // 時間外 → 今までどおり「本日は終了しました」。営業時間内なのにカメラだけ止まっている → 「カメラ調整中」
       if (hours && !online) { shots.push({ live: false, maint: true }); continue; }
-      shots.push({ live: hours, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
+      shots.push({ live: hours, updated: hours ? Date.parse(cam.lastSeen) : null, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
     }
     return { kind: '見えベジ＋', shots };
   }
@@ -182,7 +184,13 @@ function cameraShots(ds, bust) {
   const urls = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean);
   const open = checkIfCameraIsOpen(ds);
   if (!open) return { kind: '見えベジ', shots: [{ live: false, src: storageUrl(CLOSED_IMG) }] };
-  for (const u of urls) shots.push({ live: true, src: u + (u.includes('?') ? '&' : '?') + 't=' + bust });
+  const st = state.status && state.status.stores[ds.id];
+  for (const u of urls) {
+    const rec = st && st.shots.find(x => x.url === u);
+    const updated = rec && rec.updated ? Date.parse(rec.updated) : null;
+    const live = updated ? (Date.now() - updated) <= STALE_MS : !state.status;
+    shots.push({ live, updated, src: u + (u.includes('?') ? '&' : '?') + 't=' + bust });
+  }
   return { kind: '見えベジ', shots };
 }
 
@@ -196,13 +204,14 @@ const hourText = b => !b ? '未設定' : b.inputType === InputHourType.is_open ?
   : b.inputType === InputHourType.is_24hrs ? '24時間' : b.inputType === InputHourType.is_closed ? '休業' : '未設定';
 const todayChip = s => checkIfOpen(s) ? `<span class="chip">営業中 ${esc(hourText(getTodayHour(s)))}</span>`
   : `<span class="chip off">${esc(getAbsentMessage(s))}</span>`;
-const stamp = () => { const d = state.loadedAt; return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} 更新`; };
+const imgTime = t => { const d = new Date(t), now = new Date(); const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  return (d.toDateString() === now.toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`) + ' の画像'; };
 const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
 const shotHtml = (s, sh, kind) => sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは調整中です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div><p class="tag kind">${kind}</p></div>`
   : `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">
-  ${sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.live ? `<p class="tag time">${stamp()}</p>` : ''}</div>`;
+  ${sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
 
 function card(s) {
   const dist = state.here && s.lat ? `・約${km(state.here, s).toFixed(1)}km` : '';
@@ -303,6 +312,7 @@ async function load() {
       address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
       businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: (o.cameras || []).filter(c => c && c.mac) }; }
   state.stores = ids.map(id => byId[id]).filter(Boolean);
+  try { const r = await fetch(STATUS_URL + '?t=' + Date.now()); state.status = r.ok ? await r.json() : null; } catch (e) { state.status = null; }
   state.loadedAt = new Date();
 }
 
