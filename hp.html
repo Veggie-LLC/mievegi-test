@@ -8,42 +8,74 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--main:#1f5a32;--soft:#e6f0e2;--bg:#f4efe3;--ink:#18241b;--sub:#4d5b50;--line:#e3ddd0}
-:root[data-theme=soil]{--main:#7a3e1d;--soft:#f5e6da;--bg:#f6f0e8}
-:root[data-theme=sky]{--main:#1f4f8a;--soft:#e3ecf7;--bg:#f1f4f8}
+:root{--main:#1f5a32;--soft:#e6f0e2;--bg:#f7f3ea;--ink:#18241b;--sub:#4d5b50;--line:#e3ddd0}
+:root[data-theme=soil]{--main:#7a3e1d;--soft:#f5e6da;--bg:#f8f2ea}
+:root[data-theme=sky]{--main:#1f4f8a;--soft:#e3ecf7;--bg:#f2f5f9}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Zen Kaku Gothic New",system-ui,sans-serif}
+img{display:block;max-width:100%}
 .test{background:#fff4cc;color:#5a4500;font-size:13px;text-align:center;padding:6px 12px;margin:0}
-.wrap{max-width:560px;margin:0 auto;padding-bottom:28px}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
-header p{margin:0}
-.shop{font-family:"Kiwi Maru",serif;font-size:19px;color:var(--main)}
-.chip{padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--main);font-size:12px;font-weight:700;white-space:nowrap}
+h1,h2{font-family:"Kiwi Maru",serif;font-weight:500;line-height:1.35;margin:0}
+a:focus-visible,button:focus-visible{outline:3px solid #e0462c;outline-offset:2px}
+
+/* ヘッダー */
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px}
+.shop{font-family:"Kiwi Maru",serif;font-size:19px;color:var(--main);margin:0}
+.chip{padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--main);font-size:13px;font-weight:700;white-space:nowrap}
 .chip.off{background:#eee9df;color:var(--sub)}.chip.red{background:#fdebe7;color:#b8321b}
-.hero{position:relative;min-height:220px;background:var(--main);color:#fff;padding:28px 18px 22px;display:flex;flex-direction:column;justify-content:flex-end}
-.hero p{margin:0;font-size:13px;opacity:.9}
-.hero h1{margin:6px 0 0;font-family:"Kiwi Maru",serif;font-weight:500;font-size:26px;line-height:1.35}
-h2{margin:0 0 10px;font-family:"Kiwi Maru",serif;font-weight:500;font-size:20px;color:var(--main)}
-.card{margin:18px 16px 0;padding:20px 18px;border-radius:14px;background:#fff}
-.notice{margin:16px 16px 0;padding:14px 16px;border-radius:12px;background:#fdebe7;color:#8a2412;font-weight:700}
-.shot{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#b9b2a4}
-.shot img{width:100%;height:100%;object-fit:cover;display:block}
-.tag{position:absolute;margin:0;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700}
-.maint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;border-radius:12px;background:var(--bg);border:1px solid var(--line);text-align:center;padding:12px}
-.maint span{font-size:13px;color:var(--sub)}
-.story{margin:0;white-space:pre-line}
-.dl{display:grid;grid-template-columns:5em minmax(0,1fr);row-gap:6px;font-size:14px;margin:0}
-.dl dt{color:var(--sub)}.dl dd{margin:0}
-.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--main);color:#fff;font-weight:700;text-decoration:none;margin-top:12px}
-.note{font-size:13px;color:var(--sub);margin:8px 0 0}
-footer{margin-top:26px;text-align:center;font-size:12px;color:var(--sub)}
+
+/* 写真（スマホ：横スワイプ／PC：大1枚＋小2枚） */
+.gallery{position:relative;max-width:1180px;margin:0 auto}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slides figure{flex:0 0 100%;margin:0;scroll-snap-align:start;aspect-ratio:4/3;background:#cfc7b6}
+.slides img{width:100%;height:100%;object-fit:cover}
+.count{position:absolute;right:12px;bottom:12px;margin:0;padding:2px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12px}
+.nophoto{aspect-ratio:16/9;background:var(--main)}
+.title{max-width:1180px;margin:0 auto;padding:20px 16px 4px}
+.title p{margin:0;color:var(--sub);font-size:14px}
+.title h1{font-size:30px;margin-top:4px}
+
+/* 本文 */
+.grid{max-width:1180px;margin:0 auto;padding:8px 16px 96px;display:grid;gap:18px}
+.card{padding:22px 20px;border-radius:18px;background:#fff}
+.card h2{font-size:21px;color:var(--main);margin-bottom:12px}
+.notice{padding:14px 18px;border-radius:14px;background:#fdebe7;color:#8a2412;font-weight:700}
+.live{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#b9b2a4}
+.live img{width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:10px;top:10px;margin:0;padding:2px 10px;border-radius:6px;background:#e0462c;color:#fff;font-size:12px;font-weight:700}
+.maint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;border-radius:14px;background:var(--bg);text-align:center;padding:12px;color:var(--main)}
+.maint b{color:var(--ink)}.maint span{font-size:13px;color:var(--sub)}
+.story{margin:0;white-space:pre-line;font-size:16px}
+.dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);row-gap:4px;font-size:15px;margin:0}
+.dl dt{color:var(--sub)}.dl dd{margin:0}.dl .today{font-weight:700;color:var(--main)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;background:var(--main);color:#fff;font-weight:700;text-decoration:none;margin-top:14px}
+.btn.line{background:#fff;color:var(--main);border:1.5px solid var(--main)}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);border-top:1px solid var(--line)}
+.bar .btn{margin:0}
+footer{text-align:center;font-size:12px;color:var(--sub);padding:8px 0 24px}
 footer p{margin:0;display:inline-flex;align-items:center;gap:6px}
-a:focus-visible{outline:3px solid #e0462c;outline-offset:2px}
+
+/* PC */
+@media (min-width:900px){
+  .slides{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:8px;overflow:visible;height:460px;padding:16px 16px 0}
+  .slides figure{aspect-ratio:auto;border-radius:14px;overflow:hidden}
+  .slides figure:first-child{grid-row:1 / 3}
+  .slides.n1{grid-template-columns:1fr;grid-template-rows:1fr}
+  .slides.n2{grid-template-rows:1fr}.slides.n2 figure:first-child{grid-row:auto}
+  .count{display:none}
+  .title{padding:26px 16px 6px}.title h1{font-size:38px}
+  .grid{grid-template-columns:minmax(0,1fr) 360px;align-items:start;padding-bottom:40px}
+  .side{position:sticky;top:76px;display:grid;gap:18px}
+  .bar{display:none}
+}
 </style>
 </head>
 <body>
-<p class="test">テスト版です。テスト用のデータベースの内容を表示しています。</p>
-<div class="wrap" id="app"><p class="note" style="padding:16px">読み込み中…</p></div>
+<p class="test" id="testNote">テスト版です。</p>
+<div id="app"><p class="note" style="padding:16px">読み込み中…</p></div>
 <script src="japanese-holidays.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -51,11 +83,17 @@ a:focus-visible{outline:3px solid #e0462c;outline-offset:2px}
 <script src="dev-firebase.js"></script>
 <script>
 {
-const { db, esc } = DEV;
 const app = document.getElementById('app');
 const q = new URLSearchParams(location.search);
 const ID = q.get('id') || '';
+const PROD = q.get('src') === 'prod'; // 本番データを読むだけの見本表示（書き込みはしない）
+const BUCKET = PROD ? 'veggielcc-production.appspot.com' : 'veggielcc-development.appspot.com';
+document.getElementById('testNote').textContent = PROD
+  ? 'テスト版の見本です。本番のお店の情報と写真を読み取って表示しているだけで、何も書き換えません。'
+  : 'テスト版です。テスト用のデータベースの内容を表示しています。';
 if (['soil', 'sky'].includes(q.get('theme'))) document.documentElement.dataset.theme = q.get('theme');
+const esc = DEV.esc;
+const storageUrl = p => /^https?:/.test(p) ? p : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media`;
 
 /* 営業時間（今のサイトと同じルール） */
 const T = { is_open:'0', is_24hrs:'1', is_closed:'3', not_set:'4' };
@@ -64,12 +102,12 @@ const DAYS = ['日','月','火','水','木','金','土'];
 const isHol = d => !!(window.JapaneseHolidays && JapaneseHolidays.isHoliday(d));
 const nowHM = () => { const t = new Date(); return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
 const pad = h => (h && h.length < 5) ? '0' + h : h;
-const todayHour = bh => { const d = new Date(); return (isHol(d) ? bh.publicHoliday : bh[KEYS[d.getDay()]]) || {}; };
-const hourText = b => !b ? '未設定' : b.inputType === T.is_open && b.dayHour ? `${b.dayHour.start}〜${b.dayHour.end}`
+const todayKey = () => isHol(new Date()) ? 'publicHoliday' : KEYS[new Date().getDay()];
+const hourText = b => !b ? '未設定' : b.inputType === T.is_open && b.dayHour && b.dayHour.start ? `${b.dayHour.start}〜${b.dayHour.end}`
   : b.inputType === T.is_24hrs ? '24時間' : b.inputType === T.is_closed ? '休み' : '未設定';
 function openNow(bh) {
   if (!bh) return null;
-  const b = todayHour(bh);
+  const b = bh[todayKey()] || {};
   if (b.inputType === T.is_24hrs) return true;
   if (b.inputType === T.is_closed) return false;
   if (b.inputType === T.is_open && b.dayHour && b.dayHour.start && b.dayHour.end) { const n = nowHM(); return pad(b.dayHour.start) < n && n < pad(b.dayHour.end); }
@@ -78,57 +116,98 @@ function openNow(bh) {
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
 const CAM = '<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
+/* 本番の読み取り（REST・読み取り専用） */
+const val = x => { if (!x) return null; if ('stringValue' in x) return x.stringValue; if ('booleanValue' in x) return x.booleanValue;
+  if ('integerValue' in x) return +x.integerValue; if ('doubleValue' in x) return x.doubleValue; if ('geoPointValue' in x) return x.geoPointValue;
+  if ('timestampValue' in x) return x.timestampValue; if ('arrayValue' in x) return (x.arrayValue.values || []).map(val);
+  if ('mapValue' in x) { const o = {}; for (const [k, y] of Object.entries(x.mapValue.fields || {})) o[k] = val(y); return o; } return null; };
+async function loadProd() {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/directSales/${encodeURIComponent(ID)}`);
+  if (!r.ok) return null;
+  const f = (await r.json()).fields || {}, o = {};
+  for (const [k, y] of Object.entries(f)) o[k] = val(y);
+  if (o.location) o.location = { latitude: o.location.latitude, longitude: o.location.longitude };
+  return { ds: o, st: null, prof: null };
+}
+async function loadDev() {
+  const [d, s, p] = await Promise.all(['directSales', 'mievegiStatus', 'mievegiProfile'].map(c => DEV.db.doc(c + '/' + ID).get()));
+  if (!d.exists) return null;
+  return { ds: d.data(), st: s.exists ? s.data() : null, prof: p.exists ? p.data() : null };
+}
+
 function camUrl(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
   if (u) return u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
   const cam = (ds.cameras || []).find(c => c && c.mac);
-  return cam ? `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + cam.mac + '/latest.png')}?alt=media&t=${Date.now()}` : null;
+  return cam ? storageUrl('cameras/' + cam.mac + '/latest.png') + '&t=' + Date.now() : null;
 }
 
-function render(ds, st, prof) {
+function render({ ds, st, prof }) {
   const closed = st && st.closedDate === today();
   const open = openNow(ds.businessHours);
   const chip = closed ? '<span class="chip red">本日は臨時休業</span>'
-    : open === true ? `<span class="chip">営業中 ${esc(hourText(todayHour(ds.businessHours)))}</span>`
+    : open === true ? `<span class="chip">営業中 ${esc(hourText(ds.businessHours[todayKey()]))}</span>`
     : open === false ? '<span class="chip off">営業時間外</span>' : '';
   const place = `${ds.prefecture || ''}${ds.city || ''}`;
-  const story = prof && prof.story ? prof.story : '';
+  const photos = ((prof && prof.photos) || ds.imageStoragePaths || []).filter(Boolean).slice(0, 3).map(storageUrl);
+  const story = (prof && prof.story) || ds.description || '';
   const cam = camUrl(ds);
+  const map = ds.location ? `https://www.google.com/maps/search/?api=1&query=${ds.location.latitude},${ds.location.longitude}` : '';
+
+  const gallery = photos.length
+    ? `<div class="gallery"><div class="slides n${photos.length}" id="slides">${photos.map((p, i) => `<figure><img src="${esc(p)}" alt="${esc(ds.name)}の写真${i + 1}" ${i ? 'loading="lazy"' : ''}></figure>`).join('')}</div>
+       ${photos.length > 1 ? `<p class="count" id="count">1 / ${photos.length}</p>` : ''}</div>`
+    : '<div class="gallery"><div class="nophoto"></div></div>';
+
   let camHtml = '';
   if (cam || (st && st.maintenance)) {
     const body = closed ? `<div class="maint">${CAM}<b>本日は臨時休業です</b><span>またのお越しをお待ちしています</span></div>`
-      : st && st.maintenance ? `<div class="maint" style="color:var(--main)">${CAM}<b style="color:var(--ink)">ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>`
-      : `<div class="shot"><img src="${esc(cam)}" alt="今の売場の様子"><p class="tag" style="left:10px;top:10px;background:#e0462c;color:#fff">● LIVE</p></div>`;
+      : st && st.maintenance ? `<div class="maint">${CAM}<b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>`
+      : `<div class="live"><img src="${esc(cam)}" alt="今の売場の様子"><p class="tag">● LIVE</p></div>`;
     camHtml = `<section class="card"><h2>今の売場</h2>${body}<p class="note">行く前に、並んでいる野菜を確認できます。</p></section>`;
   }
   const order = [['monday',1],['tuesday',2],['wednesday',3],['thursday',4],['friday',5],['saturday',6],['sunday',0]];
-  const hours = ds.businessHours ? order.map(([k, d]) => `<dt>${DAYS[d]}曜日</dt><dd>${esc(hourText(ds.businessHours[k]))}</dd>`).join('')
-    + `<dt>祝日</dt><dd>${esc(hourText(ds.businessHours.publicHoliday))}</dd>` : '<dt>営業時間</dt><dd>お店にお問い合わせください</dd>';
-  const map = ds.location ? `https://www.google.com/maps/search/?api=1&query=${ds.location.latitude},${ds.location.longitude}` : '';
-  const links = ds.url ? `<a class="btn" style="background:#fff;color:var(--main);border:1.5px solid var(--main)" href="${esc(ds.url)}" rel="noopener">${/instagram\.com/.test(ds.url) ? 'Instagram' : 'お店のSNS・サイト'}</a>` : '';
+  const tk = todayKey();
+  const hours = ds.businessHours
+    ? order.map(([k, d]) => `<dt class="${k === tk ? 'today' : ''}">${DAYS[d]}曜日</dt><dd class="${k === tk ? 'today' : ''}">${esc(hourText(ds.businessHours[k]))}</dd>`).join('')
+      + `<dt class="${tk === 'publicHoliday' ? 'today' : ''}">祝日</dt><dd class="${tk === 'publicHoliday' ? 'today' : ''}">${esc(hourText(ds.businessHours.publicHoliday))}</dd>`
+    : '<dt>営業時間</dt><dd>お店にお問い合わせください</dd>';
+  const sns = ds.url ? `<a class="btn line" href="${esc(ds.url)}" rel="noopener">${/instagram\.com/.test(ds.url) ? 'Instagram' : 'お店のSNS・サイト'}</a>` : '';
+
   document.title = `${ds.name}｜${place}の直売所`;
   app.innerHTML = `
-    <header><p class="shop">${esc(ds.name)}</p>${chip}</header>
-    <section class="hero"><p>${esc(place)}の${esc(ds.category || '直売所')}</p><h1>${esc(ds.name)}</h1></section>
-    ${closed ? '<p class="notice">本日は臨時休業です。またのお越しをお待ちしています。</p>' : ''}
-    ${camHtml}
-    ${story ? `<section class="card"><h2>わたしたちのこだわり</h2><p class="story">${esc(story)}</p></section>` : ''}
-    <section class="card"><h2>営業時間・場所</h2><dl class="dl">${hours}<dt>住所</dt><dd>${esc(place + (ds.otherCityAddress || ''))}</dd></dl>
-      ${map ? `<a class="btn" href="${map}" rel="noopener">道順を見る</a>` : ''}${links}</section>
-    <footer><p><svg width="18" height="18" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg>見えベジでつくったホームページ</p></footer>`;
+  <header class="top"><div class="in"><p class="shop">${esc(ds.name)}</p>${chip}</div></header>
+  ${gallery}
+  <div class="title"><p>${esc(place)}・${esc(ds.category || '直売所')}</p><h1>${esc(ds.name)}</h1></div>
+  <div class="grid">
+    <div style="display:grid;gap:18px;min-width:0">
+      ${closed ? '<p class="notice" style="margin:0">本日は臨時休業です。またのお越しをお待ちしています。</p>' : ''}
+      ${camHtml}
+      ${story ? `<section class="card"><h2>わたしたちのこだわり</h2><p class="story">${esc(story)}</p></section>` : ''}
+    </div>
+    <aside class="side">
+      <section class="card"><h2>営業時間</h2><dl class="dl">${hours}</dl></section>
+      <section class="card"><h2>場所</h2><p style="margin:0">${esc(place + (ds.otherCityAddress || ''))}</p>
+        ${map ? `<a class="btn" href="${map}" rel="noopener">道順を見る</a>` : ''}${sns}</section>
+    </aside>
+  </div>
+  ${map ? `<div class="bar"><a class="btn" href="${map}" rel="noopener">道順を見る</a></div>` : ''}
+  <footer><p><svg width="18" height="18" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg>見えベジでつくったホームページ</p></footer>`;
+
+  const sl = document.getElementById('slides'), ct = document.getElementById('count');
+  if (sl && ct) sl.addEventListener('scroll', () => { ct.textContent = `${Math.round(sl.scrollLeft / sl.clientWidth) + 1} / ${photos.length}`; }, { passive: true });
 }
 
 async function load() {
   if (!ID) { app.innerHTML = '<p class="note" style="padding:16px">お店が指定されていません。</p>'; return; }
   try {
-    const [d, s, p] = await Promise.all(['directSales', 'mievegiStatus', 'mievegiProfile'].map(c => db.doc(c + '/' + ID).get()));
-    if (!d.exists) { app.innerHTML = '<p class="note" style="padding:16px">お店が見つかりません。</p>'; return; }
-    render(d.data(), s.exists ? s.data() : null, p.exists ? p.data() : null);
+    const data = PROD ? await loadProd() : await loadDev();
+    if (!data) { app.innerHTML = '<p class="note" style="padding:16px">お店が見つかりません。</p>'; return; }
+    render(data);
   } catch (e) { app.innerHTML = '<p class="note" style="padding:16px">読み込めませんでした。少し待ってから開き直してください。</p>'; }
 }
 load();
-setInterval(load, 60 * 1000);
 }
 </script>
 </body>
