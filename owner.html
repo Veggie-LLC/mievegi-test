@@ -58,7 +58,7 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -77,6 +77,50 @@ function camImage(ds) {
   const cam = (ds.cameras || []).find(c => c && c.mac);
   if (cam) return `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + cam.mac + '/latest.png')}?alt=media&t=${Date.now()}`;
   return null;
+}
+
+/* ===== 写真（最大10枚＋生産者の写真） ===== */
+const SLOTS = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'];
+const photoCol = () => db.collection('mievegiProfile/' + S.link.directSaleId + '/photos');
+async function shrink(file) { // 長い辺を1600pxまでに縮め、800KB未満のJPEGにする
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
+  if (!img) throw new Error('この写真は読み込めませんでした');
+  let max = 1600, q = 0.82, out = '';
+  for (let i = 0; i < 6; i++) {
+    const r = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    out = c.toDataURL('image/jpeg', q);
+    if (out.length < 800000) return out;
+    if (q > 0.6) q -= 0.1; else max = Math.round(max * 0.8);
+  }
+  return out;
+}
+async function loadPhotos() {
+  const snap = await photoCol().get();
+  S.photos = {}; snap.forEach(d => { S.photos[d.id] = d.data().data; });
+}
+function photosView() {
+  const cell = (id, label) => S.photos[id]
+    ? `<div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#ddd"><img src="${S.photos[id]}" alt="${label}" style="width:100%;height:100%;object-fit:cover">
+        ${id === 'p0' ? '<span style="position:absolute;left:6px;top:6px;padding:0 8px;border-radius:6px;background:#1f5a32;color:#fff;font-size:11px;font-weight:700">表紙</span>' : ''}
+        <div style="position:absolute;left:4px;right:4px;bottom:4px;display:flex;gap:4px">
+          ${id !== 'p0' && id !== 'face' ? `<button data-cover="${id}" style="flex:1;min-height:32px;border:0;border-radius:6px;background:rgba(255,255,255,.92);font:700 11px 'Zen Kaku Gothic New',sans-serif">表紙に</button>` : ''}
+          <button data-del="${id}" aria-label="${label}を消す" style="flex:1;min-height:32px;border:0;border-radius:6px;background:rgba(255,255,255,.92);color:#b8321b;font:700 11px 'Zen Kaku Gothic New',sans-serif">消す</button></div></div>`
+    : `<label style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:1/1;border-radius:10px;border:1.5px dashed #b9b2a4;color:var(--sub);font-size:12px;cursor:pointer;text-align:center">
+        <span style="font-size:24px;line-height:1" aria-hidden="true">＋</span>${label}<input type="file" accept="image/*" data-up="${id}" style="position:absolute;width:1px;height:1px;opacity:0"></label>`;
+  const nums = SLOTS.filter(id => S.photos[id]).length;
+  const next = SLOTS.find(id => !S.photos[id]);
+  return `<section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+    <h2>写真（${nums} / 10枚）</h2>
+    <p class="note">スマホで撮った写真をそのまま選べます。自動で見やすい大きさに縮めます。「表紙」の写真がホームページの一番上に大きく出ます。人が写っている写真は、その人の了解を取ってから載せてください。</p>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+      ${SLOTS.filter(id => S.photos[id]).map((id, i) => cell(id, '写真' + (i + 1))).join('')}
+      ${next ? cell(next, '写真を追加') : ''}
+    </div>
+    <h2 style="margin-top:6px">生産者の写真</h2>
+    <p class="note">農家さんの顔写真があると、お客さんの安心につながります。なくても大丈夫です。</p>
+    <div style="width:33%">${cell('face', '顔写真を追加')}</div></section>`;
 }
 
 /* ===== 営業時間とカメラを見せる時間（今の仕組みと同じデータの形で保存） ===== */
@@ -171,6 +215,7 @@ function render() {
       <h2>営業時間とカメラの時間</h2>
       <p class="note">曜日ごとの営業時間と、カメラを開店の何分前から見せるかを変えられます。</p>
       <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="openHours">営業時間とカメラの時間を変える</button></section>
+      ${photosView()}
       <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>お店のこだわり・ストーリー</h2>
       <p class="note">野菜づくりで大切にしていること、お店の始まり、おすすめの食べ方など。お店のページに載ります。</p>
@@ -209,6 +254,7 @@ async function start() {
     const d = await db.doc('directSales/' + S.link.directSaleId).get();
     S.ds = d.exists ? { id: d.id, ...d.data() } : { id: S.link.directSaleId, name: S.link.storeName };
     await loadState();
+    await loadPhotos();
   } catch (e) { S.err = '読み込めませんでした。電波のよいところで開き直してください。（' + (e.code || e.message) + '）'; }
   S.ready = true; render();
 }
@@ -251,12 +297,21 @@ app.addEventListener('click', e => {
     if (bad) { alert(bad.label + 'の開店・閉店の時間を確かめてください。'); return; }
     act(async () => { const bh = hoursToDs(S.hours); await db.doc('directSales/' + S.link.directSaleId).update({ businessHours: bh }); S.ds.businessHours = bh; S.mode = 'view'; }, '営業時間とカメラの時間を保存しました。');
   }
+  const del = e.target.dataset && e.target.dataset.del, cov = e.target.dataset && e.target.dataset.cover;
+  if (del && confirm('この写真を消しますか？')) act(async () => { await photoCol().doc(del).delete(); await loadPhotos(); }, '写真を消しました。');
+  if (cov) act(async () => { const a = S.photos.p0, b = S.photos[cov];
+    await photoCol().doc('p0').set({ data: b, createdAt: DEV.now() });
+    if (a) await photoCol().doc(cov).set({ data: a, createdAt: DEV.now() }); else await photoCol().doc(cov).delete();
+    await loadPhotos(); }, '表紙を変えました。');
   if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 1000);
     act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ story: t, updatedAt: DEV.now() }), 'こだわり・ストーリーを保存しました。'); }
 });
 app.addEventListener('change', e => {
   if (e.target.id === 'cImg') S.showImg = e.target.checked;
   if (e.target.id === 'cRep') S.report = e.target.checked;
+  const up = e.target.dataset && e.target.dataset.up;
+  if (up && e.target.files && e.target.files[0]) { const f = e.target.files[0];
+    act(async () => { const data = await shrink(f); await photoCol().doc(up).set({ data, createdAt: DEV.now() }); await loadPhotos(); }, '写真を載せました。'); }
   const i = e.target.dataset && e.target.dataset.i;
   if (i != null && S.hours) { const f = e.target.dataset.f, r = S.hours[+i];
     if (f === 'lead') r.lead = +e.target.value; else r[f] = e.target.value;

@@ -54,6 +54,11 @@ a:focus-visible,button:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 .dl dt{color:var(--sub)}.dl dd{margin:0}.dl .today{font-weight:700;color:var(--main)}
 .btn{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;background:var(--main);color:#fff;font-weight:700;text-decoration:none;margin-top:14px}
 .btn.line{background:#fff;color:var(--main);border:1.5px solid var(--main)}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.th{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:1/1;cursor:zoom-in;background:#ddd}.th img{width:100%;height:100%;object-fit:cover}
+.lb{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out;border:0;width:100%}
+.lb img{max-width:100%;max-height:100%;border-radius:8px}
+@media (min-width:900px){.thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .note{font-size:13px;color:var(--sub);margin:10px 0 0}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.95);border-top:1px solid var(--line)}
 .bar .btn{margin:0}
@@ -142,7 +147,12 @@ async function loadProd() {
 async function loadDev() {
   const [d, s, p] = await Promise.all(['directSales', 'mievegiStatus', 'mievegiProfile'].map(c => DEV.db.doc(c + '/' + ID).get()));
   if (!d.exists) return null;
-  return { ds: d.data(), st: s.exists ? s.data() : null, prof: p.exists ? p.data() : null };
+  const ph = await DEV.db.collection('mievegiProfile/' + ID + '/photos').get();
+  const up = {}; ph.forEach(x => { up[x.id] = x.data().data; });
+  const prof = p.exists ? { ...p.data() } : {};
+  prof.photos = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].map(k => up[k]).filter(Boolean);
+  prof.face = up.face || '';
+  return { ds: d.data(), st: s.exists ? s.data() : null, prof };
 }
 
 function camUrl(ds) {
@@ -160,7 +170,9 @@ function render({ ds, st, prof }) {
     : open === true ? `<span class="chip">営業中 ${esc(hourText(ds.businessHours[todayKey()]))}</span>`
     : open === false ? '<span class="chip off">営業時間外</span>' : '';
   const place = `${ds.prefecture || ''}${ds.city || ''}`;
-  const photos = ((prof && prof.photos) || ds.imageStoragePaths || []).filter(Boolean).slice(0, 3).map(storageUrl);
+  const all = ((prof && prof.photos && prof.photos.length ? prof.photos : ds.imageStoragePaths) || []).filter(Boolean).slice(0, 10).map(storageUrl);
+  const photos = all.slice(0, 3), more = all.slice(3);
+  const face = prof && prof.face;
   const story = (prof && prof.story) || ds.description || '';
   const cam = camUrl(ds);
   const map = ds.location ? `https://www.google.com/maps/search/?api=1&query=${ds.location.latitude},${ds.location.longitude}` : '';
@@ -195,7 +207,10 @@ function render({ ds, st, prof }) {
     <div class="main">
       ${closed ? '<p class="notice" style="margin:0">本日は臨時休業です。またのお越しをお待ちしています。</p>' : ''}
       ${camHtml}
-      ${story ? `<section class="card"><h2>わたしたちのこだわり</h2><p class="story">${esc(story)}</p></section>` : ''}
+      ${story || face ? `<section class="card"><h2>わたしたちのこだわり</h2>
+        ${face ? `<img src="${esc(face)}" alt="生産者の写真" style="float:right;width:112px;height:112px;margin:0 0 10px 14px;border-radius:50%;object-fit:cover;shape-outside:circle()">` : ''}
+        <p class="story">${esc(story)}</p></section>` : ''}
+      ${more.length ? `<section class="card"><h2>写真</h2><div class="thumbs">${more.map((u, i) => `<button class="th" data-big="${esc(u)}" aria-label="写真${i + 4}を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : ''}
     </div>
     <aside class="side">
       <section class="card"><h2>営業時間</h2><dl class="dl">${hours}</dl></section>
@@ -206,6 +221,10 @@ function render({ ds, st, prof }) {
   ${map ? `<div class="bar"><a class="btn" href="${map}" rel="noopener">道順を見る</a></div>` : ''}
   <footer><p><svg width="18" height="18" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg>見えベジでつくったホームページ</p></footer>`;
 
+  app.querySelectorAll('[data-big]').forEach(b => b.addEventListener('click', () => {
+    const lb = document.createElement('button'); lb.className = 'lb'; lb.setAttribute('aria-label', '閉じる');
+    lb.innerHTML = `<img src="${esc(b.dataset.big)}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); lb.focus();
+  }));
   const sl = document.getElementById('slides'), ct = document.getElementById('count');
   if (sl && ct) sl.addEventListener('scroll', () => { ct.textContent = `${Math.round(sl.scrollLeft / sl.clientWidth) + 1} / ${photos.length}`; }, { passive: true });
 }
