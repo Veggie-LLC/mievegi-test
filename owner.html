@@ -58,7 +58,7 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -221,7 +221,14 @@ function render() {
       <p class="note">野菜づくりで大切にしていること、お店の始まり、おすすめの食べ方など。お店のページに載ります。</p>
       <label for="story" class="note" style="font-weight:700;color:var(--ink)">本文（1000字まで）</label>
       <textarea id="story" rows="7" maxlength="1000" placeholder="例：祖父の代から70年、農薬をできるだけ使わずに育てています。朝どれのトマトは、その日のうちに食べるのがいちばんです。">${esc(S.story)}</textarea>
-      <button class="big solid" id="saveStory" ${S.busy ? 'disabled' : ''}>保存する</button></section>`;
+      <button class="big solid" id="saveStory" ${S.busy ? 'disabled' : ''}>保存する</button></section>
+      <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+      <h2>SNS・リンク</h2>
+      <p class="note">入れたものだけ、ホームページにボタンで出ます。アドレスをそのまま貼り付けてください。</p>
+      <label class="note" style="margin:0;color:var(--ink);font-weight:700">Instagram<input id="lkIg" type="url" inputmode="url" placeholder="https://www.instagram.com/…" value="${esc(S.links.instagram || '')}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:10px;font-weight:400"></label>
+      <label class="note" style="margin:0;color:var(--ink);font-weight:700">LINE（公式アカウントなど）<input id="lkLine" type="url" inputmode="url" placeholder="https://lin.ee/…" value="${esc(S.links.line || '')}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:10px;font-weight:400"></label>
+      <label class="note" style="margin:0;color:var(--ink);font-weight:700">ホームページ・通販など<input id="lkWeb" type="url" inputmode="url" placeholder="https://…" value="${esc(S.links.web || '')}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:10px;font-weight:400"></label>
+      <button class="big solid" id="saveLinks" ${S.busy ? 'disabled' : ''}>リンクを保存する</button></section>`;
   }
   app.innerHTML = body + `
     <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
@@ -235,6 +242,7 @@ async function loadState() {
   const [snap, prof] = await Promise.all([db.doc('mievegiStatus/' + S.link.directSaleId).get(), db.doc('mievegiProfile/' + S.link.directSaleId).get()]);
   S.st = snap.exists ? snap.data() : null;
   S.story = prof.exists ? (prof.data().story || '') : '';
+  S.links = prof.exists ? (prof.data().links || {}) : {};
 }
 async function act(fn, ok) {
   S.busy = true; render();
@@ -304,7 +312,12 @@ app.addEventListener('click', e => {
     if (a) await photoCol().doc(cov).set({ data: a, createdAt: DEV.now() }); else await photoCol().doc(cov).delete();
     await loadPhotos(); }, '表紙を変えました。');
   if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 1000);
-    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ story: t, updatedAt: DEV.now() }), 'こだわり・ストーリーを保存しました。'); }
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ story: t, updatedAt: DEV.now() }, { merge: true }), 'こだわり・ストーリーを保存しました。'); }
+  if (id === 'saveLinks') {
+    const v = x => { const t = document.getElementById(x).value.trim().slice(0, 300); return !t || /^https?:\/\//.test(t) ? t : 'https://' + t; };
+    const links = { instagram: v('lkIg'), line: v('lkLine'), web: v('lkWeb') };
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ links, updatedAt: DEV.now() }, { merge: true }), 'リンクを保存しました。');
+  }
 });
 app.addEventListener('change', e => {
   if (e.target.id === 'cImg') S.showImg = e.target.checked;

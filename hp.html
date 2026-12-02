@@ -196,7 +196,12 @@ function render({ ds, st, prof }) {
     ? order.map(([k, d]) => `<dt class="${k === tk ? 'today' : ''}">${DAYS[d]}曜日</dt><dd class="${k === tk ? 'today' : ''}">${esc(hourText(ds.businessHours[k]))}</dd>`).join('')
       + `<dt class="${tk === 'publicHoliday' ? 'today' : ''}">祝日</dt><dd class="${tk === 'publicHoliday' ? 'today' : ''}">${esc(hourText(ds.businessHours.publicHoliday))}</dd>`
     : '<dt>営業時間</dt><dd>お店にお問い合わせください</dd>';
-  const sns = ds.url ? `<a class="btn line" href="${esc(ds.url)}" rel="noopener">${/instagram\.com/.test(ds.url) ? 'Instagram' : 'お店のSNS・サイト'}</a>` : '';
+  const L = (prof && prof.links) || {};
+  const safe = u => /^https?:\/\//.test(u || '') ? u : '';
+  const linkBtns = [[safe(L.instagram), 'Instagram'], [safe(L.line), 'LINE'], [safe(L.web), 'ホームページ・通販']]
+    .concat(!L.instagram && !L.line && !L.web && safe(ds.url) ? [[ds.url, /instagram\.com/.test(ds.url) ? 'Instagram' : 'お店のSNS・サイト']] : [])
+    .filter(x => x[0]).map(([u, t]) => `<a class="btn line" href="${esc(u)}" rel="noopener">${t}</a>`).join('');
+  const sns = '';
 
   document.title = `${ds.name}｜${place}の直売所`;
   app.innerHTML = `
@@ -215,7 +220,8 @@ function render({ ds, st, prof }) {
     <aside class="side">
       <section class="card"><h2>営業時間</h2><dl class="dl">${hours}</dl></section>
       <section class="card"><h2>場所</h2><p style="margin:0">${esc(place + (ds.otherCityAddress || ''))}</p>
-        ${map ? `<a class="btn" href="${map}" rel="noopener">道順を見る</a>` : ''}${sns}</section>
+        ${map ? `<a class="btn" href="${map}" rel="noopener">道順を見る</a>` : ''}</section>
+      ${linkBtns ? `<section class="card"><h2>SNS・リンク</h2>${linkBtns.replace('btn line"', 'btn line" style="margin-top:0"')}</section>` : ''}
     </aside>
   </div>
   ${map ? `<div class="bar"><a class="btn" href="${map}" rel="noopener">道順を見る</a></div>` : ''}
