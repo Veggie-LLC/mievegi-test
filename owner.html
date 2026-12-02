@@ -58,7 +58,14 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { ready: false, err: '', link: null, ds: null, st: null, mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
+const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
+const closedToday = () => !!(S.st && S.st.closedDate === today());
+// 表示状態は毎回まるごと書く（調整中・臨時休業・メモ）
+const writeState = (patch) => db.doc('mievegiStatus/' + S.link.directSaleId).set(Object.assign({
+  maintenance: !!(S.st && S.st.maintenance), note: (S.st && S.st.note) || '', closedDate: (S.st && S.st.closedDate) || ''
+}, patch, { since: DEV.now() }));
 
 const CAM_SVG = '<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const maintBox = '<div class="maint">' + CAM_SVG + '<b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>';
@@ -102,6 +109,18 @@ function render() {
     body += on
       ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
       : `<button class="big alert" id="open">カメラが映らないとき</button>`;
+    body += `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+      <h2>今日の営業</h2>` + (closedToday()
+      ? `<div class="box warn"><p><b>今日（${todayJa()}）は「臨時休業」と表示しています</b><br>明日になると自動で元に戻ります。</p></div>
+         <button class="big ghost" style="border:1.5px solid var(--green);color:var(--green)" id="undoClose" ${S.busy ? 'disabled' : ''}>取り消す（今日も営業する）</button>`
+      : `<p class="note">急に休むことになったら押してください。お客さんの画面に「本日は臨時休業です」と出ます。明日になると自動で元に戻ります。</p>
+         <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="closeToday" ${S.busy ? 'disabled' : ''}>今日は臨時休業にする</button>`) + `</section>
+      <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+      <h2>お店のこだわり・ストーリー</h2>
+      <p class="note">野菜づくりで大切にしていること、お店の始まり、おすすめの食べ方など。お店のページに載ります。</p>
+      <label for="story" class="note" style="font-weight:700;color:var(--ink)">本文（1000字まで）</label>
+      <textarea id="story" rows="7" maxlength="1000" placeholder="例：祖父の代から70年、農薬をできるだけ使わずに育てています。朝どれのトマトは、その日のうちに食べるのがいちばんです。">${esc(S.story)}</textarea>
+      <button class="big solid" id="saveStory" ${S.busy ? 'disabled' : ''}>保存する</button></section>`;
   }
   app.innerHTML = body + `
     <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
@@ -111,8 +130,14 @@ function render() {
 }
 
 async function loadState() {
-  const snap = await db.doc('mievegiStatus/' + S.link.directSaleId).get();
+  const [snap, prof] = await Promise.all([db.doc('mievegiStatus/' + S.link.directSaleId).get(), db.doc('mievegiProfile/' + S.link.directSaleId).get()]);
   S.st = snap.exists ? snap.data() : null;
+  S.story = prof.exists ? (prof.data().story || '') : '';
+}
+async function act(fn, ok) {
+  S.busy = true; render();
+  try { await fn(); S.msg = ok; } catch (e) { S.msg = '保存できませんでした。電波のよいところでもう一度お試しください。（' + e.code + '）'; }
+  S.busy = false; try { await loadState(); } catch (e) {} render();
 }
 
 async function start() {
@@ -137,7 +162,7 @@ async function send() {
   S.busy = true; render();
   try {
     const id = S.link.directSaleId;
-    if (S.showImg) await db.doc('mievegiStatus/' + id).set({ maintenance: true, since: DEV.now(), note: memo });
+    if (S.showImg) await writeState({ maintenance: true, note: memo });
     if (S.report) await db.collection('cameraReports').add({ directSaleId: id, storeName: S.ds.name || S.link.storeName || '', note: memo, showMaintenance: S.showImg, uid: auth.currentUser.uid, status: 'new', createdAt: DEV.now() });
     S.msg = S.report ? 'Veggieに報告しました。担当から連絡します。' : '「調整中」を表示しました。';
   } catch (e) { S.msg = '送れませんでした。電波のよいところでもう一度お試しください。（' + e.code + '）'; }
@@ -147,7 +172,7 @@ async function send() {
 }
 async function fixed() {
   S.busy = true; render();
-  try { await db.doc('mievegiStatus/' + S.link.directSaleId).set({ maintenance: false, since: DEV.now(), note: '' }); S.msg = 'カメラの映像に戻しました。'; }
+  try { await writeState({ maintenance: false, note: '' }); S.msg = 'カメラの映像に戻しました。'; }
   catch (e) { S.msg = '切り替えられませんでした。（' + e.code + '）'; }
   S.busy = false;
   try { await loadState(); } catch (e) {}
@@ -160,6 +185,10 @@ app.addEventListener('click', e => {
   if (id === 'cancel') { S.mode = 'view'; render(); }
   if (id === 'send') send();
   if (id === 'fixed') fixed();
+  if (id === 'closeToday' && confirm('今日（' + todayJa() + '）を臨時休業にしますか？')) act(() => writeState({ closedDate: today() }), '今日は「臨時休業」と表示しました。');
+  if (id === 'undoClose') act(() => writeState({ closedDate: '' }), '「臨時休業」の表示を取り消しました。');
+  if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 1000);
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ story: t, updatedAt: DEV.now() }), 'こだわり・ストーリーを保存しました。'); }
 });
 app.addEventListener('change', e => {
   if (e.target.id === 'cImg') S.showImg = e.target.checked;
