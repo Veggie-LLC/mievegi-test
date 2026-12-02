@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>見えベジ 直売所の方専用ページ（テスト版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18241b;--sub:#4d5b50;--green:#1f5a32;--red:#e0462c;--line:#e3ddd0;--kraft:#f4efe3}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+.test{background:#fff4cc;color:#5a4500;font-size:13px;text-align:center;padding:6px 12px}
+.wrap{max-width:480px;margin:0 auto}
+header{padding:12px 16px;border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;align-items:center;gap:8px;font-family:"Kiwi Maru",serif;font-size:20px}
+.logo b{font-weight:500;color:var(--green)}.logo small{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12px;color:var(--sub)}
+.store{margin:2px 0 0;font-size:17px;font-weight:700}
+main{padding:16px;display:flex;flex-direction:column;gap:14px}
+h2{margin:0;font-size:18px}
+.box{padding:12px 14px;border-radius:12px;background:#eaf3e6;display:flex;gap:8px;align-items:flex-start}
+.box.warn{background:#fdebe7}
+.box p{margin:0;font-size:14px}
+.shot{position:relative;aspect-ratio:4/3;border-radius:12px;background:#b9b2a4;overflow:hidden}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.maint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;border-radius:12px;background:var(--kraft);border:1px solid var(--line);text-align:center;padding:12px}
+.maint b{font-size:16px}.maint span{font-size:13px;color:var(--sub)}
+.big{width:100%;min-height:56px;border-radius:12px;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.solid{border:0;background:var(--green);color:#fff}
+.alert{border:2px solid var(--red);background:#fff;color:#b8321b}
+.ghost{border:0;background:none;color:var(--sub);min-height:48px}
+label.chk{display:flex;gap:10px;align-items:flex-start;padding:14px;border-radius:12px;border:1px solid #d5cdbd}
+label.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--green);flex:none}
+label.chk small{display:block;font-size:13px;color:var(--sub)}
+textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #b9b2a4;font:16px "Zen Kaku Gothic New",sans-serif}
+.note{margin:0;font-size:13px;color:var(--sub)}
+select{width:100%;min-height:48px;font:16px "Zen Kaku Gothic New",sans-serif;border:1px solid #b9b2a4;border-radius:10px;padding:0 10px}
+button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+</head>
+<body>
+<p class="test">テスト版です。テスト用のデータベースにつながっていて、本番の直売所には影響しません。</p>
+<div class="wrap">
+<header>
+  <p style="margin:0"><span class="logo"><svg width="26" height="26" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg>見え<b>ベジ</b><small>直売所の方専用ページ</small></span></p>
+  <p class="store" id="storeName"></p>
+</header>
+<main id="app"><p class="note">読み込み中…</p></main>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="dev-firebase.js"></script>
+<script>
+{
+const { auth, db, esc, fmt } = DEV;
+const app = document.getElementById('app');
+const S = { user: null, stores: [], cur: null, mode: 'view', showImg: true, report: true, msg: '', busy: false };
+
+const CAM_SVG = '<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const maintBox = '<div class="maint">' + CAM_SVG + '<b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>';
+
+function camImage(ds) {
+  const rv = ds.realtimeview || {};
+  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
+  if (u) return u;
+  const cam = (ds.cameras || []).find(c => c && c.mac);
+  if (cam) return `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + cam.mac + '/latest.png')}?alt=media`;
+  return null;
+}
+
+function render() {
+  if (!S.user) {
+    document.getElementById('storeName').textContent = '';
+    app.innerHTML = `<h2>ログイン</h2><p class="note">直売所の登録に使っているGoogleアカウントでログインしてください。</p>
+      <button class="big solid" id="login">Googleでログイン</button>${S.msg ? `<p class="note" style="color:#b8321b">${esc(S.msg)}</p>` : ''}`;
+    return;
+  }
+  if (!S.stores.length) {
+    app.innerHTML = `<p>このアカウントには、まだ直売所がつながっていません。</p>
+      <p class="note">テスト用の直売所をVeggieがこのアカウントにつなぎます。少しお待ちください。</p>
+      <p class="note">ログイン中：${esc(S.user.email)}</p><button class="big ghost" id="logout">ログアウト</button>`;
+    return;
+  }
+  const ds = S.cur, m = ds.mievegiMaintenance || {};
+  document.getElementById('storeName').textContent = ds.name;
+  const pick = S.stores.length > 1 ? `<label class="note" for="sel">直売所を選ぶ</label><select id="sel">${S.stores.map(s => `<option value="${esc(s.id)}" ${s.id === ds.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
+  let body = '';
+  if (S.mode === 'form') {
+    body = `<h2>カメラが映らないとき</h2>
+      <p class="note" style="font-size:14px;color:var(--ink)">「送る」を押すと、次のことをまとめて行います。</p>
+      <label class="chk"><input type="checkbox" id="cImg" ${S.showImg ? 'checked' : ''}><span><b>お客さんの画面に「調整中」を出す</b><small>真っ暗な画像や古い画像の代わりに表示します。</small></span></label>
+      <label class="chk"><input type="checkbox" id="cRep" ${S.report ? 'checked' : ''}><span><b>Veggie株式会社に報告する</b><small>担当から連絡します。</small></span></label>
+      <label for="memo" style="font-weight:700;font-size:14px">ひとことメモ（なくても大丈夫）</label>
+      <textarea id="memo" rows="3" maxlength="500" placeholder="例：朝から画面が真っ暗のまま"></textarea>
+      <button class="big solid" id="send" ${S.busy ? 'disabled' : ''}>${S.busy ? '送信中…' : 'この内容で送る'}</button>
+      <button class="big ghost" id="cancel">やめる</button>`;
+  } else {
+    const img = camImage(ds);
+    body = m.on
+      ? `<div class="box warn"><p><b>お客さんの画面に「調整中」を表示しています</b><br>${m.since ? fmt(m.since) + 'から' : ''}</p></div>
+         <p style="margin:0;font-size:14px;font-weight:700">お客さんには、いまこう見えています</p>${maintBox}`
+      : `<div class="box"><p><b>カメラの映像を表示しています</b></p></div>
+         <div class="shot">${img ? `<img src="${esc(img)}" alt="いまお客さんに見えている売場の画像">` : '<div class="maint"><span>テスト用の直売所なので、カメラの画像はありません</span></div>'}</div>`;
+    body += S.msg ? `<div class="box"><p>${esc(S.msg)}</p></div>` : '';
+    body += m.on
+      ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
+      : `<button class="big alert" id="open">カメラが映らないとき</button>`;
+  }
+  app.innerHTML = pick + body + `
+    <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
+      <p class="note">営業時間、カメラを見せる時間、「本日は終了しました」の設定は、今までと同じ画面で行います。</p>
+      <p class="note" style="margin-top:8px">ログイン中：${esc(S.user.email)}</p><button class="big ghost" id="logout">ログアウト</button>
+    </div>`;
+}
+
+async function loadStores() {
+  const snap = await db.collection('directSales').where('ownerRef', '==', DEV.userRef(S.user.uid)).get();
+  S.stores = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ja'));
+  S.cur = S.stores.find(s => S.cur && s.id === S.cur.id) || S.stores[0] || null;
+}
+async function reload() { await loadStores(); render(); }
+
+async function send() {
+  const memo = document.getElementById('memo').value.trim().slice(0, 500);
+  if (!S.showImg && !S.report) { S.mode = 'view'; render(); return; }
+  S.busy = true; render();
+  try {
+    const ds = S.cur;
+    if (S.showImg) await db.doc('directSales/' + ds.id).update({ mievegiMaintenance: { on: true, since: DEV.now(), note: memo } });
+    if (S.report) await db.collection('cameraReports').add({ directSaleId: ds.id, storeName: ds.name || '', note: memo, showMaintenance: S.showImg, uid: S.user.uid, status: 'new', createdAt: DEV.now() });
+    S.msg = S.report ? 'Veggieに報告しました。担当から連絡します。' : '「調整中」を表示しました。';
+    S.mode = 'view';
+  } catch (e) { S.msg = '送れませんでした。電波のよいところでもう一度お試しください。（' + e.code + '）'; S.mode = 'view'; }
+  S.busy = false; await reload();
+}
+async function fixed() {
+  S.busy = true; render();
+  try { await db.doc('directSales/' + S.cur.id).update({ mievegiMaintenance: { on: false, since: DEV.now(), note: '' } }); S.msg = 'カメラの映像に戻しました。'; }
+  catch (e) { S.msg = '切り替えられませんでした。（' + e.code + '）'; }
+  S.busy = false; await reload();
+}
+
+app.addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'login') DEV.login().catch(err => { S.msg = 'ログインできませんでした。（' + err.code + '）'; render(); });
+  if (id === 'logout') DEV.logout();
+  if (id === 'open') { S.mode = 'form'; S.showImg = true; S.report = true; S.msg = ''; render(); }
+  if (id === 'cancel') { S.mode = 'view'; render(); }
+  if (id === 'send') send();
+  if (id === 'fixed') fixed();
+});
+app.addEventListener('change', e => {
+  if (e.target.id === 'cImg') S.showImg = e.target.checked;
+  if (e.target.id === 'cRep') S.report = e.target.checked;
+  if (e.target.id === 'sel') { S.cur = S.stores.find(s => s.id === e.target.value); S.msg = ''; render(); }
+});
+auth.onAuthStateChanged(async u => {
+  S.user = u; S.msg = '';
+  if (u) { try { await loadStores(); } catch (e) { S.stores = []; } }
+  render();
+});
+}
+</script>
+</body>
+</html>

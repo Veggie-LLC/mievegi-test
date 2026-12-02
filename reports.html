@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>見えベジ 運営の管理画面 報告（テスト版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18241b;--sub:#4d5b50;--green:#1f5a32;--red:#b8321b;--orange:#9a4f00;--line:#e3ddd0;--bg:#f7f4ec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+.test{background:#fff4cc;color:#5a4500;font-size:13px;text-align:center;padding:6px 12px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;align-items:center;gap:8px;font-family:"Kiwi Maru",serif;font-size:20px}
+.logo b{font-weight:500;color:var(--green)}.logo small{font-family:"Zen Kaku Gothic New",sans-serif;font-size:14px;color:var(--sub)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #d5cdbd;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;background:#fff}
+nav a[aria-current=page]{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{max-width:1000px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+section{background:#fff;border-radius:14px;padding:16px 18px}
+h2{margin:0 0 8px;font-size:17px}
+.rep{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #efe9dc}
+.rep:first-of-type{border-top:0}
+.rep .memo{margin:6px 0 0;padding:8px 12px;border-radius:8px;background:#f4efe3}
+.badge{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;color:#fff;font-size:12px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.solid{border:0;background:var(--green);color:#fff}.line{border:1.5px solid var(--green);background:#fff;color:var(--green)}
+.note{margin:0;font-size:13px;color:var(--sub)}
+button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2px}
+</style>
+</head>
+<body>
+<p class="test">テスト版です。テスト用のデータベースにつながっていて、本番には影響しません。</p>
+<header>
+  <span class="logo"><svg width="28" height="28" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg>見え<b>ベジ</b><small>運営の管理画面</small></span>
+  <nav><a href="admin.html">カメラの稼働</a><a href="reports.html" aria-current="page">直売所からの報告</a></nav>
+</header>
+<main id="app"><p class="note">読み込み中…</p></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="dev-firebase.js"></script>
+<script>
+{
+const { auth, db, esc, fmt } = DEV;
+const app = document.getElementById('app');
+const ST = { new: ['未対応', 'var(--red)'], working: ['対応中', 'var(--orange)'], done: ['解決済み', 'var(--green)'] };
+const S = { user: null, admin: false, reports: [], maint: [], msg: '', unsub: null };
+
+function render() {
+  if (!S.user) {
+    app.innerHTML = `<section><h2>ログイン</h2><p class="note" style="margin-bottom:10px">Veggieの管理者アカウントでログインしてください。</p>
+      <button class="btn solid" id="login">Googleでログイン</button>${S.msg ? `<p class="note" style="color:var(--red)">${esc(S.msg)}</p>` : ''}</section>`;
+    return;
+  }
+  if (!S.admin) {
+    app.innerHTML = `<section><h2>このアカウントは管理者ではありません</h2><p class="note">ログイン中：${esc(S.user.email)}</p>
+      <p class="note">テスト用のデータベースで、このアカウントを管理者にする設定をVeggie側で行います。</p><button class="btn line" id="logout" style="margin-top:10px">ログアウト</button></section>`;
+    return;
+  }
+  const open = S.reports.filter(r => r.status !== 'done');
+  const repHtml = r => `<div class="rep"><div style="flex:1 1 320px;min-width:0">
+      <p style="margin:0;font-weight:700;font-size:16px">${esc(r.storeName)}<span class="badge" style="background:${ST[r.status][1]}">${ST[r.status][0]}</span></p>
+      <p class="note">${fmt(r.createdAt)}　お客さんの画面：${r.showMaintenance ? '「調整中」を表示' : 'そのまま'}</p>
+      ${r.note ? `<p class="memo">「${esc(r.note)}」</p>` : ''}</div>
+      <div class="btns">${r.status === 'new' ? `<button class="btn line" data-st="working" data-id="${esc(r.id)}">対応中にする</button>` : ''}
+      ${r.status !== 'done' ? `<button class="btn solid" data-st="done" data-id="${esc(r.id)}">解決済みにする</button>` : ''}</div></div>`;
+  app.innerHTML = `
+    ${S.msg ? `<p class="note" style="color:var(--red)">${esc(S.msg)}</p>` : ''}
+    <section style="border:2px solid ${open.length ? '#e0462c' : 'transparent'}"><h2>未対応・対応中の報告（${open.length}件）</h2>
+      ${open.length ? open.map(repHtml).join('') : '<p class="note">いまは報告がありません。</p>'}</section>
+    <section><h2>「調整中」を表示している直売所（${S.maint.length}店）</h2>
+      ${S.maint.length ? S.maint.map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}</p><p class="note">${d.mievegiMaintenance.since ? fmt(d.mievegiMaintenance.since) + 'から' : ''}</p></div>
+        <div class="btns"><button class="btn line" data-off="${esc(d.id)}">表示を解除する</button></div></div>`).join('') : '<p class="note">ありません。</p>'}</section>
+    <section><h2>解決済み（最近20件）</h2>${S.reports.filter(r => r.status === 'done').slice(0, 20).map(repHtml).join('') || '<p class="note">ありません。</p>'}</section>
+    <p class="note">ログイン中：${esc(S.user.email)}　<button class="btn line" id="logout">ログアウト</button></p>`;
+}
+
+async function loadMaint() {
+  const snap = await db.collection('directSales').where('mievegiMaintenance.on', '==', true).get();
+  S.maint = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+function watch() {
+  if (S.unsub) S.unsub();
+  S.unsub = db.collection('cameraReports').orderBy('createdAt', 'desc').limit(100).onSnapshot(async snap => {
+    S.reports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    try { await loadMaint(); } catch (e) {}
+    render();
+  }, err => { S.msg = '報告を読み込めませんでした。（' + err.code + '）'; render(); });
+}
+
+app.addEventListener('click', async e => {
+  const t = e.target;
+  if (t.id === 'login') DEV.login().catch(err => { S.msg = 'ログインできませんでした。（' + err.code + '）'; render(); });
+  if (t.id === 'logout') DEV.logout();
+  if (t.dataset.st) {
+    try { await db.doc('cameraReports/' + t.dataset.id).update({ status: t.dataset.st, updatedAt: DEV.now() }); S.msg = ''; }
+    catch (err) { S.msg = '更新できませんでした。（' + err.code + '）'; render(); }
+  }
+  if (t.dataset.off) {
+    try { await db.doc('directSales/' + t.dataset.off).update({ mievegiMaintenance: { on: false, since: DEV.now(), note: '' } }); await loadMaint(); S.msg = ''; render(); }
+    catch (err) { S.msg = '解除できませんでした。（' + err.code + '）'; render(); }
+  }
+});
+auth.onAuthStateChanged(async u => {
+  S.user = u; S.admin = false; S.msg = '';
+  if (S.unsub) { S.unsub(); S.unsub = null; }
+  if (u) {
+    try { const me = await db.doc('users/' + u.uid).get(); S.admin = me.exists && me.data().isCameraAdmin === true; } catch (e) {}
+    if (S.admin) { watch(); return; }
+  }
+  render();
+});
+}
+</script>
+</body>
+</html>
