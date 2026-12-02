@@ -1,0 +1,29 @@
+name: カメラの更新時刻を調べる
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: status
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/check-status.mjs
+      - name: status ブランチに最新の結果だけを保存
+        run: |
+          cd out
+          git init -q -b status
+          git config user.name "mievegi-status"
+          git config user.email "actions@users.noreply.github.com"
+          git add status.json
+          git commit -qm "カメラの更新時刻"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" status
