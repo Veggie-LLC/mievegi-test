@@ -16,7 +16,7 @@ window.MIEVEGI_TAGS = (() => {
   .mvtags{position:absolute;inset:0;pointer-events:none}
   .mvtag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto}
   .mvtag .b{display:flex;flex-direction:column;align-items:flex-start;max-width:150px;padding:4px 9px 5px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.35);font:700 13px/1.3 "Zen Kaku Gothic New",sans-serif;text-align:left}
-  .mvtag .k{font-size:10px;letter-spacing:.04em;opacity:.95}
+  .mvtag .k{font-size:10px;letter-spacing:.04em;opacity:.95;white-space:nowrap}
   .mvtag .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
   .mvtag .p{font-size:12px}
   .mvtag.sold .n{text-decoration:line-through}
