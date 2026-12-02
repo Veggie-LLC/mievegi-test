@@ -215,7 +215,7 @@ function listView() {
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `
-  <section class="hero" id="top"><p>売場が見える直売所 ${S.length}か所</p><h1>今の売場が、<br>見える直売所。</h1><p>行く前に、並んでいる野菜をスマホで確認できます。</p></section>
+  <section class="hero" id="top"><p>見えベジのカメラがある直売所</p><h1>今の売場が、<br>見える直売所。</h1><p>行く前に、並んでいる野菜をスマホで確認できます。</p></section>
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
