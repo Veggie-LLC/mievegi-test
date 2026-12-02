@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>見えベジ 運営の管理画面（テスト版）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#18241b;--sub:#4d5b50;--green:#1f5a32;--red:#b8321b;--orange:#9a4f00;--blue:#1f4f8a;--gray:#5d655f;--line:#e3ddd0;--bg:#f7f4ec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif}
+.test{background:#fff4cc;color:#5a4500;font-size:13px;text-align:center;padding:6px 12px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;align-items:center;gap:8px;font-family:"Kiwi Maru",serif;font-size:20px;color:var(--ink);text-decoration:none}
+.logo b{font-weight:500;color:var(--green)}.logo small{font-family:"Zen Kaku Gothic New",sans-serif;font-size:14px;color:var(--sub)}
+.when{margin:0;font-size:13px;color:var(--sub)}
+main{max-width:1200px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.tile{background:#fff;border-radius:12px;padding:12px 16px}
+.tile p{margin:0;font-size:13px;color:var(--sub)}.tile b{display:block;font-size:28px}
+.tile b small{font-size:14px;font-weight:400}
+section{background:#fff;border-radius:14px;padding:16px 18px}
+h2{margin:0 0 4px;font-size:17px}
+.hint{margin:0 0 10px;font-size:13px;color:var(--sub)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tools button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #d5cdbd;background:#fff;font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer;color:var(--ink)}
+.tools button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.wrap{overflow-x:auto}
+table{width:100%;min-width:760px;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--sub);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid #efe9dc;vertical-align:top}
+.name{font-weight:700}.name a{color:var(--ink)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.cams{display:flex;flex-wrap:wrap;gap:8px}
+.cam{width:150px}
+.cam img{display:block;width:150px;height:100px;object-fit:cover;border-radius:8px;background:#ddd5c4}
+.cam p{margin:2px 0 0;font-size:12px}
+.old{color:var(--red);font-weight:700}
+.empty{color:var(--sub)}
+button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2px}
+</style>
+</head>
+<body>
+<p class="test">テスト版です。本番のデータを読み取って表示しているだけで、何も書き換えません。</p>
+<header>
+  <a class="logo" href="./"><svg width="28" height="28" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg><span>見え<b>ベジ</b></span><small>運営の管理画面</small></a>
+  <p class="when" id="when">読み込み中…</p>
+</header>
+<main id="app"><p class="empty">読み込み中…</p></main>
+<script src="japanese-holidays.min.js"></script>
+<script src="stores.js"></script>
+<script>
+{
+const PROJECT = 'veggielcc-production';
+const BUCKET = 'veggielcc-production.appspot.com';
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json';
+const storageUrl = (p, b) => `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media${b ? '&t=' + b : ''}`;
+const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const LIMIT = { sim: 60 * MIN, plus: 30 * MIN }; // これ以上更新がなければ「止まっている」
+
+const val = x => { if (!x) return null; if ('stringValue' in x) return x.stringValue; if ('booleanValue' in x) return x.booleanValue;
+  if ('integerValue' in x) return +x.integerValue; if ('doubleValue' in x) return x.doubleValue; if ('timestampValue' in x) return x.timestampValue;
+  if ('arrayValue' in x) return (x.arrayValue.values || []).map(val);
+  if ('mapValue' in x) { const o = {}; for (const [k, y] of Object.entries(x.mapValue.fields || {})) o[k] = val(y); return o; } return null; };
+
+/* カメラを見せる時間（今のサイトと同じルール） */
+const T = { is_open:'0', is_24hrs:'1', is_closed:'3', not_set:'4' };
+const KEYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const isHol = d => !!(window.JapaneseHolidays && JapaneseHolidays.isHoliday(d));
+const now5 = () => { const t = new Date(); return `${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`; };
+const pad = h => (h !== '' && h.length < 5) ? '0' + h : h;
+function todayHour(ds) { const d = new Date(); let b = ds.businessHours[KEYS[d.getDay()]]; if (isHol(d)) b = ds.businessHours.publicHoliday; return b || {}; }
+function cameraHours(ds) {
+  if (!ds.businessHours) return true;
+  const b = todayHour(ds);
+  if (b.inputType === T.is_24hrs || b.inputType === T.not_set) return true;
+  if (b.inputType === T.is_closed) return false;
+  if (b.inputType === T.is_open) {
+    let o = b.showCamera && b.showCamera.start ? b.showCamera.start : (b.dayHour && b.dayHour.start), c = b.dayHour && b.dayHour.end;
+    if (!o || !c) return false; o = pad(o); c = pad(c); return o < now5() && now5() < c;
+  }
+  return false;
+}
+
+const ago = t => { const d = Date.now() - t; if (d < HOUR) return `${Math.max(1, Math.round(d / MIN))}分前`;
+  if (d < DAY) return `${Math.round(d / HOUR)}時間前`; return `${Math.floor(d / DAY)}日前`; };
+const fmt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 状態の判定 */
+const S = {
+  stop:  { label: '止まっている', color: 'var(--red)', rank: 0 },
+  part:  { label: '一部止まっている', color: 'var(--orange)', rank: 1 },
+  long:  { label: '長く止まっている1台あり', color: 'var(--orange)', rank: 2 },
+  ok:    { label: '正常', color: 'var(--green)', rank: 4 },
+  off:   { label: '時間外', color: 'var(--gray)', rank: 5 },
+  unk:   { label: '確認できない', color: 'var(--blue)', rank: 3 }
+};
+function judge(ds) {
+  const hours = cameraHours(ds);
+  const lim = ds.kind === 'plus' ? LIMIT.plus : LIMIT.sim;
+  const cams = ds.cams.map(c => {
+    if (!c.updated) return { ...c, st: 'unk' };
+    const age = Date.now() - c.updated;
+    if (age > DAY) return { ...c, st: 'dead' };          // 1日以上：時間に関係なく止まっている
+    if (!hours) return { ...c, st: 'off' };
+    return { ...c, st: age > lim ? 'stale' : 'ok' };
+  });
+  const n = st => cams.filter(c => c.st === st).length;
+  let st;
+  if (!cams.length || n('unk') === cams.length) st = 'unk';
+  else if (n('dead') + n('stale') === cams.length) st = 'stop';
+  else if (n('stale') > 0) st = 'part';
+  else if (n('dead') > 0) st = 'long';
+  else if (n('ok') > 0) st = 'ok';
+  else st = 'off';
+  return { ...ds, cams, st, hours };
+}
+
+const state = { rows: [], filter: 'problem', checkedAt: null };
+
+async function load() {
+  const ids = window.MIEVEGI_STORE_IDS || [];
+  const [fsRes, stRes] = await Promise.all([
+    fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) }).then(r => r.json()),
+    fetch(STATUS_URL + '?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]);
+  state.checkedAt = stRes && stRes.checkedAt ? Date.parse(stRes.checkedAt) : null;
+  const rows = [];
+  for (const r of fsRes) {
+    if (!r.found) continue;
+    const id = r.found.name.split('/').pop(), f = r.found.fields || {}, o = {};
+    for (const [k, y] of Object.entries(f)) o[k] = val(y);
+    const plus = (o.cameras || []).filter(c => c && c.mac);
+    const ds = { id, name: o.name || id, city: o.city || '', businessHours: o.businessHours || null };
+    if (plus.length) {
+      ds.kind = 'plus';
+      ds.cams = plus.map(c => ({ img: storageUrl(`cameras/${c.mac}/latest.png`, Date.now()), updated: c.lastSeen ? Date.parse(c.lastSeen) : null }));
+    } else {
+      ds.kind = 'sim';
+      const rv = o.realtimeview || {}, st = stRes && stRes.stores[id];
+      ds.cams = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean).map(u => {
+        const rec = st && st.shots.find(x => x.url === u);
+        return { img: u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), updated: rec && rec.updated ? Date.parse(rec.updated) : null };
+      });
+    }
+    rows.push(judge(ds));
+  }
+  state.rows = rows.sort((a, b) => S[a.st].rank - S[b.st].rank || a.name.localeCompare(b.name, 'ja'));
+}
+
+function render() {
+  const R = state.rows, c = k => R.filter(r => r.st === k).length;
+  document.getElementById('when').textContent = state.checkedAt
+    ? `カメラの確認：${fmt(state.checkedAt)}（10分ごと）` : 'カメラの確認記録を読めませんでした';
+  const shown = state.filter === 'problem' ? R.filter(r => S[r.st].rank <= 3) : R;
+  const btn = (k, t) => `<button data-f="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
+  document.getElementById('app').innerHTML = `
+  <div class="tiles">
+    <div class="tile"><p>止まっている</p><b style="color:var(--red)">${c('stop')}<small> 店</small></b></div>
+    <div class="tile"><p>一部・長期で止まっているカメラあり</p><b style="color:var(--orange)">${c('part') + c('long')}<small> 店</small></b></div>
+    <div class="tile"><p>正常</p><b style="color:var(--green)">${c('ok')}<small> 店</small></b></div>
+    <div class="tile"><p>時間外</p><b style="color:var(--gray)">${c('off')}<small> 店</small></b></div>
+    <div class="tile"><p>掲載している直売所</p><b>${R.length}<small> 店</small></b></div>
+  </div>
+  <section>
+    <h2>カメラの稼働</h2>
+    <p class="hint">カメラを見せる時間中に、見えベジ＋は30分、見えベジ（SIM）は1時間以上画像が更新されないと「止まっている」にします。1日以上更新がないカメラは、時間外でも赤で表示します。</p>
+    <div class="tools">${btn('problem', '気になる店だけ')}${btn('all', 'すべて')}</div>
+    ${shown.length ? `<div class="wrap"><table>
+      <thead><tr><th>直売所</th><th>カメラ</th><th>状態</th><th>各カメラの最後の画像</th></tr></thead>
+      <tbody>${shown.map(r => `<tr>
+        <td class="name"><a href="./#store-${esc(r.id)}">${esc(r.name)}</a><br><span style="font-weight:400;font-size:13px;color:var(--sub)">${esc(r.city)}</span></td>
+        <td>${r.kind === 'plus' ? '見えベジ＋' : '見えベジ（SIM）'}<br><span style="font-size:13px;color:var(--sub)">${r.cams.length}台</span></td>
+        <td><span class="badge" style="background:${S[r.st].color}">${S[r.st].label}</span></td>
+        <td><div class="cams">${r.cams.map((cm, i) => `<div class="cam"><img src="${esc(cm.img)}" alt="${esc(r.name)} カメラ${i + 1}" loading="lazy">
+          <p class="${cm.st === 'dead' || cm.st === 'stale' ? 'old' : ''}">カメラ${i + 1}：${cm.updated ? `${fmt(cm.updated)}（${ago(cm.updated)}）` : '不明'}</p></div>`).join('')}</div></td>
+      </tr>`).join('')}</tbody></table></div>` : '<p class="empty">気になる店はありません。</p>'}
+  </section>
+  <section>
+    <h2>このあと追加するもの</h2>
+    <p class="hint" style="margin:0">直売所からの報告の一覧、掲載のオン・オフ、契約メモ。書き込みが必要なので、ログインの仕組みと一緒にテスト用のデータベースで作ります。</p>
+  </section>`;
+}
+
+document.getElementById('app').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (b) { state.filter = b.dataset.f; render(); }
+});
+async function refresh() {
+  try { await load(); render(); }
+  catch (e) { document.getElementById('app').innerHTML = '<p class="empty">データを読み込めませんでした。少し待ってから再読み込みしてください。</p>'; }
+}
+refresh();
+setInterval(refresh, 5 * 60 * 1000);
+}
+</script>
+</body>
+</html>
