@@ -38,7 +38,8 @@ a:focus-visible,button:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 .title h1{font-size:30px;margin-top:4px}
 
 /* 本文 */
-.grid{max-width:1180px;margin:0 auto;padding:8px 16px 96px;display:grid;gap:18px}
+.grid{max-width:1180px;margin:0 auto;padding:8px 16px 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.gallery,.title{overflow:hidden}
 .card{padding:22px 20px;border-radius:18px;background:#fff}
 .card h2{font-size:21px;color:var(--main);margin-bottom:12px}
 .notice{padding:14px 18px;border-radius:14px;background:#fdebe7;color:#8a2412;font-weight:700}
@@ -113,6 +114,14 @@ function openNow(bh) {
   if (b.inputType === T.is_open && b.dayHour && b.dayHour.start && b.dayHour.end) { const n = nowHM(); return pad(b.dayHour.start) < n && n < pad(b.dayHour.end); }
   return null;
 }
+function cameraHours(bh) { // 今のサイトと同じ：見せ始めは showCamera.start（なければ開店）、終わりは閉店
+  if (!bh) return true;
+  const b = bh[todayKey()] || {};
+  if (b.inputType === T.is_24hrs || b.inputType === T.not_set || !b.inputType) return true;
+  if (b.inputType === T.is_closed) return false;
+  const o = b.showCamera && b.showCamera.start ? b.showCamera.start : (b.dayHour && b.dayHour.start), c = b.dayHour && b.dayHour.end;
+  if (!o || !c) return false; const n = nowHM(); return pad(o) < n && n < pad(c);
+}
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
 const CAM = '<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 
@@ -164,6 +173,7 @@ function render({ ds, st, prof }) {
   if (cam || (st && st.maintenance)) {
     const body = closed ? `<div class="maint">${CAM}<b>本日は臨時休業です</b><span>またのお越しをお待ちしています</span></div>`
       : st && st.maintenance ? `<div class="maint">${CAM}<b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>`
+      : !cameraHours(ds.businessHours) ? `<div class="maint">${CAM}<b>本日の営業は終了しました</b><span>営業時間は右（下）の表をご覧ください</span></div>`
       : `<div class="live"><img src="${esc(cam)}" alt="今の売場の様子"><p class="tag">● LIVE</p></div>`;
     camHtml = `<section class="card"><h2>今の売場</h2>${body}<p class="note">行く前に、並んでいる野菜を確認できます。</p></section>`;
   }
