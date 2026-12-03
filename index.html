@@ -51,6 +51,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .multi{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#e0462c;color:#fff;font-size:11px;font-weight:700;vertical-align:2px}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tag{position:absolute;margin:0;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700}
+.tag.closed{left:10px;top:10px;background:rgba(24,36,27,.82);color:#fff}
 .live{left:10px;top:10px;background:var(--red);color:#fff}
 .time{right:10px;bottom:10px;background:rgba(0,0,0,.62);color:#fff;font-weight:400}
 .kind{left:10px;bottom:10px;background:#fff;color:#1f5a32}
@@ -200,14 +201,14 @@ function cameraShots(ds, bust) {
       const online = isCameraOnline(cam.lastSeen);
       // 時間外 → 今までどおり「本日は終了しました」。営業時間内なのにカメラだけ止まっている → 「カメラ調整中」
       if (hours && !online) { shots.push({ live: false, maint: true }); continue; }
-      shots.push({ live: hours, updated: hours ? Date.parse(cam.lastSeen) : null, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
+      shots.push({ live: hours, closed: !hours, updated: hours ? Date.parse(cam.lastSeen) : null, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
     }
     return { kind: '見えベジ＋', shots };
   }
   const rv = ds.realtimeview || {};
   const urls = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean);
   const open = checkIfCameraIsOpen(ds);
-  if (!open) return { kind: '見えベジ', shots: [{ live: false, src: storageUrl(CLOSED_IMG) }] };
+  if (!open) return { kind: '見えベジ', shots: (urls.length ? urls : ['']).map(() => ({ live: false, closed: true, src: storageUrl(CLOSED_IMG) })) };
   const st = state.status && state.status.stores[ds.id];
   for (const u of urls) {
     const rec = st && st.shots.find(x => x.url === u);
@@ -233,7 +234,9 @@ const imgTime = t => { const d = new Date(t), now = new Date(); const hm = `${d.
 const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
-const shotHtml = (s, sh, kind) => sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは調整中です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div><p class="tag kind">${kind}</p></div>`
+const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.length
+  ? `<div class="shot"><img src="${esc(storageUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" loading="lazy"><p class="tag closed">本日の営業は終了</p><p class="tag kind">${kind}</p></div>`
+  : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは調整中です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div><p class="tag kind">${kind}</p></div>`
   : `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">
   ${sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
 
@@ -242,7 +245,7 @@ function card(s) {
   const cs = cameraShots(s, state.bust);
   // カメラが2台以上の店は、2台の映像を並べて広く見せる
   const multi = cs.shots.length >= 2;
-  const top = multi ? `<div class="duo">${cs.shots.slice(0, 2).map(sh => shotHtml(s, sh, cs.kind)).join('')}</div>` : shotHtml(s, cs.shots[0], cs.kind);
+  const top = multi ? `<div class="duo">${cs.shots.slice(0, 2).map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>` : shotHtml(s, cs.shots[0], cs.kind);
   return `<a class="card${multi ? ' wide' : ''}" href="#store-${esc(s.id)}">${top}
     <div class="body"><p class="name">${esc(s.name)}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</div></a>`;
 }
@@ -285,7 +288,7 @@ function storeView(s) {
   const hp = s.url ? `<a class="line" href="${esc(s.url)}" rel="noopener">${/instagram\.com/.test(s.url) ? 'Instagram' : 'ホームページ'}</a>` : `<a class="line" href="#top">ほかの売場</a>`;
   app.innerHTML = `
   <div class="bar" style="padding:8px 16px"><a href="#top" style="min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:none">← 一覧へ</a></div>
-  <div class="slides" id="sl">${cs.shots.map(sh => shotHtml(s, sh, cs.kind)).join('')}</div>
+  <div class="slides" id="sl">${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
   ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
   <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</section>
@@ -351,7 +354,8 @@ async function load() {
     const id = r.found.name.split('/').pop();
     byId[id] = { id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
       address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
-      businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: (o.cameras || []).filter(c => c && c.mac) }; }
+      businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: (o.cameras || []).filter(c => c && c.mac),
+      photos: [...new Set((o.imageStoragePaths || []).filter(Boolean))] }; }
   state.stores = ids.map(id => byId[id]).filter(Boolean);
   try { const r = await fetch(STATUS_URL + '?t=' + Date.now()); state.status = r.ok ? await r.json() : null; } catch (e) { state.status = null; }
   state.loadedAt = new Date();
