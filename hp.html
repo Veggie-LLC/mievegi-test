@@ -225,9 +225,9 @@ function render({ ds, st, prof, tags }) {
     <div class="main">
       ${closed ? '<p class="notice" style="margin:0">本日は臨時休業です。またのお越しをお待ちしています。</p>' : ''}
       ${camHtml}
-      ${story || face ? `<section class="card"><h2>わたしたちのこだわり</h2>
+      ${story || face ? `<section class="card"><h2>農家さんの話</h2>
         ${face ? `<img src="${esc(face)}" alt="生産者の写真" style="float:right;width:112px;height:112px;margin:0 0 10px 14px;border-radius:50%;object-fit:cover;shape-outside:circle()">` : ''}
-        <p class="story">${esc(story)}</p></section>` : ''}
+        ${prof && prof.title ? `<p style="margin:0 0 8px;font-weight:700;font-size:18px">${esc(prof.title)}</p>` : ''}<p class="story">${esc(story)}</p></section>` : ''}
       ${more.length ? `<section class="card"><h2>写真</h2><div class="thumbs">${more.map((u, i) => `<button class="th" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : ''}
     </div>
     <aside class="side">

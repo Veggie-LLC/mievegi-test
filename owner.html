@@ -59,7 +59,7 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -299,11 +299,16 @@ function render() {
       <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="openHours">営業時間とカメラの時間を変える</button></section>
       ${photosView()}
       <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
-      <h2>お店のこだわり・ストーリー</h2>
-      <p class="note">野菜づくりで大切にしていること、お店の始まり、おすすめの食べ方など。お店のページに載ります。</p>
-      <label for="story" class="note" style="font-weight:700;color:var(--ink)">本文（1000字まで）</label>
-      <textarea id="story" rows="7" maxlength="1000" placeholder="例：祖父の代から70年、農薬をできるだけ使わずに育てています。朝どれのトマトは、その日のうちに食べるのがいちばんです。">${esc(S.story)}</textarea>
-      <button class="big solid" id="saveStory" ${S.busy ? 'disabled' : ''}>保存する</button></section>
+      <h2>農家さんの話（夜に表示されます）</h2>
+      <div style="padding:12px 14px;border-radius:8px;background:#18241b;color:#fff">
+        <p style="margin:0;font-weight:700">夜6時から翌朝7時まで、見えベジのトップに「今夜読みたい、農家さんの話」として、あなたの話が写真つきで並びます。</p>
+        <p style="margin:6px 0 0;font-size:13px;color:#cfe5c6">売場が閉まっている時間に、お客さんがあなたのお店を知るきっかけになります。お店のホームページにも載ります。書き換えると、一覧に「新しい話」の印が3日間つきます。</p>
+      </div>
+      <p class="note" style="margin:0">書くことに迷ったら：いま畑で育てているもの／今週のおすすめと食べ方／野菜づくりで大切にしていること／お店を始めたきっかけ</p>
+      <label class="note" style="margin:0;color:var(--ink);font-weight:700">見出し（30字まで）<input id="storyTitle" maxlength="30" placeholder="例：霜が降りて、大根が甘くなりました" value="${esc(S.title)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
+      <label for="story" class="note" style="margin:0;font-weight:700;color:var(--ink)">本文（400字まで）</label>
+      <textarea id="story" rows="7" maxlength="400" placeholder="例：今朝は畑に霜が降りました。寒さにあたった大根は甘みが増して、煮物にすると箸がすっと通ります。明日の朝、売場にたっぷり並べます。">${esc(S.story)}</textarea>
+      <button class="big solid" id="saveStory" ${S.busy ? 'disabled' : ''}>この話を載せる</button></section>
       <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>SNS・リンク</h2>
       <p class="note">入れたものだけ、ホームページにボタンで出ます。アドレスをそのまま貼り付けてください。</p>
@@ -324,6 +329,7 @@ async function loadState() {
   const [snap, prof] = await Promise.all([db.doc('mievegiStatus/' + S.link.directSaleId).get(), db.doc('mievegiProfile/' + S.link.directSaleId).get()]);
   S.st = snap.exists ? snap.data() : null;
   S.story = prof.exists ? (prof.data().story || '') : '';
+  S.title = prof.exists ? (prof.data().title || '') : '';
   S.links = prof.exists ? (prof.data().links || {}) : {};
   const tg = await db.doc('mievegiTags/' + S.link.directSaleId).get();
   S.tags = TG.todays(tg.exists ? tg.data() : null);
@@ -443,8 +449,8 @@ app.addEventListener('click', e => {
     await photoCol().doc('p0').set({ data: b, createdAt: DEV.now() });
     if (a) await photoCol().doc(cov).set({ data: a, createdAt: DEV.now() }); else await photoCol().doc(cov).delete();
     await loadPhotos(); }, '表紙を変えました。');
-  if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 1000);
-    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ story: t, updatedAt: DEV.now() }, { merge: true }), 'こだわり・ストーリーを保存しました。'); }
+  if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 400), ti = document.getElementById('storyTitle').value.trim().slice(0, 30);
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ title: ti, story: t, updatedAt: DEV.now() }, { merge: true }), '農家さんの話を載せました。今夜6時から、見えベジのトップに並びます。'); }
   if (id === 'saveLinks') {
     const v = x => { const t = document.getElementById(x).value.trim().slice(0, 300); return !t || /^https?:\/\//.test(t) ? t : 'https://' + t; };
     const links = { instagram: v('lkIg'), line: v('lkLine'), web: v('lkWeb') };

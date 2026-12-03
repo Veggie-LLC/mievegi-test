@@ -295,13 +295,30 @@ function earliest() {
     if (!best || n.d < best.n.d || (n.d === best.n.d && pad(n.st) < pad(best.n.st))) best = { s, n }; }
   return best;
 }
+// テスト用：直売所の方が専用ページで書いた「農家さんの話」（テスト用データベース）
+const DEV_STORE = '2a9rnQ2yOG6uypxIOwax';
+async function loadDevStory() {
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiProfile/${DEV_STORE}`);
+    if (!r.ok) return; const f = (await r.json()).fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
+    const ph = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiProfile/${DEV_STORE}/photos/p0`);
+    o.photo = ph.ok ? val(((await ph.json()).fields || {}).data) : '';
+    state.devStory = o.story ? o : null;
+  } catch (e) {}
+}
+function devStoryHtml() {
+  const o = state.devStory; if (!o) return '';
+  const isNew = o.updatedAt && Date.now() - Date.parse(o.updatedAt) < 3 * 864e5;
+  return `<a class="story" href="hp.html?id=${DEV_STORE}">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : ''}
+    <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || 'テスト用の直売所')}</b><p>${esc(o.story)}</p><span class="when">テスト用の直売所</span></div></a>`;
+}
 function nightHtml() {
   // 夜（18時〜翌7時）か、ライブ中の売場が少ないときに出す
   const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length;
   if (!(h >= 18 || h < 7 || live < 3)) return '';
   const st = storyStores(); if (!st.length) return '';
   return `<section class="night"><h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>
-    <div class="stories">${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
+    <div class="stories">${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
 function peekHtml() {
@@ -416,6 +433,7 @@ async function load() {
       businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: (o.cameras || []).filter(c => c && c.mac),
       photos: [...new Set((o.imageStoragePaths || []).filter(Boolean))] }; }
   state.stores = ids.map(id => byId[id]).filter(Boolean);
+  await loadDevStory();
   try { const r = await fetch(STATUS_URL + '?t=' + Date.now()); state.status = r.ok ? await r.json() : null; } catch (e) { state.status = null; }
   state.loadedAt = new Date();
 }
