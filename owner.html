@@ -450,7 +450,7 @@ app.addEventListener('click', e => {
     if (a) await photoCol().doc(cov).set({ data: a, createdAt: DEV.now() }); else await photoCol().doc(cov).delete();
     await loadPhotos(); }, '表紙を変えました。');
   if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 400), ti = document.getElementById('storyTitle').value.trim().slice(0, 30);
-    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ title: ti, story: t, updatedAt: DEV.now() }, { merge: true }), '農家さんの話を載せました。今夜6時から、見えベジのトップに並びます。'); }
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ title: ti, story: t, updatedAt: DEV.now() }, { merge: true }), (() => { const h = new Date().getHours(); return h >= 18 || h < 7 ? '農家さんの話を載せました。いま、見えベジのトップの「今夜読みたい、農家さんの話」に並んでいます。' : '農家さんの話を載せました。今夜6時から、見えベジのトップに並びます。'; })()); }
   if (id === 'saveLinks') {
     const v = x => { const t = document.getElementById(x).value.trim().slice(0, 300); return !t || /^https?:\/\//.test(t) ? t : 'https://' + t; };
     const links = { instagram: v('lkIg'), line: v('lkLine'), web: v('lkWeb') };
