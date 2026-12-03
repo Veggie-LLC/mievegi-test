@@ -143,7 +143,7 @@ function tagsView() {
     form = `<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border:1.5px solid var(--green);border-radius:8px">
       <p style="margin:0;font-weight:700">${ed.i >= 0 ? '札を直す' : '赤い丸の場所に札を置きます'}</p>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${Object.entries(TG.KINDS).map(([k, v]) =>
-        `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="min-height:44px;border-radius:8px;border:${ed.kind === k ? '3px solid var(--ink)' : '1px solid #d5cdbd'};background:${v.bg};color:${v.fg};font:700 15px 'Zen Kaku Gothic New',sans-serif">${v.label}</button>`).join('')}</div>
+        `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="min-height:48px;border-radius:8px;border:0;background:${v.bg};color:${v.fg};font:700 15px 'Zen Kaku Gothic New',sans-serif;${ed.kind === k ? 'opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 7px #2f80ed;' : 'opacity:.45;'}">${ed.kind === k ? '✓ ' : ''}${v.label}</button>`).join('')}</div>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">品目（なくてもOK）<input id="tgName" maxlength="14" placeholder="例：朝どれトマト" value="${esc(ed.name)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">値段（なくてもOK）<input id="tgPrice" maxlength="10" placeholder="例：200円" value="${esc(ed.price)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
       <button class="big solid" id="tgPut" ${S.busy ? 'disabled' : ''}>${ed.i >= 0 ? 'この内容に直す' : 'ここに札を置く'}</button>
