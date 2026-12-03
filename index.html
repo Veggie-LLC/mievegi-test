@@ -296,7 +296,9 @@ function earliest() {
   return best;
 }
 function nightHtml() {
-  if (state.stores.some(isLiveNow)) return '';
+  // 夜（18時〜翌7時）か、ライブ中の売場が少ないときに出す
+  const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length;
+  if (!(h >= 18 || h < 7 || live < 3)) return '';
   const st = storyStores(); if (!st.length) return '';
   return `<section class="night"><h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>
     <div class="stories">${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
