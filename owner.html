@@ -37,6 +37,12 @@ textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #b9b2a
 .note{margin:0;font-size:13px;color:var(--sub)}
 select{width:100%;min-height:48px;font:16px "Zen Kaku Gothic New",sans-serif;border:1px solid #b9b2a4;border-radius:10px;padding:0 10px}
 button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;border:0;background:none;color:#6b756d;font:700 12px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.tabbar button[aria-current=page]{color:var(--green)}
+.tabbar button[aria-current=page] svg{background:#eaf3e6;border-radius:999px;padding:2px 14px;box-sizing:content-box}
+main{padding-bottom:96px}
+@media (min-width:600px){.tabbar{max-width:480px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -59,7 +65,7 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { tab: 'today', title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -275,30 +281,26 @@ function render() {
       <button class="big solid" id="send" ${S.busy ? 'disabled' : ''}>${S.busy ? '送信中…' : 'この内容で送る'}</button>
       <button class="big ghost" id="cancel">やめる</button>`;
   } else {
-    const img = camImage(ds);
-    body = on
-      ? `<div class="box warn"><p><b>お客さんの画面に「調整中」を表示しています</b><br>${S.st.since ? fmt(S.st.since) + 'から' : ''}</p></div>
-         <p style="margin:0;font-size:14px;font-weight:700">お客さんには、いまこう見えています</p>${maintBox}`
-      : `<div class="box"><p><b>カメラの映像を表示しています</b></p></div>
-         <div class="shot">${img ? `<img src="${esc(img)}" alt="いまお客さんに見えている売場の画像">` : '<div class="maint"><span>テスト用の直売所なので、カメラの画像はありません</span></div>'}</div>`;
-    body += S.msg ? `<div class="box"><p>${esc(S.msg)}</p></div>` : '';
-    body += on
-      ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
-      : `<button class="big alert" id="open">カメラが映らないとき</button>`;
-    body += viewsView();
-    body += tagsView();
-    body += `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+    // 下のタブで画面を切り替える：売場（毎日）／発信（ときどき）／数字／お店（たまに）
+    const tab = S.tab || 'today';
+    if (tab === 'today') {
+      body = on
+        ? `<div class="box warn"><p><b>お客さんの画面に「調整中」を表示しています</b><br>${S.st.since ? fmt(S.st.since) + 'から' : ''}</p></div>
+           <p style="margin:0;font-size:14px;font-weight:700">お客さんには、いまこう見えています</p>${maintBox}`
+        : `<div class="box"><p><b>カメラの映像を表示しています</b>${closedToday() ? '（今日は臨時休業の表示中）' : ''}</p></div>`;
+      body += S.msg ? `<div class="box"><p>${esc(S.msg)}</p></div>` : '';
+      if (!on) body += tagsView().replace('margin-top:12px;padding-top:14px;border-top:1px solid var(--line);', '');
+      body += on
+        ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
+        : `<button class="big alert" id="open">カメラが映らないとき</button>`;
+      body += `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>今日の営業</h2>` + (closedToday()
       ? `<div class="box warn"><p><b>今日（${todayJa()}）は「臨時休業」と表示しています</b><br>明日になると自動で元に戻ります。</p></div>
          <button class="big ghost" style="border:1.5px solid var(--green);color:var(--green)" id="undoClose" ${S.busy ? 'disabled' : ''}>取り消す（今日も営業する）</button>`
       : `<p class="note">急に休むことになったら押してください。お客さんの画面に「本日は臨時休業です」と出ます。明日になると自動で元に戻ります。</p>
-         <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="closeToday" ${S.busy ? 'disabled' : ''}>今日は臨時休業にする</button>`) + `</section>
-      <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
-      <h2>営業時間とカメラの時間</h2>
-      <p class="note">曜日ごとの営業時間と、カメラを開店の何分前から見せるかを変えられます。</p>
-      <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="openHours">営業時間とカメラの時間を変える</button></section>
-      ${photosView()}
-      <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+         <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="closeToday" ${S.busy ? 'disabled' : ''}>今日は臨時休業にする</button>`) + `</section>`;
+    } else if (tab === 'post') {
+      body = (S.msg ? `<div class="box"><p>${esc(S.msg)}</p></div>` : '') + `<section style="display:flex;flex-direction:column;gap:10px">
       <h2>農家さんの話（夜に表示されます）</h2>
       <div style="padding:12px 14px;border-radius:8px;background:#18241b;color:#fff">
         <p style="margin:0;font-weight:700">夜6時から翌朝7時まで、見えベジのトップに「今夜読みたい、農家さんの話」として、あなたの話が写真つきで並びます。</p>
@@ -308,21 +310,40 @@ function render() {
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">見出し（30字まで）<input id="storyTitle" maxlength="30" placeholder="例：霜が降りて、大根が甘くなりました" value="${esc(S.title)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
       <label for="story" class="note" style="margin:0;font-weight:700;color:var(--ink)">本文（400字まで）</label>
       <textarea id="story" rows="7" maxlength="400" placeholder="例：今朝は畑に霜が降りました。寒さにあたった大根は甘みが増して、煮物にすると箸がすっと通ります。明日の朝、売場にたっぷり並べます。">${esc(S.story)}</textarea>
-      <button class="big solid" id="saveStory" ${S.busy ? 'disabled' : ''}>この話を載せる</button></section>
-      <section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+      <button class="big solid" id="saveStory" ${S.busy ? 'disabled' : ''}>この話を載せる</button></section>` + photosView() + `<section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>SNS・リンク</h2>
       <p class="note">入れたものだけ、ホームページにボタンで出ます。アドレスをそのまま貼り付けてください。</p>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">Instagram<input id="lkIg" type="url" inputmode="url" placeholder="https://www.instagram.com/…" value="${esc(S.links.instagram || '')}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:10px;font-weight:400"></label>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">LINE（公式アカウントなど）<input id="lkLine" type="url" inputmode="url" placeholder="https://lin.ee/…" value="${esc(S.links.line || '')}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:10px;font-weight:400"></label>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">ホームページ・通販など<input id="lkWeb" type="url" inputmode="url" placeholder="https://…" value="${esc(S.links.web || '')}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:10px;font-weight:400"></label>
       <button class="big solid" id="saveLinks" ${S.busy ? 'disabled' : ''}>リンクを保存する</button></section>`;
+    } else if (tab === 'stats') {
+      body = viewsView().replace('margin-top:12px;padding-top:14px;border-top:1px solid var(--line);', '') || '<p class="note">読み込み中…</p>';
+    } else {
+      body = (S.msg ? `<div class="box"><p>${esc(S.msg)}</p></div>` : '') + `<section style="display:flex;flex-direction:column;gap:10px">
+      <h2>営業時間とカメラの時間</h2>
+      <p class="note">曜日ごとの営業時間と、カメラを開店の何分前から見せるかを変えられます。</p>
+      <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="openHours">営業時間とカメラの時間を変える</button></section>`;
+    }
   }
-  app.innerHTML = body + `
+  const tab = S.tab || 'today';
+  const showFoot = S.mode === 'view' && tab === 'shop';
+  const ic = {
+    today: '<path d="M3 7h13v10H3z M16 10.5l5-3v9l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    post: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    stats: '<path d="M5 20V11M12 20V5M19 20v-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    shop: '<path d="M4 10l8-6 8 6v10H4z M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
+  };
+  const tabs = [['today', '売場'], ['post', '発信'], ['stats', '数字'], ['shop', 'お店']];
+  const dot = k => k === 'post' && !S.story ? '<span style="position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e0462c"></span>' : '';
+  app.innerHTML = body + (showFoot ? `
     <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
       <a class="big ghost" style="display:flex;align-items:center;justify-content:center;border:1.5px solid var(--green);color:var(--green);text-decoration:none;margin-bottom:10px" href="hp.html?id=${encodeURIComponent(S.link.directSaleId)}" target="_blank" rel="noopener">お店のホームページを見る</a>
       <p class="note">このページのアドレスは、直売所の方だけにお送りしています。スマホのホーム画面に追加しておくと便利です。</p>
       <p class="note" style="margin-top:8px">店名や住所などを変えたいときは、Veggieにご連絡ください。</p>
-    </div>`;
+    </div>` : '') + (S.mode === 'view' ? `
+    <nav class="tabbar" aria-label="画面の切り替え">${tabs.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k ? 'page' : 'false'}" style="position:relative">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg><span>${l}</span>${dot(k)}</button>`).join('')}</nav>` : '');
 }
 
 async function loadState() {
@@ -413,6 +434,8 @@ app.addEventListener('pointercancel', endDrag);
 app.addEventListener('click', e => {
   const id = e.target.id;
   if (justDragged && e.target.closest('#tagimg')) return; // 動かした直後のクリックは無視
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { S.tab = tb.dataset.tab; S.msg = ''; S.tagEdit = null; render(); window.scrollTo(0, 0); return; }
   const tagBtn = e.target.closest('[data-tag]');
   if (tagBtn) { const i = +tagBtn.dataset.tag, t = S.tags[i]; S.tagEdit = { i, x: t.x, y: t.y, kind: t.kind, name: t.name || '', price: t.price || '' }; render(); return; }
   const box = e.target.closest('#tagimg');
