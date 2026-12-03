@@ -58,14 +58,14 @@ main{padding-bottom:96px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
-<script src="tags.js?v=3"></script>
+<script src="tags.js?v=4"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { tab: 'today', title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { cam: 0, prevTags: [], prevDate: '', tab: 'today', title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -77,6 +77,13 @@ const writeState = (patch) => db.doc('mievegiStatus/' + S.link.directSaleId).set
 const CAM_SVG = '<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const maintBox = '<div class="maint">' + CAM_SVG + '<b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>';
 
+// カメラごとの画像（2台・3台の店はそれぞれ）
+function camImages(ds) {
+  const rv = ds.realtimeview || {}, t = Date.now();
+  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
+  if (u.length) return u.map(x => x + (x.includes('?') ? '&' : '?') + 't=' + t);
+  return (ds.cameras || []).filter(c => c && c.mac).map(c => `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + c.mac + '/latest.png')}?alt=media&t=${t}`);
+}
 function camImage(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
@@ -137,17 +144,40 @@ function viewsView() {
 const TG = window.MIEVEGI_TAGS;
 // テスト用の店にはカメラがないので、見本の売場写真を使う（本番の公開写真・読み取りのみ）
 const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
+const recentKey = () => 'mvRecent:' + S.link.directSaleId;
+function recentItems() {
+  let r = []; try { r = JSON.parse(localStorage.getItem(recentKey()) || '[]'); } catch (e) {}
+  // 前回の札の品目も候補に入れる
+  for (const t of S.prevTags.concat(S.tags)) if (t.name && !r.some(x => x.name === t.name && x.price === (t.price || ''))) r.push({ kind: t.kind === 'sold' ? 'new' : t.kind, name: t.name, price: t.price || '' });
+  return r.slice(0, 8);
+}
+function remember(t) {
+  if (!t.name) return;
+  let r = []; try { r = JSON.parse(localStorage.getItem(recentKey()) || '[]'); } catch (e) {}
+  r = [{ kind: t.kind === 'sold' ? 'new' : t.kind, name: t.name, price: t.price }].concat(r.filter(x => !(x.name === t.name && x.price === t.price))).slice(0, 8);
+  try { localStorage.setItem(recentKey(), JSON.stringify(r)); } catch (e) {}
+}
 async function saveTags(tags) {
   await db.doc('mievegiTags/' + S.link.directSaleId).set({ tags, date: TG.today(), updatedAt: DEV.now() });
   S.tags = tags;
 }
 function tagsView() {
-  const cam = camImage(S.ds), img = cam || SAMPLE_SHELF, ed = S.tagEdit;
+  const cams = camImages(S.ds), sample = !cams.length;
+  // テスト用の店にはカメラがないので、見本の売場写真を2台ぶん（2台目は左右反転）にして試せるようにする
+  const imgs = sample ? [SAMPLE_SHELF, SAMPLE_SHELF] : cams;
+  const c = Math.min(S.cam, imgs.length - 1), img = imgs[c], ed = S.tagEdit;
+  const ids = S.tags.map((t, i) => i).filter(i => (+S.tags[i].cam || 0) === c);
+  const mine = ids.map(i => S.tags[i]);
   const mark = ed ? `<div style="position:absolute;left:${ed.x}%;top:${ed.y}%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;background:#e0462c;box-shadow:0 0 0 3px rgba(224,70,44,.4);pointer-events:none"></div>` : '';
+  const camTabs = imgs.length > 1 ? `<div role="tablist" aria-label="札を立てるカメラ" style="display:grid;grid-template-columns:repeat(${imgs.length},minmax(0,1fr));gap:6px;padding:4px;background:#eef1ec;border-radius:10px">${imgs.map((_, k) => {
+      const n = S.tags.filter(t => (+t.cam || 0) === k).length;
+      return `<button type="button" role="tab" data-cam="${k}" aria-selected="${k === c}" style="min-height:44px;border:0;border-radius:8px;font:700 15px 'Zen Kaku Gothic New',sans-serif;cursor:pointer;${k === c ? 'background:#fff;color:var(--green);box-shadow:0 1px 4px rgba(0,0,0,.15)' : 'background:none;color:#6b756d'}">カメラ${k + 1}${n ? `<span style="margin-left:6px;font-size:12px;padding:1px 7px;border-radius:999px;background:${k === c ? '#eaf3e6' : '#dfe3dc'}">札${n}</span>` : ''}</button>`; }).join('')}</div>` : '';
   let form = '';
   if (ed) {
+    const rec = recentItems();
     form = `<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border:1.5px solid var(--green);border-radius:8px">
       <p style="margin:0;font-weight:700">${ed.i >= 0 ? '札を直す' : '赤い丸の場所に札を置きます'}</p>
+      ${rec.length && ed.i < 0 ? `<div><p class="note" style="margin:0 0 6px;color:var(--ink);font-weight:700">前に使った品目（押すと入ります）</p><div style="display:flex;flex-wrap:wrap;gap:8px">${rec.map((r, k) => `<button type="button" data-recent="${k}" style="min-height:44px;padding:0 12px;border:1.5px solid #b9b2a4;border-radius:999px;background:#fff;font:700 14px 'Zen Kaku Gothic New',sans-serif;color:var(--ink);cursor:pointer">${esc(r.name)}${r.price ? ` <span style="font-weight:400;color:#6b756d">${esc(r.price)}</span>` : ''}</button>`).join('')}</div></div>` : ''}
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${Object.entries(TG.KINDS).map(([k, v]) =>
         `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="min-height:48px;border-radius:8px;border:0;background:${v.bg};color:${v.fg};font:700 15px 'Zen Kaku Gothic New',sans-serif;${ed.kind === k ? 'opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 7px #2f80ed;' : 'opacity:.45;'}">${ed.kind === k ? '✓ ' : ''}${v.label}</button>`).join('')}</div>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">品目（なくてもOK）<input id="tgName" maxlength="14" placeholder="例：朝どれトマト" value="${esc(ed.name)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
@@ -156,12 +186,17 @@ function tagsView() {
       ${ed.i >= 0 ? `<button class="big ghost" style="border:1.5px solid #b8321b;color:#b8321b" id="tgDel">この札を外す</button>` : ''}
       <button class="big ghost" id="tgCancel">やめる</button></div>`;
   }
+  const reuse = !ed && !S.tags.length && S.prevTags.some(t => t.kind !== 'sold')
+    ? `<button class="big solid" id="tgReuse" ${S.busy ? 'disabled' : ''}>前回（${esc(S.prevDate.slice(5).replace('-', '/'))}）の札をそのまま使う</button>
+       <p class="note" style="margin:0">前回の${S.prevTags.filter(t => t.kind !== 'sold').length}枚を同じ場所に出します。「売り切れ」の札は外して出します。あとから直せます。</p>` : '';
   return `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
     <h2>売場に札を立てる</h2>
-    <p class="note">画像をタップすると、その場所に「新入荷」「おすすめ」などの札を置けます。お客さんが見る売場の映像に、そのまま出ます。札は毎日、閉店時間に自動で消えます。</p>
-    <div class="shot" id="tagimg" style="cursor:crosshair;overflow:visible"><img src="${esc(img)}" alt="札を置く売場の画像" style="width:100%;height:100%;object-fit:cover;border-radius:6px">${TG.html(S.tags, true)}${mark}</div>
-    ${cam ? '' : '<p class="note" style="margin:0">テスト用の店にはカメラがないので、見本の売場写真を使っています。</p>'}
-    ${form || (S.tags.length ? `<p class="note" style="margin:0">いま ${S.tags.length} 枚の札を立てています（最大12枚）。札を<b>指で押したまま動かす</b>と場所を変えられます。タップすると中身を直せます。</p><button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="tgClear" ${S.busy ? 'disabled' : ''}>札をぜんぶ外す</button>` : '')}
+    <p class="note">画像をタップすると、その場所に「新入荷」「おすすめ」などの札を置けます。お客さんが見る売場の映像に、そのまま出ます。札は毎日、日付が変わると自動で消えます。</p>
+    ${camTabs}
+    <div class="shot" id="tagimg" style="cursor:crosshair;overflow:visible"><img src="${esc(img)}" alt="札を置くカメラ${c + 1}の画像" style="width:100%;height:100%;object-fit:cover;border-radius:6px;${sample && c === 1 ? 'transform:scaleX(-1)' : ''}">${TG.html(mine, true, ids)}${mark}</div>
+    ${sample ? '<p class="note" style="margin:0">テスト用の店にはカメラがないので、見本の売場写真を2台ぶん使っています。</p>' : ''}
+    ${reuse}
+    ${form || (S.tags.length ? `<p class="note" style="margin:0">いま ${S.tags.length} 枚の札を立てています（${imgs.length > 1 ? `このカメラに${mine.length}枚・` : ''}全部で最大12枚）。札を<b>指で押したまま動かす</b>と場所を変えられます。タップすると中身を直せます。</p><button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="tgClear" ${S.busy ? 'disabled' : ''}>札をぜんぶ外す</button>` : '')}
   </section>`;
 }
 
@@ -353,7 +388,10 @@ async function loadState() {
   S.title = prof.exists ? (prof.data().title || '') : '';
   S.links = prof.exists ? (prof.data().links || {}) : {};
   const tg = await db.doc('mievegiTags/' + S.link.directSaleId).get();
-  S.tags = TG.todays(tg.exists ? tg.data() : null);
+  const tgd = tg.exists ? tg.data() : null;
+  S.tags = TG.todays(tgd);
+  S.prevTags = tgd && tgd.date !== TG.today() && Array.isArray(tgd.tags) ? tgd.tags : [];
+  S.prevDate = S.prevTags.length ? tgd.date : '';
 }
 async function act(fn, ok) {
   S.busy = true; render();
@@ -447,8 +485,15 @@ app.addEventListener('click', e => {
   }
   const kd = e.target.closest('[data-kind]');
   if (kd && S.tagEdit) { S.tagEdit.kind = kd.dataset.kind; render(); return; }
+  const cb = e.target.closest('[data-cam]');
+  if (cb) { S.cam = +cb.dataset.cam; S.tagEdit = null; render(); return; }
+  const rb = e.target.closest('[data-recent]');
+  if (rb && S.tagEdit) { const r = recentItems()[+rb.dataset.recent]; Object.assign(S.tagEdit, { name: r.name, price: r.price, kind: r.kind }); render(); return; }
+  if (id === 'tgReuse') { const tags = S.prevTags.filter(t => t.kind !== 'sold').slice(0, 12); act(async () => { await saveTags(tags); S.prevTags = []; }, '前回の札を出しました。'); return; }
   if (id === 'tgCancel') { S.tagEdit = null; render(); return; }
   if (id === 'tgPut') { const ed = S.tagEdit, t = { x: ed.x, y: ed.y, kind: ed.kind, name: ed.name.trim().slice(0, 14), price: ed.price.trim().slice(0, 10) };
+    const c0 = ed.i >= 0 ? (+S.tags[ed.i].cam || 0) : S.cam; if (c0) t.cam = c0;
+    remember(t);
     const tags = S.tags.slice(); if (ed.i >= 0) tags[ed.i] = t; else tags.push(t);
     act(async () => { await saveTags(tags); S.tagEdit = null; }, '札を置きました。'); return; }
   if (id === 'tgDel') { const tags = S.tags.filter((_, i) => i !== S.tagEdit.i); act(async () => { await saveTags(tags); S.tagEdit = null; }, '札を外しました。'); return; }

@@ -25,13 +25,15 @@ window.MIEVEGI_TAGS = (() => {
   @media (min-width:900px){.mvtag .b{font-size:14px;max-width:180px}.mvtag .n{max-width:162px}}`;
   function injectCss() { if (document.getElementById('mvtags-css')) return; const s = document.createElement('style'); s.id = 'mvtags-css'; s.textContent = css; document.head.appendChild(s); }
   // 札のHTML（editable のときは各札に data-tag 番号を付ける）
-  function html(tags, editable) {
+  function html(tags, editable, ids) {
     injectCss();
-    return `<div class="mvtags">${(tags || []).map((t, i) => { const k = KINDS[t.kind] || KINDS.new;
+    return `<div class="mvtags">${(tags || []).map((t, j) => { const k = KINDS[t.kind] || KINDS.new, i = ids ? ids[j] : j;
       return `<${editable ? 'button type="button"' : 'div'} class="mvtag ${t.kind === 'sold' ? 'sold' : ''}" ${editable ? `data-tag="${i}" aria-label="${esc(k.label)} ${esc(t.name)}の札を直す"` : ''}
         style="left:${clamp(t.x)}%;top:${clamp(t.y)}%;${editable ? 'border:0;background:none;padding:0;cursor:grab;touch-action:none;' : ''}">
         <span class="b" style="background:${k.bg};color:${k.fg}"><span class="k">${esc(k.label)}</span>${t.name ? `<span class="n">${esc(t.name)}</span>` : ''}${t.price ? `<span class="p">${esc(t.price)}</span>` : ''}</span>
         <span class="s" style="background:${k.bg}"></span><span class="d" style="background:${k.bg}"></span></${editable ? 'button' : 'div'}>`; }).join('')}</div>`;
   }
-  return { KINDS, html, todays, today, clamp, esc };
+  // カメラごとの札（cam が無い札は1台目）
+  const ofCam = (tags, c) => (tags || []).filter(t => (+t.cam || 0) === c);
+  return { KINDS, html, todays, today, clamp, esc, ofCam };
 })();

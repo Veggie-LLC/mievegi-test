@@ -75,6 +75,7 @@ footer p{margin:0;display:inline-flex;align-items:center;gap:6px}
   .slides figure:first-child{grid-row:1 / 3}
   .slides.n1{grid-template-columns:1fr;grid-template-rows:1fr}
   .slides.n2{grid-template-rows:1fr}.slides.n2 figure:first-child{grid-row:auto}
+  .slides.n4{grid-template-columns:1fr 1fr}.slides.n4 figure:first-child{grid-row:auto}
   .count{display:none}
   .title{padding:26px 16px 6px}.title h1{font-size:38px}
   .grid{grid-template-columns:minmax(0,1fr) 360px;align-items:start;padding-bottom:40px}
@@ -91,7 +92,7 @@ footer p{margin:0;display:inline-flex;align-items:center;gap:6px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
-<script src="tags.js?v=3"></script>
+<script src="tags.js?v=4"></script>
 <script>
 {
 const app = document.getElementById('app');
@@ -161,6 +162,12 @@ async function loadDev() {
   return { ds: d.data(), st: s.exists ? s.data() : null, prof, tags: window.MIEVEGI_TAGS.todays(tg.exists ? tg.data() : null) };
 }
 
+function camUrls(ds) {
+  const rv = ds.realtimeview || {}, t = Date.now();
+  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
+  if (u.length) return u.map(x => x + (x.includes('?') ? '&' : '?') + 't=' + t);
+  return (ds.cameras || []).filter(c => c && c.mac).map(c => storageUrl('cameras/' + c.mac + '/latest.png') + '&t=' + t);
+}
 function camUrl(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
@@ -181,22 +188,27 @@ function render({ ds, st, prof, tags }) {
   const all = ((prof && prof.photos && prof.photos.length ? prof.photos : ds.imageStoragePaths) || []).filter(Boolean).slice(0, 10).map(storageUrl);
   const face = prof && prof.face;
   const story = (prof && prof.story) || ds.description || '';
-  let cam = camUrl(ds), sample = false;
-  if (!cam && !PROD && tags.length) { cam = SAMPLE_SHELF; sample = true; } // テスト用の店：見本の売場写真に札を出す
+  const TG = window.MIEVEGI_TAGS;
+  let cams = camUrls(ds), sample = false;
+  if (!cams.length && !PROD && tags.length) { // テスト用の店：見本の売場写真に札を出す（2台目に札があれば2台ぶん）
+    cams = TG.ofCam(tags, 1).length ? [SAMPLE_SHELF, SAMPLE_SHELF] : [SAMPLE_SHELF]; sample = true;
+  }
   const map = ds.location ? `https://www.google.com/maps/search/?api=1&query=${ds.location.latitude},${ds.location.longitude}` : '';
 
-  // 一番上：カメラがある店は「今の売場」を先頭に、続けてお店の写真
-  const hasCam = !!(cam || (st && st.maintenance));
+  // 一番上：カメラがある店は「今の売場」を先頭に（2台なら2枚）、続けてお店の写真
+  const nCam = cams.length ? cams.length : (st && st.maintenance ? 1 : 0);
+  const hasCam = nCam > 0;
   let camSlide = '';
-  if (hasCam) {
+  for (let c = 0; c < nCam; c++) {
+    const lab = nCam > 1 ? `カメラ${c + 1}` : '';
     const body = closed ? `<div class="maint">${CAM}<b>本日は臨時休業です</b><span>またのお越しをお待ちしています</span></div>`
       : st && st.maintenance ? `<div class="maint">${CAM}<b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div>`
       : !cameraHours(ds.businessHours) ? `<div class="maint">${CAM}<b>本日の営業は終了しました</b><span>また明日の売場をお楽しみに</span></div>`
-      : `<div class="live"><img id="camimg" src="${esc(cam)}" alt="今の売場の様子">${window.MIEVEGI_TAGS.html(tags, false)}<p class="tag">● LIVE 今の売場</p></div>`;
-    camSlide = `<figure class="camfig">${body}</figure>`;
+      : `<div class="live"><img class="camimg" ${c ? '' : 'id="camimg"'} src="${esc(cams[c])}" alt="今の売場の様子${lab}" ${sample && c === 1 ? 'style="transform:scaleX(-1)"' : ''}>${TG.html(TG.ofCam(tags, c), false)}<p class="tag">● LIVE 今の売場${lab ? ' ' + lab : ''}</p></div>`;
+    camSlide += `<figure class="camfig">${body}</figure>`;
   }
-  const heroPhotos = all.slice(0, hasCam ? 2 : 3), more = all.slice(hasCam ? 2 : 3);
-  const n = (hasCam ? 1 : 0) + heroPhotos.length;
+  const keep = Math.max(1, 3 - nCam), heroPhotos = all.slice(0, keep), more = all.slice(keep);
+  const n = nCam + heroPhotos.length;
   const gallery = n
     ? `<div class="gallery"><div class="slides n${n}" id="slides">${camSlide}${heroPhotos.map((p, i) => `<figure><img src="${esc(p)}" alt="${esc(ds.name)}の写真${i + 1}" ${i || hasCam ? 'loading="lazy"' : ''}></figure>`).join('')}</div>
        ${n > 1 ? `<p class="count" id="count">1 / ${n}</p>` : ''}</div>
@@ -266,7 +278,7 @@ async function load() {
     DEV.db.doc('mievegiStatus/' + ID).onSnapshot(d => { DATA.st = d.exists ? d.data() : null; rerender(); });
   }
   // カメラの画像は1分ごとに新しくする
-  setInterval(() => { const im = document.getElementById('camimg'); if (im && !/^data:/.test(im.src) && !im.src.includes('photoGallaryPosts')) im.src = im.src.replace(/([?&]t=)\d+/, '$1' + Date.now()); }, 60 * 1000);
+  setInterval(() => { document.querySelectorAll('.camimg').forEach(im => { if (!/^data:/.test(im.src) && !im.src.includes('photoGallaryPosts')) im.src = im.src.replace(/([?&]t=)\d+/, '$1' + Date.now()); }); }, 60 * 1000);
 }
 load();
 }
