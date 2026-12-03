@@ -32,7 +32,12 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--red);color:#fff;font:700 15px "Zen Kaku Gothic New",sans-serif;text-decoration:none;border:0;cursor:pointer;width:100%}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .hero{background:var(--green);color:#fff;padding:26px 20px 22px}
-.hero p{margin:0;color:#dcebd8;font-size:14px}.hero h1{font-size:30px;margin:6px 0 8px}
+.hero p{margin:0;color:#dcebd8;font-size:14px}
+.peek{display:none;position:relative;text-decoration:none;color:#fff}
+.peek .ph{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#0d2014;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.peek .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.peek .lv{position:absolute;left:10px;top:10px;margin:0;padding:3px 10px;border-radius:6px;background:#e0462c;color:#fff;font-size:13px;font-weight:700}
+.peek .cap{margin:10px 2px 0;font-size:14px;color:#dcebd8}.peek .cap b{color:#fff;font-size:16px}.hero h1{font-size:30px;margin:6px 0 8px}
 .tools{display:flex;gap:8px;padding:14px 16px 4px;overflow-x:auto}
 .tools button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -84,7 +89,8 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 /* PC */
 @media (min-width:900px){
   .wrap{max-width:1180px}
-  .hero{padding:44px 32px 36px;border-radius:0 0 20px 20px}.hero h1{font-size:40px}
+  .hero{padding:44px 32px 36px;border-radius:0 0 20px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:8px 40px;align-items:center}.hero h1{font-size:44px}
+  .hero .txt{grid-column:1}.hero .peek{display:block;grid-column:2;grid-row:1 / 4}
   .tools,.area{padding-left:24px;padding-right:24px}.area select{flex:0 0 320px}
   .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px 24px 32px}
   .cta{margin:0 24px 32px;padding:32px;display:grid;grid-template-columns:minmax(0,1fr) 260px;align-items:center;gap:8px 24px}
@@ -98,6 +104,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
+<script src="tags.js?v=3"></script>
 </head>
 <body>
 <p class="test">テスト版です。本番のサイト（veggie.co.jp）とは別のページです。</p>
@@ -234,6 +241,20 @@ function card(s) {
     <div class="body"><p class="name">${esc(s.name)}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</div></a>`;
 }
 
+/* PCのヒーロー右側：いま見られる売場（ライブ中の店を順番に）。なければ売場の見本に札 */
+const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
+const SAMPLE_TAGS = [{ x: 30, y: 56, kind: 'new', name: '朝どれ小松菜', price: '150円' }, { x: 63, y: 50, kind: 'pick', name: 'ほうれん草', price: '180円' }, { x: 86, y: 66, kind: 'few', name: '春菊', price: '' }];
+function peekHtml() {
+  const live = state.stores.filter(isLiveNow);
+  if (live.length) {
+    const s = live[(state.peek || 0) % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live);
+    return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(sh.src)}" alt="${esc(s.name)}の今の売場"><p class="lv">● LIVE 今の売場</p></div>
+      <p class="cap"><b>${esc(s.name)}</b>　${esc(s.city)}${live.length > 1 ? `　（ライブ中 ${live.length}か所）` : ''}</p></a>`;
+  }
+  return `<div class="peek"><div class="ph"><img src="${SAMPLE_SHELF}" alt="売場の見本">${window.MIEVEGI_TAGS ? MIEVEGI_TAGS.html(SAMPLE_TAGS, false) : ''}<p class="lv" style="background:#5d655f">売場の見本</p></div>
+    <p class="cap">開店時間になると、各直売所の<b>今の売場</b>がここに映ります。新入荷やおすすめの札も立ちます。</p></div>`;
+}
+
 function listView() {
   const S = state.stores;
   const cities = [...new Set(S.map(s => s.city).filter(Boolean))];
@@ -243,7 +264,7 @@ function listView() {
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `
-  <section class="hero" id="top"><p>見えベジのカメラがある直売所</p><h1>今の売場が、<br>見える直売所。</h1><p>行く前に、並んでいる野菜をスマホで確認できます。</p></section>
+  <section class="hero" id="top"><p class="txt">見えベジのカメラがある直売所</p><h1 class="txt">今の売場が、<br>見える直売所。</h1><p class="txt">行く前に、並んでいる野菜をスマホで確認できます。</p>${peekHtml()}</section>
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
@@ -352,6 +373,14 @@ setInterval(async () => {
   if (tick % 5 === 0) { try { await load(); } catch (e) {} } else { state.loadedAt = new Date(); }
   if (!document.querySelector('form')) route();
 }, 60000);
+
+/* PCのヒーロー右側：ライブ中の店が複数あれば6秒ごとに切り替える */
+setInterval(() => {
+  if (location.hash && location.hash !== '#top') return;
+  if (state.stores.filter(isLiveNow).length < 2) return;
+  state.peek = (state.peek || 0) + 1;
+  const el = document.querySelector('.hero .peek'); if (el) el.outerHTML = peekHtml();
+}, 6000);
 
 load().then(route).catch(() => { app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
 }
