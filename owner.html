@@ -59,7 +59,7 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -78,6 +78,53 @@ function camImage(ds) {
   const cam = (ds.cameras || []).find(c => c && c.mac);
   if (cam) return `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + cam.mac + '/latest.png')}?alt=media&t=${Date.now()}`;
   return null;
+}
+
+/* ===== 売場が見られた回数（今のシステムが記録している日ごとの回数を集計） ===== */
+const SAMPLE_VIEWS_ID = '3go4jGCbB2bKiKDn62RB'; // テスト用の店には記録がないので、本番の1店の実数を見本に使う（読み取りのみ）
+async function fetchCounts(project, id) {
+  const base = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/directSales/${id}/count/camera_watch_count/counts`;
+  let docs = [], tok = '';
+  for (let k = 0; k < 10; k++) {
+    const r = await fetch(base + '?pageSize=300' + (tok ? '&pageToken=' + tok : '')).then(r => r.json());
+    docs = docs.concat((r.documents || []).map(d => [d.name.split('/').pop(), +((d.fields.total || {}).integerValue || 0)]));
+    tok = r.nextPageToken; if (!tok) break;
+  }
+  return docs;
+}
+async function loadViews() {
+  let docs = await fetchCounts('veggielcc-development', S.link.directSaleId).catch(() => []), sample = false;
+  if (!docs.length) { docs = await fetchCounts('veggielcc-production', SAMPLE_VIEWS_ID).catch(() => []); sample = true; }
+  const day = n => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const sum = (a, b) => docs.filter(([d]) => d > day(a) && d <= day(b)).reduce((x, [, n]) => x + n, 0);
+  const last30 = sum(30, 0), prev30 = sum(60, 30);
+  const wk = [0, 0, 0, 0, 0, 0, 0], wc = [0, 0, 0, 0, 0, 0, 0];
+  for (const [d, n] of docs) if (d > day(84)) { const w = new Date(d + 'T12:00:00+09:00').getDay(); wk[w] += n; wc[w]++; }
+  const avg = wk.map((v, i) => wc[i] ? v / wc[i] : 0);
+  S.views = { last30, prev30, avg, sample };
+}
+function viewsView() {
+  const v = S.views; if (!v) return '';
+  const diff = v.prev30 ? Math.round((v.last30 - v.prev30) / v.prev30 * 100) : null;
+  const order = [1, 2, 3, 4, 5, 6, 0], D = ['日','月','火','水','木','金','土'];
+  const max = Math.max(1, ...v.avg), best = order.reduce((b, i) => v.avg[i] > v.avg[b] ? i : b, 1);
+  return `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+    <h2>売場が見られた回数</h2>
+    <div style="padding:16px;border-radius:8px;background:#eaf3e6">
+      <p class="note" style="margin:0;color:var(--ink)">この30日で</p>
+      <p style="margin:0;font-size:40px;font-weight:700;line-height:1.2;color:var(--green)">${v.last30.toLocaleString()}<span style="font-size:18px"> 回</span></p>
+      ${diff != null ? `<p class="note" style="margin:4px 0 0;color:${diff >= 0 ? 'var(--green)' : '#b8321b'};font-weight:700">その前の30日より ${diff >= 0 ? '+' : ''}${diff}%</p>` : ''}
+    </div>
+    <p class="note" style="margin:0;color:var(--ink);font-weight:700">曜日ごとの平均（1日あたり）</p>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:120px">
+      ${order.map(i => `<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px">
+        <span style="font-size:11px;color:var(--sub)">${Math.round(v.avg[i])}</span>
+        <span style="width:100%;height:${Math.max(4, v.avg[i] / max * 80)}px;border-radius:4px 4px 0 0;background:${i === best ? 'var(--red)' : 'var(--green)'}"></span>
+        <span style="font-size:12px;font-weight:700">${D[i]}</span></div>`).join('')}
+    </div>
+    <p class="note" style="margin:0">いちばん見られているのは<b style="color:var(--ink)">${D[best]}曜日</b>です。前の日の夕方か当日の朝に品出しをして札を立てると、効果的です。</p>
+    ${v.sample ? '<p class="note" style="margin:0">テスト用の店には記録がないので、本番の直売所1店の実際の数字を見本として表示しています。</p>' : ''}
+  </section>`;
 }
 
 /* ===== 売場の札 ===== */
@@ -238,6 +285,7 @@ function render() {
     body += on
       ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
       : `<button class="big alert" id="open">カメラが映らないとき</button>`;
+    body += viewsView();
     body += tagsView();
     body += `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>今日の営業</h2>` + (closedToday()
@@ -299,6 +347,7 @@ async function start() {
     S.ds = d.exists ? { id: d.id, ...d.data() } : { id: S.link.directSaleId, name: S.link.storeName };
     await loadState();
     await loadPhotos();
+    loadViews().then(() => { if (S.mode === 'view') render(); }).catch(() => {});
   } catch (e) { S.err = '読み込めませんでした。電波のよいところで開き直してください。（' + (e.code || e.message) + '）'; }
   S.ready = true; render();
 }
