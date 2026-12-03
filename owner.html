@@ -58,7 +58,7 @@ main{padding-bottom:96px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
-<script src="tags.js?v=4"></script>
+<script src="tags.js?v=5"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -166,9 +166,11 @@ function tagsView() {
   // テスト用の店にはカメラがないので、見本の売場写真を2台ぶん（2台目は左右反転）にして試せるようにする
   const imgs = sample ? [SAMPLE_SHELF, SAMPLE_SHELF] : cams;
   const c = Math.min(S.cam, imgs.length - 1), img = imgs[c], ed = S.tagEdit;
-  const ids = S.tags.map((t, i) => i).filter(i => (+S.tags[i].cam || 0) === c);
+  const ids = S.tags.map((t, i) => i).filter(i => (+S.tags[i].cam || 0) === c && !(ed && ed.i === i));
   const mine = ids.map(i => S.tags[i]);
-  const mark = ed ? `<div style="position:absolute;left:${ed.x}%;top:${ed.y}%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;background:#e0462c;box-shadow:0 0 0 3px rgba(224,70,44,.4);pointer-events:none"></div>` : '';
+  // 置く場所には、出来上がりの札そのものを薄く出す（札の下の丸が、立つ場所）
+  const mark = ed ? `<div style="position:absolute;inset:0;pointer-events:none;opacity:.9">${TG.html([{ x: ed.x, y: ed.y, kind: ed.kind, name: ed.name || '', price: ed.price || '' }], false).replace('class="mvtags"', 'class="mvtags" style="pointer-events:none"')}</div>
+    <div style="position:absolute;left:${ed.x}%;top:${ed.y}%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #2f80ed;pointer-events:none"></div>` : '';
   const camTabs = imgs.length > 1 ? `<div role="tablist" aria-label="札を立てるカメラ" style="display:grid;grid-template-columns:repeat(${imgs.length},minmax(0,1fr));gap:6px;padding:4px;background:#eef1ec;border-radius:10px">${imgs.map((_, k) => {
       const n = S.tags.filter(t => (+t.cam || 0) === k).length;
       return `<button type="button" role="tab" data-cam="${k}" aria-selected="${k === c}" style="min-height:44px;border:0;border-radius:8px;font:700 15px 'Zen Kaku Gothic New',sans-serif;cursor:pointer;${k === c ? 'background:#fff;color:var(--green);box-shadow:0 1px 4px rgba(0,0,0,.15)' : 'background:none;color:#6b756d'}">カメラ${k + 1}${n ? `<span style="margin-left:6px;font-size:12px;padding:1px 7px;border-radius:999px;background:${k === c ? '#eaf3e6' : '#dfe3dc'}">札${n}</span>` : ''}</button>`; }).join('')}</div>` : '';
@@ -176,10 +178,13 @@ function tagsView() {
   if (ed) {
     const rec = recentItems();
     form = `<div style="display:flex;flex-direction:column;gap:10px;padding:14px;border:1.5px solid var(--green);border-radius:8px">
-      <p style="margin:0;font-weight:700">${ed.i >= 0 ? '札を直す' : '赤い丸の場所に札を置きます'}</p>
+      <p style="margin:0;font-weight:700">${ed.i >= 0 ? '札を直す' : '青い丸の場所に札を置きます'}</p>
       ${rec.length && ed.i < 0 ? `<div><p class="note" style="margin:0 0 6px;color:var(--ink);font-weight:700">前に使った品目（押すと入ります）</p><div style="display:flex;flex-wrap:wrap;gap:8px">${rec.map((r, k) => `<button type="button" data-recent="${k}" style="min-height:44px;padding:0 12px;border:1.5px solid #b9b2a4;border-radius:999px;background:#fff;font:700 14px 'Zen Kaku Gothic New',sans-serif;color:var(--ink);cursor:pointer">${esc(r.name)}${r.price ? ` <span style="font-weight:400;color:#6b756d">${esc(r.price)}</span>` : ''}</button>`).join('')}</div></div>` : ''}
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${Object.entries(TG.KINDS).map(([k, v]) =>
         `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="min-height:48px;border-radius:8px;border:0;background:${v.bg};color:${v.fg};font:700 15px 'Zen Kaku Gothic New',sans-serif;${ed.kind === k ? 'opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 7px #2f80ed;' : 'opacity:.45;'}">${ed.kind === k ? '✓ ' : ''}${v.label}</button>`).join('')}</div>
+      <div><p class="note" style="margin:0 0 6px;color:var(--ink);font-weight:700">場所を少しずつ動かす</p>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${[['←', -1, 0, '左へ'], ['↑', 0, -1, '上へ'], ['↓', 0, 1, '下へ'], ['→', 1, 0, '右へ']].map(([a, dx, dy, l]) =>
+          `<button type="button" data-nudge="${dx},${dy}" aria-label="${l}少し動かす" style="min-height:48px;border:1.5px solid #b9b2a4;border-radius:8px;background:#fff;font:700 20px sans-serif;color:var(--ink);cursor:pointer">${a}</button>`).join('')}</div></div>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">品目（なくてもOK）<input id="tgName" maxlength="14" placeholder="例：朝どれトマト" value="${esc(ed.name)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
       <label class="note" style="margin:0;color:var(--ink);font-weight:700">値段（なくてもOK）<input id="tgPrice" maxlength="10" placeholder="例：200円" value="${esc(ed.price)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
       <button class="big solid" id="tgPut" ${S.busy ? 'disabled' : ''}>${ed.i >= 0 ? 'この内容に直す' : 'ここに札を置く'}</button>
@@ -193,7 +198,7 @@ function tagsView() {
     <h2>売場に札を立てる</h2>
     <p class="note">画像をタップすると、その場所に「新入荷」「おすすめ」などの札を置けます。お客さんが見る売場の映像に、そのまま出ます。札は毎日、日付が変わると自動で消えます。</p>
     ${camTabs}
-    <div class="shot" id="tagimg" style="cursor:crosshair;overflow:visible"><img src="${esc(img)}" alt="札を置くカメラ${c + 1}の画像" style="width:100%;height:100%;object-fit:cover;border-radius:6px;${sample && c === 1 ? 'transform:scaleX(-1)' : ''}">${TG.html(mine, true, ids)}${mark}</div>
+    <div class="shot" id="tagimg" style="cursor:crosshair;overflow:visible;aspect-ratio:auto;min-height:120px"><img src="${esc(img)}" alt="札を置くカメラ${c + 1}の画像" style="width:100%;height:auto;object-fit:fill;border-radius:6px;${sample && c === 1 ? 'transform:scaleX(-1)' : ''}">${TG.html(mine, true, ids)}${mark}</div>
     ${sample ? '<p class="note" style="margin:0">テスト用の店にはカメラがないので、見本の売場写真を2台ぶん使っています。</p>' : ''}
     ${reuse}
     ${form || (S.tags.length ? `<p class="note" style="margin:0">いま ${S.tags.length} 枚の札を立てています（${imgs.length > 1 ? `このカメラに${mine.length}枚・` : ''}全部で最大12枚）。札を<b>指で押したまま動かす</b>と場所を変えられます。タップすると中身を直せます。</p><button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="tgClear" ${S.busy ? 'disabled' : ''}>札をぜんぶ外す</button>` : '')}
@@ -454,8 +459,8 @@ app.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
   if (!drag.moved && Math.hypot(dx, dy) < 6) return; // 少し動いただけならタップ扱い
   drag.moved = true; e.preventDefault();
-  drag.x = Math.round(TG.clamp(drag.x0 + dx / drag.box.width * 100));
-  drag.y = Math.round(TG.clamp(drag.y0 + dy / drag.box.height * 100));
+  drag.x = Math.round(TG.clamp(drag.x0 + dx / drag.box.width * 100) * 10) / 10;
+  drag.y = Math.round(TG.clamp(drag.y0 + dy / drag.box.height * 100) * 10) / 10;
   drag.el.style.left = drag.x + '%'; drag.el.style.top = drag.y + '%';
 });
 const endDrag = () => {
@@ -480,11 +485,15 @@ app.addEventListener('click', e => {
   if (box) {
     if (!S.tagEdit && S.tags.length >= 12) { alert('札は12枚までです。いらない札を外してください。'); return; }
     const r = box.getBoundingClientRect();
-    const x = Math.round(TG.clamp((e.clientX - r.left) / r.width * 100)), y = Math.round(TG.clamp((e.clientY - r.top) / r.height * 100));
+    const x = Math.round(TG.clamp((e.clientX - r.left) / r.width * 100) * 10) / 10, y = Math.round(TG.clamp((e.clientY - r.top) / r.height * 100) * 10) / 10;
     S.tagEdit = S.tagEdit ? { ...S.tagEdit, x, y } : { i: -1, x, y, kind: 'new', name: '', price: '' }; render(); return;
   }
   const kd = e.target.closest('[data-kind]');
   if (kd && S.tagEdit) { S.tagEdit.kind = kd.dataset.kind; render(); return; }
+  const nb = e.target.closest('[data-nudge]');
+  if (nb && S.tagEdit) { const [dx, dy] = nb.dataset.nudge.split(',').map(Number);
+    S.tagEdit.x = Math.round(TG.clamp(S.tagEdit.x + dx * 0.8) * 10) / 10; S.tagEdit.y = Math.round(TG.clamp(S.tagEdit.y + dy * 0.8) * 10) / 10;
+    const y0 = window.scrollY; render(); window.scrollTo(0, y0); return; }
   const cb = e.target.closest('[data-cam]');
   if (cb) { S.cam = +cb.dataset.cam; S.tagEdit = null; render(); return; }
   const rb = e.target.closest('[data-recent]');

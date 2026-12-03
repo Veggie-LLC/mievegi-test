@@ -14,7 +14,7 @@ window.MIEVEGI_TAGS = (() => {
   const todays = doc => (doc && doc.date === today() && Array.isArray(doc.tags)) ? doc.tags : [];
   const css = `
   .mvtags{position:absolute;inset:0;pointer-events:none}
-  .mvtag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto}
+  .mvtag{position:absolute;transform:translate(-50%,calc(-100% + 7px));display:flex;flex-direction:column;align-items:center;pointer-events:auto}
   .mvtag .b{display:flex;flex-direction:column;align-items:flex-start;max-width:150px;padding:4px 9px 5px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.35);font:700 13px/1.3 "Zen Kaku Gothic New",sans-serif;text-align:left}
   .mvtag .k{font-size:10px;letter-spacing:.04em;opacity:.95;white-space:nowrap}
   .mvtag .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
@@ -29,11 +29,38 @@ window.MIEVEGI_TAGS = (() => {
     injectCss();
     return `<div class="mvtags">${(tags || []).map((t, j) => { const k = KINDS[t.kind] || KINDS.new, i = ids ? ids[j] : j;
       return `<${editable ? 'button type="button"' : 'div'} class="mvtag ${t.kind === 'sold' ? 'sold' : ''}" ${editable ? `data-tag="${i}" aria-label="${esc(k.label)} ${esc(t.name)}の札を直す"` : ''}
-        style="left:${clamp(t.x)}%;top:${clamp(t.y)}%;${editable ? 'border:0;background:none;padding:0;cursor:grab;touch-action:none;' : ''}">
+        data-x="${clamp(t.x)}" data-y="${clamp(t.y)}" style="left:${clamp(t.x)}%;top:${clamp(t.y)}%;${editable ? 'border:0;background:none;padding:0;cursor:grab;touch-action:none;' : ''}">
         <span class="b" style="background:${k.bg};color:${k.fg}"><span class="k">${esc(k.label)}</span>${t.name ? `<span class="n">${esc(t.name)}</span>` : ''}${t.price ? `<span class="p">${esc(t.price)}</span>` : ''}</span>
         <span class="s" style="background:${k.bg}"></span><span class="d" style="background:${k.bg}"></span></${editable ? 'button' : 'div'}>`; }).join('')}</div>`;
   }
+  // 画像が枠に合わせて切り取られて（object-fit:cover）表示されていても、
+  // 札が画像の同じ場所に立つように、実際に映っている範囲から位置を計算し直す。
+  function fit(layer) {
+    const box = layer.parentElement, img = box && box.querySelector('img');
+    if (!img || !img.naturalWidth || !img.clientWidth) return;
+    const iw = img.clientWidth, ih = img.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+    const of = getComputedStyle(img).objectFit;
+    const sc = of === 'cover' ? Math.max(iw / nw, ih / nh) : of === 'contain' ? Math.min(iw / nw, ih / nh) : null;
+    const dw = sc ? nw * sc : iw, dh = sc ? nh * sc : ih;
+    const ox = img.offsetLeft + (iw - dw) / 2, oy = img.offsetTop + (ih - dh) / 2;
+    const bw = box.clientWidth, bh = box.clientHeight;
+    layer.querySelectorAll('.mvtag').forEach(t => {
+      if (t.dataset.dragging) return;
+      const x = ox + clamp(t.dataset.x) / 100 * dw, y = oy + clamp(t.dataset.y) / 100 * dh;
+      t.style.left = x + 'px'; t.style.top = y + 'px';
+      t.style.visibility = (x < 0 || x > bw || y < 0 || y > bh) ? 'hidden' : ''; // 切り取られて見えない場所の札は出さない
+    });
+  }
+  const fitAll = () => document.querySelectorAll('.mvtags').forEach(fit);
+  let queued = false;
+  const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fitAll(); }); };
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('load', e => { if (e.target && e.target.tagName === 'IMG') later(); }, true);
+    window.addEventListener('resize', later);
+    const start = () => new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+    document.body ? start() : document.addEventListener('DOMContentLoaded', start);
+  }
   // カメラごとの札（cam が無い札は1台目）
   const ofCam = (tags, c) => (tags || []).filter(t => (+t.cam || 0) === c);
-  return { KINDS, html, todays, today, clamp, esc, ofCam };
+  return { KINDS, html, todays, today, clamp, esc, ofCam, fitAll };
 })();
