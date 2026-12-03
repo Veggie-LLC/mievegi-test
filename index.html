@@ -50,6 +50,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--card)}
 .one-wide .shot{aspect-ratio:8/3}
 @media (max-width:899px){.one-wide .shot{aspect-ratio:4/3}}
+.night{padding:18px 0 4px}
+.night h2{padding:0 16px;margin:0 0 4px;font-size:20px}
+.night .lead{padding:0 16px;margin:0 0 12px;color:var(--sub);font-size:14px}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:0 16px 8px;scroll-snap-type:x mandatory}
+.story{flex:0 0 260px;scroll-snap-align:start;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);color:var(--ink);text-decoration:none}
+.story img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.story div{padding:10px 12px 12px}.story b{display:block;font-size:15px}
+.story p{margin:4px 0 0;font-size:13px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.story .when{display:inline-block;margin-top:8px;padding:1px 8px;border-radius:6px;background:var(--chip);color:var(--leaf);font-size:12px;font-weight:700}
+@media (min-width:900px){.night h2,.night .lead,.stories{padding-left:24px;padding-right:24px}.story{flex-basis:300px}}
 .multi{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#e0462c;color:#fff;font-size:11px;font-weight:700;vertical-align:2px}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tag{position:absolute;margin:0;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700}
@@ -180,6 +190,25 @@ function checkIfCameraIsOpen(ds) {
   }
   return false;
 }
+/* 次にカメラが見られる時刻（今日まだ前なら今日、そうでなければ次の営業日） */
+const WD = ['日','月','火','水','木','金','土'];
+function nextOpen(ds) {
+  if (!ds.businessHours) return null;
+  const now = new Date();
+  for (let d = 0; d < 8; d++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
+    const b = ds.businessHours[isHoliday(day) ? 'publicHoliday' : KEYS[day.getDay()]] || {};
+    let st = null;
+    if (b.inputType === InputHourType.is_24hrs) st = '0:00';
+    else if (b.inputType === InputHourType.is_open) st = (b.showCamera && b.showCamera.start) || (b.dayHour && b.dayHour.start) || null;
+    if (!st) continue;
+    if (d === 0 && pad(st) <= currentTime()) continue;
+    const when = d === 0 ? '今日' : d === 1 ? '明日' : `${day.getMonth() + 1}/${day.getDate()}（${WD[day.getDay()]}）`;
+    return { d, st, label: `${when} ${st.replace(/^0(\d):/, '$1:')}から` };
+  }
+  return null;
+}
+
 function getAbsentMessage(ds) {
   if (!ds.businessHours) return '未設定';
   const today = new Date();
@@ -237,7 +266,7 @@ const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.la
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
 const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.length
-  ? `<div class="shot"><img src="${esc(storageUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" loading="lazy"><p class="tag closed">本日の営業は終了</p><p class="tag kind">${kind}</p></div>`
+  ? `<div class="shot"><img src="${esc(storageUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" loading="lazy"><p class="tag closed">${(() => { const n = nextOpen(s); return n ? `次は${n.label}` : '本日の営業は終了'; })()}</p><p class="tag kind">${kind}</p></div>`
   : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは調整中です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div><p class="tag kind">${kind}</p></div>`
   : `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">
   ${sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
@@ -258,12 +287,34 @@ function card(s) {
 /* PCのヒーロー右側：いま見られる売場（ライブ中の店を順番に）。なければ売場の見本に札 */
 const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
 const SAMPLE_TAGS = [{ x: 30, y: 56, kind: 'new', name: '朝どれ小松菜', price: '150円' }, { x: 63, y: 50, kind: 'pick', name: 'ほうれん草', price: '180円' }, { x: 86, y: 66, kind: 'few', name: '春菊', price: '' }];
+// 紹介文と写真がある店（夜に読んでもらう話）
+const storyStores = () => state.stores.filter(s => s.photos && s.photos.length && (s.description || '').length >= 30);
+function earliest() {
+  let best = null;
+  for (const s of state.stores) { const n = nextOpen(s); if (!n) continue;
+    if (!best || n.d < best.n.d || (n.d === best.n.d && pad(n.st) < pad(best.n.st))) best = { s, n }; }
+  return best;
+}
+function nightHtml() {
+  if (state.stores.some(isLiveNow)) return '';
+  const st = storyStores(); if (!st.length) return '';
+  return `<section class="night"><h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>
+    <div class="stories">${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
+      <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
+}
 function peekHtml() {
   const live = state.stores.filter(isLiveNow);
   if (live.length) {
     const s = live[(state.peek || 0) % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live);
     return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(sh.src)}" alt="${esc(s.name)}の今の売場"><p class="lv">● LIVE 今の売場</p></div>
       <p class="cap"><b>${esc(s.name)}</b>　${esc(s.city)}${live.length > 1 ? `　（ライブ中 ${live.length}か所）` : ''}</p></a>`;
+  }
+  const st = storyStores();
+  if (st.length) {
+    const s = st[(state.peek || 0) % st.length], n = nextOpen(s), first = earliest();
+    return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(storageUrl(s.photos[0]))}" alt="${esc(s.name)}の写真"><p class="lv" style="background:#18241b">今夜は、農家さんの話を。</p></div>
+      <p class="cap"><b>${esc(s.name)}</b>　${esc(s.description.slice(0, 60))}${s.description.length > 60 ? '…' : ''}</p>
+      ${first ? `<p class="cap" style="margin-top:6px">明日いちばん早く見られるのは <b>${esc(first.s.name)}</b>（${esc(first.n.label)}）</p>` : ''}</a>`;
   }
   return `<div class="peek"><div class="ph"><img src="${SAMPLE_SHELF}" alt="売場の見本">${window.MIEVEGI_TAGS ? MIEVEGI_TAGS.html(SAMPLE_TAGS, false) : ''}<p class="lv" style="background:#5d655f">売場の見本</p></div>
     <p class="cap">開店時間になると、各直売所の<b>今の売場</b>がここに映ります。新入荷やおすすめの札も立ちます。</p></div>`;
@@ -282,6 +333,7 @@ function listView() {
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
+  ${state.filter === 'all' && !state.city ? nightHtml() : ''}
   <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="#mievegi">直売所の方へ</a></section>`;
 }
@@ -392,7 +444,8 @@ setInterval(async () => {
 /* PCのヒーロー右側：ライブ中の店が複数あれば6秒ごとに切り替える */
 setInterval(() => {
   if (location.hash && location.hash !== '#top') return;
-  if (state.stores.filter(isLiveNow).length < 2) return;
+  const live = state.stores.filter(isLiveNow).length;
+  if (live === 1 || (live === 0 && storyStores().length < 2)) return;
   state.peek = (state.peek || 0) + 1;
   const el = document.querySelector('.hero .peek'); if (el) el.outerHTML = peekHtml();
 }, 6000);
