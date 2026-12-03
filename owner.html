@@ -65,7 +65,8 @@ const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
-const S = { cam: 0, prevTags: [], prevDate: '', tab: 'today', title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+let savedTab = 'today'; try { savedTab = sessionStorage.getItem('mvTab') || 'today'; } catch (e) {}
+const S = { cam: 0, prevTags: [], prevDate: '', tab: savedTab, title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -378,7 +379,7 @@ function render() {
   const dot = k => k === 'post' && !S.story ? '<span style="position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e0462c"></span>' : '';
   app.innerHTML = body + (showFoot ? `
     <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
-      <a class="big ghost" style="display:flex;align-items:center;justify-content:center;border:1.5px solid var(--green);color:var(--green);text-decoration:none;margin-bottom:10px" href="hp.html?id=${encodeURIComponent(S.link.directSaleId)}" target="_blank" rel="noopener">お店のホームページを見る</a>
+      <a class="big ghost" style="display:flex;align-items:center;justify-content:center;border:1.5px solid var(--green);color:var(--green);text-decoration:none;margin-bottom:10px" href="hp.html?id=${encodeURIComponent(S.link.directSaleId)}&from=owner">お店のホームページを見る</a>
       <p class="note">このページのアドレスは、直売所の方だけにお送りしています。スマホのホーム画面に追加しておくと便利です。</p>
       <p class="note" style="margin-top:8px">店名や住所などを変えたいときは、Veggieにご連絡ください。</p>
     </div>` : '') + (S.mode === 'view' ? `
@@ -478,7 +479,7 @@ app.addEventListener('click', e => {
   const id = e.target.id;
   if (justDragged && e.target.closest('#tagimg')) return; // 動かした直後のクリックは無視
   const tb = e.target.closest('[data-tab]');
-  if (tb) { S.tab = tb.dataset.tab; S.msg = ''; S.tagEdit = null; render(); window.scrollTo(0, 0); return; }
+  if (tb) { S.tab = tb.dataset.tab; try { sessionStorage.setItem('mvTab', S.tab); } catch (e) {} S.msg = ''; S.tagEdit = null; render(); window.scrollTo(0, 0); return; }
   const tagBtn = e.target.closest('[data-tag]');
   if (tagBtn) { const i = +tagBtn.dataset.tag, t = S.tags[i]; S.tagEdit = { i, x: t.x, y: t.y, kind: t.kind, name: t.name || '', price: t.price || '' }; render(); return; }
   const box = e.target.closest('#tagimg');

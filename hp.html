@@ -162,6 +162,15 @@ async function loadDev() {
   return { ds: d.data(), st: s.exists ? s.data() : null, prof, tags: window.MIEVEGI_TAGS.todays(tg.exists ? tg.data() : null) };
 }
 
+// 左上の「戻る」：直売所の方のページから来たときはそこへ、それ以外は見えベジの一覧へ
+function backLink() {
+  const fromOwner = new URLSearchParams(location.search).get('from') === 'owner';
+  const st = 'display:inline-flex;align-items:center;gap:2px;flex:none;min-height:44px;padding:0 10px 0 4px;margin-left:-4px;border-radius:999px;color:var(--green);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap';
+  const arrow = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return fromOwner
+    ? `<a href="#" style="${st}" onclick="history.back();return false">${arrow}編集に戻る</a>`
+    : `<a href="./" style="${st}">${arrow}見えベジ</a>`;
+}
 function camUrls(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
@@ -230,7 +239,7 @@ function render({ ds, st, prof, tags }) {
 
   document.title = `${ds.name}｜${place}の直売所`;
   app.innerHTML = `
-  <header class="top"><div class="in"><p class="shop">${esc(ds.name)}</p>${chip}</div></header>
+  <header class="top"><div class="in"><div style="display:flex;align-items:center;gap:6px;min-width:0">${backLink()}<p class="shop" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ds.name)}</p></div>${chip}</div></header>
   ${gallery}
   <div class="title"><p>${esc(place)}・${esc(ds.category || '直売所')}</p><h1>${esc(ds.name)}</h1></div>
   <div class="grid">
