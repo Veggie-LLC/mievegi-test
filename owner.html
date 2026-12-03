@@ -187,7 +187,7 @@ function tagsView() {
       <button class="big ghost" id="tgCancel">やめる</button></div>`;
   }
   const reuse = !ed && !S.tags.length && S.prevTags.some(t => t.kind !== 'sold')
-    ? `<button class="big solid" id="tgReuse" ${S.busy ? 'disabled' : ''}>前回（${esc(S.prevDate.slice(5).replace('-', '/'))}）の札をそのまま使う</button>
+    ? `<button class="big solid" id="tgReuse" ${S.busy ? 'disabled' : ''}>前回（${+S.prevDate.slice(5,7)}月${+S.prevDate.slice(8,10)}日）の札をそのまま使う</button>
        <p class="note" style="margin:0">前回の${S.prevTags.filter(t => t.kind !== 'sold').length}枚を同じ場所に出します。「売り切れ」の札は外して出します。あとから直せます。</p>` : '';
   return `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
     <h2>売場に札を立てる</h2>
