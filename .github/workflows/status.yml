@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: status
   cancel-in-progress: true
@@ -27,3 +28,7 @@ jobs:
           git add status.json
           git commit -qm "カメラの更新時刻"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" status
+      - name: 止まったカメラを知らせる（Issueを作る／直ったら閉じる）
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/alert.mjs
