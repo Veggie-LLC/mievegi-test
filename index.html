@@ -248,7 +248,7 @@ function card(s) {
   // カメラが2台以上の店は、2台の映像を並べて広く見せる
   const multi = cs.shots.length >= 2;
   // 時間外で写真が1枚しかない店は、同じ写真を2枚並べずに横長1枚で見せる
-  const onePhoto = multi && cs.shots.every(x => x.closed) && (s.photos || []).length === 1;
+  const onePhoto = multi && cs.shots.every(x => x.closed) && (s.photos || []).length <= 1;
   const top = onePhoto ? `<div class="one-wide">${shotHtml(s, cs.shots[0], cs.kind)}</div>`
     : multi ? `<div class="duo">${cs.shots.slice(0, 2).map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>` : shotHtml(s, cs.shots[0], cs.kind);
   return `<a class="card${multi ? ' wide' : ''}" href="#store-${esc(s.id)}">${top}
