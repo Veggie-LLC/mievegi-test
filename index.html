@@ -90,7 +90,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 @media (min-width:900px){
   .wrap{max-width:1180px}
   .hero{padding:44px 32px 36px;border-radius:0 0 20px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:8px 40px;align-items:center}.hero h1{font-size:44px}
-  .hero .txt{grid-column:1}.hero .peek{display:block;grid-column:2;grid-row:1 / 4}
+  .hero .txt{grid-column:1}.hero .peek{display:block;grid-column:2}
   .tools,.area{padding-left:24px;padding-right:24px}.area select{flex:0 0 320px}
   .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px 24px 32px}
   .cta{margin:0 24px 32px;padding:32px;display:grid;grid-template-columns:minmax(0,1fr) 260px;align-items:center;gap:8px 24px}
@@ -264,7 +264,7 @@ function listView() {
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `
-  <section class="hero" id="top"><p class="txt">見えベジのカメラがある直売所</p><h1 class="txt">今の売場が、<br>見える直売所。</h1><p class="txt">行く前に、並んでいる野菜をスマホで確認できます。</p>${peekHtml()}</section>
+  <section class="hero" id="top"><div class="txt"><p>見えベジのカメラがある直売所</p><h1>今の売場が、<br>見える直売所。</h1><p>行く前に、並んでいる野菜をスマホで確認できます。</p></div>${peekHtml()}</section>
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
