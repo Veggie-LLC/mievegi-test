@@ -111,7 +111,7 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .lp-phone{width:190px;border-radius:28px;background:#0b130e;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.4)}
 .lp-screen{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:9/15;background:#ddd}.lp-screen>img{width:100%;height:100%;object-fit:cover;display:block}
 .lp-live{position:absolute;left:8px;top:8px;background:#e0462c;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
-.lp-cam{position:absolute;left:calc(50% - 190px);bottom:0;width:120px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.lp-cam{position:absolute;left:max(0px,calc(50% - 165px));bottom:-6px;width:96px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 .lp-h{font-size:20px !important;font-family:"Kiwi Maru",serif !important;font-weight:500 !important;margin-bottom:12px !important}.lp-h small{font:700 13px "Zen Kaku Gothic New",sans-serif;color:var(--red);margin-left:6px}
 .lp-ic{display:inline-grid;place-items:center;color:var(--leaf)}
 .lp-flowmap{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr;align-items:center;gap:4px}
@@ -145,7 +145,7 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .lp-sticky{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .2s,transform .2s}
 .lp-sticky.hide{opacity:0;transform:translateY(20px);pointer-events:none}
 @media (min-width:900px){.lp-hero{grid-template-columns:1.1fr .9fr;align-items:center;padding:40px max(24px,calc(50% - 440px))}.lp-hero h1{font-size:44px}.lp-hero .btn{max-width:320px}
- .lp-phone{width:230px}.lp-cam{left:calc(50% - 230px);width:150px}.lp-sticky{display:none}.lp-model .mimg{height:160px}.lp-steps b{font-size:17px}}
+ .lp-phone{width:230px}.lp-cam{left:calc(50% - 200px);width:130px}.lp-sticky{display:none}.lp-model .mimg{height:160px}.lp-steps b{font-size:17px}}
 .qa details{border-bottom:1px solid var(--line);padding:4px 0}.qa summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.qa p{margin:0 0 10px;font-size:14px;color:var(--sub)}
 .feat div{padding:14px 16px;border-radius:14px;background:var(--kraft)}.feat b{display:block}.feat span{font-size:14px;color:var(--sub)}
 .price{border:2px solid var(--red);border-radius:14px;padding:16px;margin-top:12px}
@@ -538,7 +538,7 @@ function mievegiView() {
       <div class="ok" id="ok" role="status"></div>
     </form>
     <p class="note" style="margin:10px 0 0">電話かメールのどちらかで大丈夫です。2営業日以内にご連絡します。</p></section>
-  <a class="lp-sticky" href="#apply" id="sticky">申し込む・相談する</a>`;
+  <a class="lp-sticky hide" href="#apply" id="sticky">申し込む・相談する</a>`;
 
   const form = document.getElementById('f');
   form.addEventListener('submit', async e => {
@@ -579,8 +579,13 @@ function mievegiView() {
     if (pk) { document.getElementById('mdl').value = CAM_MODELS[+pk.dataset.pick].name; document.getElementById('apply').scrollIntoView({ behavior: 'smooth' }); }
   });
   // 申し込み欄が見えているときは、下の固定ボタンを隠す
-  const st = document.getElementById('sticky');
-  new IntersectionObserver(([en]) => st.classList.toggle('hide', en.isIntersecting), { threshold: 0.05 }).observe(document.getElementById('apply'));
+  // 下の固定ボタン：最初の画面と申し込み欄が見えているあいだは隠す
+  const st = document.getElementById('sticky'), seen = { hero: true, apply: false };
+  const upd = () => st.classList.toggle('hide', seen.hero || seen.apply);
+  new IntersectionObserver(es => { es.forEach(en => { seen[en.target.id === 'apply' ? 'apply' : 'hero'] = en.isIntersecting; }); upd(); }, { threshold: 0.05 })
+    .observe(document.getElementById('apply'));
+  new IntersectionObserver(([en]) => { seen.hero = en.isIntersecting; upd(); }, { threshold: 0 }).observe(document.querySelector('.lp-hero .btn'));
+  upd();
   if (location.hash === '#apply') document.getElementById('apply').scrollIntoView(); else window.scrollTo(0, 0);
 }
 
