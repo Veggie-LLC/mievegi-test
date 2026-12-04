@@ -36,7 +36,15 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .hero.t-morning p,.hero.t-morning .peek .cap{color:#3d5243}.hero.t-morning .peek .cap b{color:#18241b}.hero.t-morning h1{color:#1f5a32}
 .hero.t-evening{background:linear-gradient(160deg,#f6b25a 0%,#e07a3c 55%,#b8452f 100%)}
 .hero.t-evening p,.hero.t-evening .peek .cap{color:#fff1e0}
-.hero.t-night{background:radial-gradient(1.5px 1.5px at 18% 22%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 14%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 42% 38%,#fff7 50%,transparent 51%),radial-gradient(1.5px 1.5px at 88% 46%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 8% 60%,#fff6 50%,transparent 51%),linear-gradient(180deg,#14213d 0%,#1b2f4a 60%,#22344a 100%)}
+.hero.t-night{position:relative;background:linear-gradient(180deg,#14213d 0%,#1b2f4a 60%,#22344a 100%)}
+.hero.t-night>*{position:relative;z-index:1}
+.hero.t-night::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(1.6px 1.6px at 12% 18%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 27% 34%,#ffffffcc 50%,transparent 52%),
+ radial-gradient(2px 2px at 46% 12%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 61% 28%,#ffffffb0 50%,transparent 52%),
+ radial-gradient(1.6px 1.6px at 78% 16%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 90% 38%,#ffffffc0 50%,transparent 52%),
+ radial-gradient(1.4px 1.4px at 8% 72%,#ffffffa0 50%,transparent 52%),radial-gradient(1.6px 1.6px at 84% 70%,#ffffffd0 50%,transparent 52%),
+ radial-gradient(1.2px 1.2px at 54% 82%,#ffffff90 50%,transparent 52%),radial-gradient(1.4px 1.4px at 35% 60%,#ffffffa0 50%,transparent 52%)}
+@media(prefers-reduced-motion:no-preference){.hero.t-night::before{animation:twinkle 4s ease-in-out infinite}@keyframes twinkle{50%{opacity:.55}}}
 .hero.t-night p,.hero.t-night .peek .cap{color:#cdd8ea}
 .hero p{margin:0;color:#dcebd8;font-size:14px}
 .peek{display:none;position:relative;text-decoration:none;color:#fff}
