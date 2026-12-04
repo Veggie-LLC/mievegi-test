@@ -31,7 +31,13 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--leaf);color:var(--leaf);font:700 14px "Zen Kaku Gothic New",sans-serif;text-decoration:none;background:none;cursor:pointer}
 .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--red);color:#fff;font:700 15px "Zen Kaku Gothic New",sans-serif;text-decoration:none;border:0;cursor:pointer;width:100%}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.hero{background:var(--green);color:#fff;padding:26px 20px 22px}
+.hero{background:var(--green);color:#fff;padding:26px 20px 22px;transition:background .6s}
+.hero.t-morning{background:linear-gradient(160deg,#fff1c2 0%,#e9f1c9 55%,#cfe6bd 100%);color:#18241b}
+.hero.t-morning p,.hero.t-morning .peek .cap{color:#3d5243}.hero.t-morning .peek .cap b{color:#18241b}.hero.t-morning h1{color:#1f5a32}
+.hero.t-evening{background:linear-gradient(160deg,#f6b25a 0%,#e07a3c 55%,#b8452f 100%)}
+.hero.t-evening p,.hero.t-evening .peek .cap{color:#fff1e0}
+.hero.t-night{background:radial-gradient(1.5px 1.5px at 18% 22%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 14%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 42% 38%,#fff7 50%,transparent 51%),radial-gradient(1.5px 1.5px at 88% 46%,#fff6 50%,transparent 51%),radial-gradient(1px 1px at 8% 60%,#fff6 50%,transparent 51%),linear-gradient(180deg,#14213d 0%,#1b2f4a 60%,#22344a 100%)}
+.hero.t-night p,.hero.t-night .peek .cap{color:#cdd8ea}
 .hero p{margin:0;color:#dcebd8;font-size:14px}
 .peek{display:none;position:relative;text-decoration:none;color:#fff}
 .peek .ph{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#0d2014;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -317,6 +323,20 @@ function cameraShots(ds, bust) {
   return { kind: '見えベジ', shots };
 }
 
+/* ===== 時間帯で見出しの帯を変える（朝・昼・夕方・夜）。?time=morning などで確認できる ===== */
+function timeSlot() {
+  const q = new URLSearchParams(location.search).get('time');
+  if (['morning', 'day', 'evening', 'night'].includes(q)) return q;
+  const h = new Date().getHours();
+  return h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 16 ? 'day' : h >= 16 && h < 18 ? 'evening' : 'night';
+}
+const TIME_COPY = {
+  morning: { kicker: 'おはようございます', h1: '朝どれが、<br>並ぶ時間です。', lead: '開店前の売場も、スマホでのぞけます。' },
+  day:     { kicker: '見えベジのカメラがある直売所', h1: '今の売場が、<br>見える直売所。', lead: '行く前に、並んでいる野菜をスマホで確認できます。' },
+  evening: { kicker: '夕方の売場', h1: '売り切れる前に、<br>のぞいてみませんか。', lead: '残りわずかの野菜も、今の棚でわかります。' },
+  night:   { kicker: 'こんばんは', h1: '今夜読みたい、<br>農家さんの話。', lead: '売場は朝になると、また見られます。' }
+};
+
 /* ===== 画面 ===== */
 const DAYS = ['日','月','火','水','木','金','土'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -416,7 +436,7 @@ function listView() {
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `
-  <section class="hero" id="top"><div class="txt"><p>見えベジのカメラがある直売所</p><h1>今の売場が、<br>見える直売所。</h1><p>行く前に、並んでいる野菜をスマホで確認できます。</p></div>${peekHtml()}</section>
+  ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p></div>${peekHtml()}</section>`; })()}
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
