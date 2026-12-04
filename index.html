@@ -344,7 +344,7 @@ function card(s) {
 
 /* PCのヒーロー右側：いま見られる売場（ライブ中の店を順番に）。なければ売場の見本に札 */
 const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
-const SAMPLE_TAGS = [{ x: 38, y: 56, kind: 'new', name: '朝どれ小松菜', price: '150円' }, { x: 66, y: 44, kind: 'pick', name: 'ほうれん草', price: '180円' }, { x: 86, y: 66, kind: 'few', name: '春菊', price: '' }];
+const SAMPLE_TAGS = [{ x: 40, y: 56, kind: 'new', name: '朝どれ小松菜', price: '150円' }, { x: 60, y: 44, kind: 'pick', name: 'ほうれん草', price: '180円' }, { x: 86, y: 66, kind: 'few', name: '春菊', price: '' }];
 // 紹介文と写真がある店（夜に読んでもらう話）
 const storyStores = () => state.stores.filter(s => s.photos && s.photos.length && (s.description || '').length >= 30);
 function earliest() {
