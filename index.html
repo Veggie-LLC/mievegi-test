@@ -32,6 +32,8 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--red);color:#fff;font:700 15px "Zen Kaku Gothic New",sans-serif;text-decoration:none;border:0;cursor:pointer;width:100%}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .hero{background:var(--green);color:#fff;padding:26px 20px 22px;transition:background .6s}
+.hero .shun{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;color:inherit}
+.hero .shun b{font-weight:700;margin-right:4px}.hero.t-morning .shun{background:rgba(31,90,50,.1);color:#1f5a32}
 .hero.t-morning{background:linear-gradient(160deg,#fff1c2 0%,#e9f1c9 55%,#cfe6bd 100%);color:#18241b}
 .hero.t-morning p,.hero.t-morning .peek .cap{color:#3d5243}.hero.t-morning .peek .cap b{color:#18241b}.hero.t-morning h1{color:#1f5a32}
 .hero.t-evening{background:linear-gradient(160deg,#f6b25a 0%,#e07a3c 55%,#b8452f 100%)}
@@ -345,6 +347,12 @@ const TIME_COPY = {
   night:   { kicker: 'こんばんは', h1: '今夜読みたい、<br>農家さんの話。', lead: '売場は朝になると、また見られます。' }
 };
 
+// 季節感：今月の旬の野菜（月ごとに自動で変わる）
+const SHUN = ['', '白菜・大根・小松菜', 'ほうれん草・ブロッコリー・菜の花', '菜の花・春キャベツ・新玉ねぎ', 'たけのこ・春キャベツ・アスパラ', 'アスパラ・そら豆・新じゃが', 'きゅうり・ズッキーニ・梅',
+  'トマト・なす・とうもろこし', '枝豆・ピーマン・オクラ', 'さつまいも・梨・ぶどう', '栗・さつまいも・里いも', '白菜・春菊・ブロッコリー', '大根・白菜・ほうれん草'];
+const shunHtml = () => { const m = new Date().getMonth() + 1;
+  return `<p class="shun"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11 M12 13c0-5-4-8-9-8 0 5 4 8 9 8z M12 11c0-4 3-7 8-7 0 4-3 7-8 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>${m}月の旬</b>${SHUN[m]}</p>`; };
+
 /* ===== 画面 ===== */
 const DAYS = ['日','月','火','水','木','金','土'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -444,7 +452,7 @@ function listView() {
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `
-  ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p></div>${peekHtml()}</section>`; })()}
+  ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
