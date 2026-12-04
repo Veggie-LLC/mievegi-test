@@ -48,6 +48,15 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .card{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;background:var(--card)}
 .shot{position:relative;aspect-ratio:4/3;background:#b9b2a4}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--card)}
+.duo-wrap{position:relative}.pager{display:none}
+@media (min-width:900px){.duo .shot:nth-child(n+3){display:none}}
+@media (max-width:899px){
+  .duo{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+  .duo::-webkit-scrollbar{display:none}
+  .duo .shot{flex:0 0 86%;scroll-snap-align:start}.duo .shot:last-child{scroll-snap-align:end}
+  .pager{display:flex;gap:6px;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 8px;border-radius:999px;background:rgba(0,0,0,.45);pointer-events:none}
+  .pager i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5)}.pager i.on{background:#fff}
+}
 .one-wide .shot{aspect-ratio:8/3}
 @media (max-width:899px){.one-wide .shot{aspect-ratio:4/3}}
 .night{padding:18px 0 4px}
@@ -332,12 +341,13 @@ const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.lengt
 function card(s) {
   const dist = state.here && s.lat ? `・約${km(state.here, s).toFixed(1)}km` : '';
   const cs = cameraShots(s, state.bust);
-  // カメラが2台以上の店は、2台の映像を並べて広く見せる
+  // カメラが2台以上の店：PCは2台を横に並べて広く、スマホは1枚ずつ大きく見せて横にスワイプ（次の写真の端をのぞかせる）
   const multi = cs.shots.length >= 2;
   // 時間外で写真が1枚しかない店は、同じ写真を2枚並べずに横長1枚で見せる
   const onePhoto = multi && cs.shots.every(x => x.closed) && (s.photos || []).length <= 1;
   const top = onePhoto ? `<div class="one-wide">${shotHtml(s, cs.shots[0], cs.kind)}</div>`
-    : multi ? `<div class="duo">${cs.shots.slice(0, 2).map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>` : shotHtml(s, cs.shots[0], cs.kind);
+    : multi ? `<div class="duo-wrap"><div class="duo">${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
+        <div class="pager" aria-hidden="true">${cs.shots.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>` : shotHtml(s, cs.shots[0], cs.kind);
   return `<a class="card${multi ? ' wide' : ''}" href="#store-${esc(s.id)}">${top}
     <div class="body"><p class="name">${esc(s.name)}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</div></a>`;
 }
@@ -632,6 +642,13 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('change', e => { if (e.target.id === 'city') { state.city = e.target.value; listView(); } });
 addEventListener('hashchange', route);
+// 複数台の店：横にスワイプしたら、下の点を今の写真に合わせる
+document.addEventListener('scroll', e => {
+  const d = e.target; if (!d.classList || !d.classList.contains('duo')) return;
+  const w = d.firstElementChild ? d.firstElementChild.offsetWidth + 4 : 1;
+  const i = d.scrollLeft + d.clientWidth >= d.scrollWidth - 4 ? d.children.length - 1 : Math.round(d.scrollLeft / w);
+  d.parentNode.querySelectorAll('.pager i').forEach((x, k) => x.classList.toggle('on', k === i));
+}, true);
 
 /* 1分ごとに画像と営業時間の判定を更新、5分ごとに本番データ（カメラの最終受信時刻）を読み直す */
 let tick = 0;
