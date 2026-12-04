@@ -72,7 +72,7 @@ function render() {
   const AST = { new: ['新着', '#e0462c'], contacted: ['連絡済み', '#c48a00'], done: ['完了', '#5d655f'] };
   const appHtml = a => `<div class="rep"><div style="flex:1 1 320px;min-width:0">
       <p style="margin:0;font-weight:700;font-size:16px">${esc(a.shop)}<span class="badge" style="background:${(AST[a.status] || AST.new)[1]}">${(AST[a.status] || AST.new)[0]}</span></p>
-      <p class="note">${fmt(a.createdAt)}　${esc(a.name)}様　${esc(a.area || '')}　${esc(a.qty || '')}</p>
+      <p class="note">${fmt(a.createdAt)}　${esc(a.name)}様　${esc(a.area || '')}　${esc(a.model || '')} ${esc(a.qty || '')}</p>
       <p class="note">${a.tel ? `電話：<a href="tel:${esc(a.tel)}">${esc(a.tel)}</a>　` : ''}${a.mail ? `メール：<a href="mailto:${esc(a.mail)}">${esc(a.mail)}</a>` : ''}</p>
       ${a.message ? `<p class="memo">「${esc(a.message)}」</p>` : ''}</div>
       <div class="btns">${a.status === 'new' ? `<button class="btn line" data-ast="contacted" data-aid="${esc(a.id)}">連絡済みにする</button>` : ''}

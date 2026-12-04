@@ -95,6 +95,13 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .flow li{counter-increment:f;position:relative;padding:12px 14px 12px 52px;border:1px solid var(--line);border-radius:12px}
 .flow li::before{content:counter(f);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--leaf);color:var(--bg);display:grid;place-items:center;font-weight:700}
 .flow b{display:block}.flow span{font-size:14px;color:var(--sub)}
+.models{display:grid;gap:12px}
+.model{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.mimg{background:#fff;border-radius:8px;aspect-ratio:1;display:grid;place-items:center;overflow:hidden}.mimg img{width:100%;height:100%;object-fit:contain}
+.mimg.noimg img{display:none}.mimg.noimg::after{content:"画像準備中";font-size:12px;color:#777}
+.mtag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--leaf);border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.mtxt b{display:block;font-size:16px}.mtxt p{margin:2px 0 0;font-size:14px;color:var(--sub)}.mtxt ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+@media (min-width:900px){.models{grid-template-columns:repeat(3,minmax(0,1fr))}.model{grid-template-columns:1fr}}
 .qa details{border-bottom:1px solid var(--line);padding:4px 0}.qa summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.qa p{margin:0 0 10px;font-size:14px;color:var(--sub)}
 .feat div{padding:14px 16px;border-radius:14px;background:var(--kraft)}.feat b{display:block}.feat span{font-size:14px;color:var(--sub)}
 .price{border:2px solid var(--red);border-radius:14px;padding:16px;margin-top:12px}
@@ -386,6 +393,15 @@ function storeView(s) {
    申し込みはテスト用データベースの cameraApplications に保存し、運営の管理画面（reports.html）で見る */
 const DEV_FS = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents';
 const DEV_KEY = 'AIzaSyBUfHKOQRvA2ZxlCt-H2TAfZ4cdiKtg3CA';
+// 見えベジカムの3機種（本体はソリッドカメラのViewla SIMカメラ）
+const CAM_MODELS = [
+  { tag: '屋内', name: '見えベジカム 屋内タイプ', img: 'img/cam/ipc-09lte.jpg', maker: 'ソリッドカメラ Viewla IPC-09LTE',
+    lead: '屋根のある売場の中に。いちばん手軽なタイプです。', points: ['最大500万画素で棚の野菜もくっきり', '横130°の広い画角', '暗くなっても赤外線で映る'] },
+  { tag: '屋外', name: '見えベジカム 屋外タイプ', img: 'img/cam/ipc-16lte.jpg', maker: 'ソリッドカメラ Viewla IPC-16LTEⅡ',
+    lead: '軒下や屋外の売場に。雨やほこりに強いタイプです。', points: ['防水・防塵（IP66）', 'フルHDの画質', '暗くなっても赤外線で映る'] },
+  { tag: '屋外・ワイド', name: '見えベジカム 屋外ワイドタイプ', img: 'img/cam/ipc-180lte.jpg', maker: 'ソリッドカメラ Viewla IPC-180LTE-a',
+    lead: '広い売場を1台で。横180°まで映せます。', points: ['横180°の超ワイド', '防水・防塵（IP66）', '電源のない場所はソーラーパネル（別売）にも対応'] }
+];
 function mievegiView() {
   const live = state.stores.find(isLiveNow) || null;
   app.innerHTML = `
@@ -405,6 +421,11 @@ function mievegiView() {
     <li><b>お見積り・お支払い</b><span>金額をメールでお送りします。お支払いはカードで、リンクを開いて入れるだけです。</span></li>
     <li><b>カメラが届く</b><span>設定済みで届きます。売場の上の方に置いて、電源を入れれば映ります。</span></li>
     <li><b>専用ページで使い始める</b><span>お店専用のリンクをお送りします。ログインは不要です。</span></li></ol></section>
+  <section class="sec"><h2>見えベジカムの種類</h2>
+    <p class="note" style="margin:0 0 10px">どれもSIMで通信する一体型です。売場に合わせて選べます。</p>
+    <div class="models">${CAM_MODELS.map(m => `<div class="model"><div class="mimg"><img src="${m.img}" alt="${esc(m.name)}" loading="lazy" onerror="this.parentNode.classList.add('noimg')"></div>
+      <div class="mtxt"><span class="mtag">${esc(m.tag)}</span><b>${esc(m.name)}</b><p>${esc(m.lead)}</p><ul>${m.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="note" style="margin:6px 0 0">本体：${esc(m.maker)}</p></div></div>`).join('')}</div></section>
   <section class="sec"><h2>料金</h2>
     <div class="price"><b>見えベジカム（SIM付き）＋お店のページ</b><p class="note" style="margin:4px 0 8px">カメラ本体（設定済み）、通信、一覧への掲載、お店のホームページ、店頭用QR看板</p>
       <p class="p">カメラ代＋毎月の利用料</p><p class="note" style="margin:6px 0 0">売場の広さや台数で変わるため、お見積りでご案内します。</p></div></section>
@@ -418,6 +439,7 @@ function mievegiView() {
       <label>お名前<input id="nm" autocomplete="name" maxlength="40"></label>
       <label>直売所の名前<input id="sh" maxlength="60"></label>
       <label>都道府県・市区町村<input id="ad" maxlength="60" placeholder="例：東京都西東京市"></label>
+      <label>ご希望のカメラ<select class="f" id="mdl">${CAM_MODELS.map(m => `<option>${esc(m.name)}</option>`).join('')}<option>相談して決めたい</option></select></label>
       <label>カメラの台数<select class="f" id="qty"><option>1台</option><option>2台</option><option>3台以上</option><option>まだわからない</option></select></label>
       <label>電話番号<input id="tel" type="tel" autocomplete="tel" maxlength="20"></label>
       <label>メールアドレス<input id="ml" type="email" autocomplete="email" maxlength="80"></label>
@@ -436,7 +458,7 @@ function mievegiView() {
     if (v('ml') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('ml'))) { er.textContent = 'メールアドレスの形を確かめてください。'; return; }
     er.textContent = ''; bt.disabled = true; bt.textContent = '送っています…';
     const S = x => ({ stringValue: x });
-    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), tel: S(v('tel')), mail: S(v('ml')), message: S(v('msg')),
+    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), model: S(v('mdl')), tel: S(v('tel')), mail: S(v('ml')), message: S(v('msg')),
       status: S('new'), createdAt: { timestampValue: new Date().toISOString() } };
     try {
       const r = await fetch(`${DEV_FS}/cameraApplications?key=${DEV_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
