@@ -537,6 +537,7 @@ const ico = (k, size = 28) => `<svg width="${size}" height="${size}" viewBox="0 
 
 /* ===== 直売所の方へ（見えベジカムの申し込み）：絵と図で、短時間で決められるページ ===== */
 let WHO = '';
+const NOTIFY_URL = 'https://formsubmit.co/ajax/info@veggiejapan.com'; // 申し込みが来たら運営にメール
 function mievegiView() {
   const live = state.stores.find(isLiveNow) || null;
   const phone = `<div class="lp-phone"><div class="lp-screen"><img src="${SAMPLE_SHELF}" alt="スマホに映る売場の見本">${window.MIEVEGI_TAGS ? MIEVEGI_TAGS.html(SAMPLE_TAGS, false) : ''}<span class="lp-live">● LIVE</span></div></div>`;
@@ -648,6 +649,10 @@ function mievegiView() {
     try {
       const r = await fetch(`${DEV_FS}/cameraApplications?key=${DEV_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
       if (!r.ok) throw new Error(r.status);
+      // 運営へメールで知らせる（FormSubmit）。届かなくても申し込み自体は保存済み
+      fetch(NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
+        _subject: `【見えベジ】カメラの申し込み：${v('sh')}`, _template: 'table', _captcha: 'false',
+        お名前: v('nm'), 直売所: v('sh'), 種別: WHO || '', 地域: v('ad'), 台数: v('qty'), 機種: v('mdl'), 電話: v('tel'), メール: v('ml'), ご相談: v('msg') }) }).catch(() => {});
       form.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true);
       bt.textContent = '送りました';
       ok.innerHTML = '<b>ありがとうございます。受け付けました。</b><br>2営業日以内に、Veggie株式会社からご連絡します。';
