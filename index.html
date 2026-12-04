@@ -311,7 +311,16 @@ function getAbsentMessage(ds) {
   const t = ds.businessHours[k] && ds.businessHours[k].inputType;
   if (t === InputHourType.is_closed) return '休業中';
   if (t === InputHourType.not_set) return '未設定';
-  if (t === InputHourType.is_open) return '営業終了';
+  if (t === InputHourType.is_open) {
+    // 開店前なら「まもなく開店」「開店前」。閉店後だけ「営業終了」（表示だけの変更。設定データはそのまま）
+    const st = ds.businessHours[k].dayHour && ds.businessHours[k].dayHour.start;
+    if (st && currentTime() < pad(st)) {
+      const [h, m] = pad(st).split(':').map(Number); const mins = h * 60 + m - (today.getHours() * 60 + today.getMinutes());
+      const s = st.replace(/^0(\d):/, '$1:');
+      return mins <= 60 ? `まもなく開店（${s}〜）` : `開店前（${s}〜）`;
+    }
+    return '営業終了';
+  }
   if (t === InputHourType.is_24hrs) return '営業中';
   return '未設定';
 }
