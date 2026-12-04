@@ -102,6 +102,50 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .mtag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--leaf);border-radius:6px;padding:1px 8px;margin-bottom:4px}
 .mtxt b{display:block;font-size:16px}.mtxt p{margin:2px 0 0;font-size:14px;color:var(--sub)}.mtxt ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 @media (min-width:900px){.models{grid-template-columns:repeat(3,minmax(0,1fr))}.model{grid-template-columns:1fr}.mimg{height:220px}}
+.lp-hero{background:var(--green);color:#fff;padding:24px 20px;display:grid;gap:18px}
+.lp-kicker{margin:0;color:#dcebd8;font-size:14px}.lp-hero h1{font-size:32px;margin:6px 0 12px;color:#fff}
+.lp-checks{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.lp-checks li{background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px 4px 30px;font-weight:700;font-size:14px;position:relative}
+.lp-checks li::before{content:"";position:absolute;left:11px;top:50%;width:10px;height:6px;border:solid #ffd34d;border-width:0 0 3px 3px;transform:translateY(-70%) rotate(-45deg)}
+.lp-hero-pic{position:relative;display:flex;justify-content:center;padding:4px 0 8px}
+.lp-phone{width:190px;border-radius:28px;background:#0b130e;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.lp-screen{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:9/15;background:#ddd}.lp-screen>img{width:100%;height:100%;object-fit:cover;display:block}
+.lp-live{position:absolute;left:8px;top:8px;background:#e0462c;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
+.lp-cam{position:absolute;left:calc(50% - 190px);bottom:0;width:120px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.lp-h{font-size:20px !important;font-family:"Kiwi Maru",serif !important;font-weight:500 !important;margin-bottom:12px !important}.lp-h small{font:700 13px "Zen Kaku Gothic New",sans-serif;color:var(--red);margin-left:6px}
+.lp-ic{display:inline-grid;place-items:center;color:var(--leaf)}
+.lp-flowmap{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr;align-items:center;gap:4px}
+.lp-node{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 4px;border-radius:12px;background:var(--kraft);min-height:128px;justify-content:center}
+.lp-node b{font-size:13px;line-height:1.3}.lp-node span:last-child{font-size:11px;color:var(--sub)}
+.lp-node-cam{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:8px}.lp-mid{background:var(--chip)}
+.lp-arrow{height:3px;background:var(--leaf);position:relative}.lp-arrow::after{content:"";position:absolute;right:-2px;top:-5px;border:6px solid transparent;border-left:8px solid var(--leaf);border-right:0}
+.lp-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lp-steps>div{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:16px 6px 12px;border:1.5px solid var(--line);border-radius:14px}
+.lp-steps b{font-size:15px}.lp-steps span:last-child{font-size:12px;color:var(--sub);line-height:1.4}
+.lp-num{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.lp-feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lp-feat>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 6px;border-radius:12px;background:var(--kraft)}.lp-feat b{font-size:13px;line-height:1.35}
+.lp-livelink{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--leaf);font-weight:700;text-decoration:none}
+.lp-q{margin-bottom:10px}.lp-q p{margin:0 0 6px;font-weight:700}
+.lp-qbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lp-qbtns button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.lp-qbtns button svg{color:var(--leaf)}.lp-qbtns button[aria-pressed=true]{border-color:var(--leaf);background:var(--chip);box-shadow:0 0 0 2px var(--leaf)}
+.lp-rec{margin:4px 0 10px;padding:10px 14px;border-radius:12px;background:#fff4cc;color:#3a2a00;font-size:15px}
+.lp-models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lp-model{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 6px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);transition:box-shadow .2s}
+.lp-model.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.lp-model .mimg{height:96px;width:100%;padding:6px}.lp-model b{font-size:14px}
+.lp-badges{display:flex;flex-direction:column;gap:3px;width:100%}.lp-badges span{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);justify-content:center}.lp-badges svg{color:var(--leaf);flex:none}
+.lp-pick{margin-top:auto;min-height:40px;width:100%;border-radius:999px;border:1.5px solid var(--red);background:none;color:var(--red);font:700 12px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.lp-fig{margin:14px 0 0}.lp-fig img{width:100%;border-radius:10px;background:#fff;display:block}.lp-fig figcaption{font-size:12px;color:var(--sub);margin-top:4px}
+.lp-price{display:flex;align-items:center;gap:8px;border:2px solid var(--red);border-radius:14px;padding:14px}
+.lp-price>div:not(.lp-plus){flex:1;text-align:center}.lp-price span{display:block;font-size:13px;color:var(--sub)}.lp-price b{font-size:20px;color:var(--leaf)}.lp-plus{font-size:22px;font-weight:700;color:var(--sub)}
+.lp-more{border:1px dashed var(--line);border-radius:10px;padding:4px 12px}.lp-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;color:var(--sub)}.lp-more label{margin-bottom:10px}
+.lp-more textarea{font:16px "Zen Kaku Gothic New",sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)}
+.lp-sticky{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .2s,transform .2s}
+.lp-sticky.hide{opacity:0;transform:translateY(20px);pointer-events:none}
+@media (min-width:900px){.lp-hero{grid-template-columns:1.1fr .9fr;align-items:center;padding:40px max(24px,calc(50% - 440px))}.lp-hero h1{font-size:44px}.lp-hero .btn{max-width:320px}
+ .lp-phone{width:230px}.lp-cam{left:calc(50% - 230px);width:150px}.lp-sticky{display:none}.lp-model .mimg{height:160px}.lp-steps b{font-size:17px}}
 .qa details{border-bottom:1px solid var(--line);padding:4px 0}.qa summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.qa p{margin:0 0 10px;font-size:14px;color:var(--sub)}
 .feat div{padding:14px 16px;border-radius:14px;background:var(--kraft)}.feat b{display:block}.feat span{font-size:14px;color:var(--sub)}
 .price{border:2px solid var(--red);border-radius:14px;padding:16px;margin-top:12px}
@@ -393,63 +437,111 @@ function storeView(s) {
    申し込みはテスト用データベースの cameraApplications に保存し、運営の管理画面（reports.html）で見る */
 const DEV_FS = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents';
 const DEV_KEY = 'AIzaSyBUfHKOQRvA2ZxlCt-H2TAfZ4cdiKtg3CA';
-// 見えベジカムの3機種（本体はソリッドカメラのViewla SIMカメラ）
+// 見えベジカムの3機種（本体はソリッドカメラのViewla SIMカメラ。画像はソリッドカメラ提供）
 const CAM_MODELS = [
-  { tag: '屋内', name: '見えベジカム 屋内タイプ', img: 'https://www.solidcamera.net/simcam/img/top/ipc-09lte.png', maker: 'ソリッドカメラ Viewla IPC-09LTE',
-    lead: '屋根のある売場の中に。いちばん手軽なタイプです。', points: ['最大500万画素で棚の野菜もくっきり', '横130°の広い画角', '暗くなっても赤外線で映る'] },
-  { tag: '屋外', name: '見えベジカム 屋外タイプ', img: 'https://www.solidcamera.net/simcam/img/top/ipc-16lte.webp', maker: 'ソリッドカメラ Viewla IPC-16LTEⅡ',
-    lead: '軒下や屋外の売場に。雨やほこりに強いタイプです。', points: ['防水・防塵（IP66）', 'フルHDの画質', '暗くなっても赤外線で映る'] },
-  { tag: '屋外・ワイド', name: '見えベジカム 屋外ワイドタイプ', img: 'https://www.solidcamera.net/simcam/img/top/ipc-180lte.webp', maker: 'ソリッドカメラ Viewla IPC-180LTE-a',
-    lead: '広い売場を1台で。横180°まで映せます。', points: ['横180°の超ワイド', '防水・防塵（IP66）', '電源のない場所はソーラーパネル（別売）にも対応'] }
+  { tag: '屋内', name: '見えベジカム 屋内タイプ', short: '屋内タイプ', img: 'img/cam/ipc-09lte.jpg', maker: 'Viewla IPC-09LTE',
+    badges: [['roof', '屋内用'], ['tag', '500万画素'], ['wide', '横130°']] },
+  { tag: '屋外', name: '見えベジカム 屋外タイプ', short: '屋外タイプ', img: 'img/cam/ipc-16lte.jpg', maker: 'Viewla IPC-16LTEⅡ',
+    badges: [['drop', '防水 IP66'], ['tag', 'フルHD'], ['sun', '夜も映る']] },
+  { tag: '屋外・ワイド', name: '見えベジカム 屋外ワイドタイプ', short: 'ワイドタイプ', img: 'img/cam/ipc-180lte.jpg', maker: 'Viewla IPC-180LTE-a',
+    badges: [['wide', '横180°'], ['drop', '防水 IP66'], ['sun', 'ソーラー対応']] }
 ];
+// 線画アイコン（見えベジの緑）
+const ICON = {
+  box: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z M4 8l8 4 8-4 M12 12v9" />',
+  plug: '<path d="M9 3v5 M15 3v5 M7 8h10v3a5 5 0 0 1-10 0z M12 16v5" />',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  refill: '<path d="M4 12a8 8 0 0 1 14-5.3 M20 4v4h-4 M20 12a8 8 0 0 1-14 5.3 M4 20v-4h4"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  home: '<path d="M4 11l8-7 8 7v9H4z M10 20v-5h4v5"/>',
+  chart: '<path d="M5 20V12 M12 20V5 M19 20v-7"/>',
+  wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z M9 12l2 2 4-4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"/>',
+  drop: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+  wide: '<path d="M3 17a12 12 0 0 1 18 0 M12 17l-7-9 M12 17l7-9 M12 17V6"/>',
+  roof: '<path d="M3 11l9-7 9 7 M6 9.5V20h12V9.5"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"/>'
+};
+const ico = (k, size = 28) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ===== 直売所の方へ（見えベジカムの申し込み）：絵と図で、短時間で決められるページ ===== */
 function mievegiView() {
   const live = state.stores.find(isLiveNow) || null;
+  const phone = `<div class="lp-phone"><div class="lp-screen"><img src="${SAMPLE_SHELF}" alt="スマホに映る売場の見本">${window.MIEVEGI_TAGS ? MIEVEGI_TAGS.html(SAMPLE_TAGS, false) : ''}<span class="lp-live">● LIVE</span></div></div>`;
   app.innerHTML = `
-  <section class="hero"><p>直売所・道の駅の直売コーナーへ</p><h1>売場の「今」を、<br>出荷者とお客さんに。</h1><p>届いたカメラを置いて、電源を入れるだけ。工事もWi-Fiもいりません。</p>
-    <a class="btn" href="#apply" style="margin-top:16px;max-width:320px">申し込む・相談する</a></section>
-  <section class="sec"><h2>見えベジでできること</h2><div class="feat">
-    <div><b>出荷者みんなが、売れ行きを確認できる</b><span>畑にいても棚の様子がわかり、売り切れる前に補充できます。</span></div>
-    <div><b>お客さんが、見てから来てくれる</b><span>売場の様子が、見えベジの一覧とお店のページに出ます。</span></div>
-    <div><b>「新入荷」「おすすめ」の札を立てられる</b><span>スマホで売場の写真をタップするだけ。お客さんの画面にすぐ出ます。</span></div>
-    <div><b>お店のホームページが付く</b><span>写真・営業時間・農家さんの話を、専用ページからいつでも直せます。</span></div>
-    <div><b>見られた回数がわかる</b><span>何曜日によく見られているかもわかり、品出しの参考になります。</span></div>
-    <div><b>カメラの調子が悪いときも安心</b><span>「調整中」の表示に切り替えて、Veggieにそのまま連絡できます。</span></div></div>
-    <p class="note" style="margin:10px 0 0">映った人の顔にはモザイクをかけてから公開します。録画は保存しません。</p>
-    ${live ? `<a class="box" href="#store-${live.id}" style="display:block;margin:12px 0 0;text-decoration:none;color:inherit"><b>実際の売場を見る →</b><br><span class="note" style="margin:0">${esc(live.name)}の今の売場</span></a>` : ''}</section>
-  <section class="sec"><h2>はじめるまでの流れ</h2><ol class="flow">
-    <li><b>申し込み・相談</b><span>このページの下のフォームから。売場の広さや台数をうかがいます。</span></li>
-    <li><b>お見積り・お支払い</b><span>金額をメールでお送りします。お支払いはカードで、リンクを開いて入れるだけです。</span></li>
-    <li><b>カメラが届く</b><span>設定済みで届きます。売場の上の方に置いて、電源を入れれば映ります。</span></li>
-    <li><b>専用ページで使い始める</b><span>お店専用のリンクをお送りします。ログインは不要です。</span></li></ol></section>
-  <section class="sec"><h2>見えベジカムの種類</h2>
-    <p class="note" style="margin:0 0 10px">どれもSIMで通信する一体型です。売場に合わせて選べます。</p>
-    <div class="models">${CAM_MODELS.map(m => `<div class="model"><div class="mimg"><img src="${m.img}" alt="${esc(m.name)}" loading="lazy" onerror="this.parentNode.classList.add('noimg')"></div>
-      <div class="mtxt"><span class="mtag">${esc(m.tag)}</span><b>${esc(m.name)}</b><p>${esc(m.lead)}</p><ul>${m.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-      <p class="note" style="margin:6px 0 0">本体：${esc(m.maker)}</p></div></div>`).join('')}</div></section>
-  <section class="sec"><h2>料金</h2>
-    <div class="price"><b>見えベジカム（SIM付き）＋お店のページ</b><p class="note" style="margin:4px 0 8px">カメラ本体（設定済み）、通信、一覧への掲載、お店のホームページ、店頭用QR看板</p>
-      <p class="p">カメラ代＋毎月の利用料</p><p class="note" style="margin:6px 0 0">売場の広さや台数で変わるため、お見積りでご案内します。</p></div></section>
-  <section class="sec"><h2>よくある質問</h2><div class="qa">
-    <details><summary>Wi-Fiや電気工事は必要ですか？</summary><p>いりません。SIMで通信するカメラなので、コンセントがあれば使えます。</p></details>
-    <details><summary>設置に来てもらえますか？</summary><p>設定済みのカメラをお送りし、置き場所は写真を見ながら電話やLINEでご案内します。</p></details>
-    <details><summary>お客さんの顔は映りませんか？</summary><p>カメラは棚を上から写します。人が映ったときも、顔にモザイクをかけてから公開します。</p></details>
-    <details><summary>営業時間の外はどうなりますか？</summary><p>営業時間に合わせて自動で切り替わります。開店前から見せることもできます。</p></details></div></section>
-  <section class="sec" id="apply" style="padding-bottom:28px"><h2>申し込み・相談</h2>
+  <section class="lp-hero">
+    <div class="lp-hero-txt"><p class="lp-kicker">直売所・道の駅の直売コーナーへ</p>
+      <h1>置くだけで、<br>売場がスマホに。</h1>
+      <ul class="lp-checks"><li>工事なし</li><li>Wi-Fiなし</li><li>届いたら電源を挿すだけ</li></ul>
+      <a class="btn" href="#apply">申し込む・相談する</a></div>
+    <div class="lp-hero-pic">${phone}<img class="lp-cam" src="${CAM_MODELS[1].img}" alt="見えベジカム"></div>
+  </section>
+
+  <section class="sec"><h2 class="lp-h">しくみ</h2>
+    <div class="lp-flowmap">
+      <div class="lp-node"><img src="${CAM_MODELS[0].img}" alt="" class="lp-node-cam"><b>売場のカメラ</b><span>SIMで送信</span></div>
+      <div class="lp-arrow" aria-hidden="true"></div>
+      <div class="lp-node lp-mid"><span class="lp-ic">${ico('cloud', 34)}</span><b>見えベジ</b><span>顔にモザイク</span></div>
+      <div class="lp-arrow" aria-hidden="true"></div>
+      <div class="lp-node"><span class="lp-ic">${ico('people', 34)}</span><b>お客さん・出荷者</b><span>スマホで見る</span></div>
+    </div></section>
+
+  <section class="sec"><h2 class="lp-h">はじめるまで 3ステップ</h2>
+    <div class="lp-steps">
+      <div><span class="lp-num">1</span><span class="lp-ic">${ico('box', 40)}</span><b>届く</b><span>設定済み・SIM入り</span></div>
+      <div><span class="lp-num">2</span><span class="lp-ic">${ico('plug', 40)}</span><b>電源を挿す</b><span>売場の上の方に置く</span></div>
+      <div><span class="lp-num">3</span><span class="lp-ic">${ico('phone', 40)}</span><b>すぐ見える</b><span>専用リンクを送ります</span></div>
+    </div></section>
+
+  <section class="sec"><h2 class="lp-h">できること</h2>
+    <div class="lp-feat">
+      ${[['refill', '補充のタイミングがわかる'], ['people', '見てから来てくれる'], ['tag', '「新入荷」の札を立てる'], ['home', 'お店のページ付き'], ['chart', '見られた回数がわかる'], ['shield', '顔はモザイク・録画なし']]
+        .map(([k, t]) => `<div><span class="lp-ic">${ico(k, 30)}</span><b>${t}</b></div>`).join('')}
+    </div>
+    ${live ? `<a class="lp-livelink" href="#store-${live.id}">いま映っている、実際の売場を見る →</a>` : ''}</section>
+
+  <section class="sec" id="choose"><h2 class="lp-h">どれにする？ <small>2つ答えるだけ</small></h2>
+    <div class="lp-q" id="q1"><p>売場に屋根・壁はありますか？</p><div class="lp-qbtns"><button data-q1="in">${ico('roof', 22)}屋内です</button><button data-q1="out">${ico('drop', 22)}屋外・軒下です</button></div></div>
+    <div class="lp-q" id="q2" hidden><p>1台で広く映したいですか？</p><div class="lp-qbtns"><button data-q2="wide">${ico('wide', 22)}広く映したい</button><button data-q2="std">${ico('tag', 22)}棚をくっきり</button></div></div>
+    <div id="rec"></div>
+    <div class="lp-models">${CAM_MODELS.map((m, i) => `<div class="lp-model" data-model="${i}"><div class="mimg"><img src="${m.img}" alt="${esc(m.name)}" loading="lazy" onerror="this.parentNode.classList.add('noimg')"></div>
+      <span class="mtag">${esc(m.tag)}</span><b>${esc(m.short)}</b>
+      <div class="lp-badges">${m.badges.map(([k, t]) => `<span>${ico(k, 18)}${t}</span>`).join('')}</div>
+      <button class="lp-pick" data-pick="${i}">このカメラで相談する</button></div>`).join('')}</div>
+    <figure class="lp-fig"><img src="img/cam/wide-180.jpg" alt="ふつうのカメラ（横70°）とワイドタイプ（横180°）の映る範囲の比較" loading="lazy"><figcaption>左：ふつうのカメラ（横70°）　右：ワイドタイプ（横180°）。広い売場も1台で。（画像提供：ソリッドカメラ）</figcaption></figure>
+  </section>
+
+  <section class="sec"><h2 class="lp-h">料金</h2>
+    <div class="lp-price"><div><span>カメラ代</span><b>お見積り</b></div><div class="lp-plus">＋</div><div><span>毎月</span><b>お見積り</b></div></div>
+    <p class="note" style="margin:8px 0 0">通信・一覧への掲載・お店のページ・店頭QR看板込み。台数で変わります。</p></section>
+
+  <section class="sec"><h2 class="lp-h">よくある質問</h2><div class="qa">
+    <details><summary>設置に来てもらえますか？</summary><p>設定済みで届くので、置いて電源を挿すだけです。置き場所は写真を見ながら電話やLINEでご案内します。</p></details>
+    <details><summary>お客さんの顔は映りませんか？</summary><p>棚を上から写します。人が映っても、顔にモザイクをかけてから公開します。</p></details>
+    <details><summary>営業時間の外は？</summary><p>営業時間に合わせて自動で切り替わります。開店前から見せることもできます。</p></details></div></section>
+
+  <section class="sec" id="apply" style="padding-bottom:90px"><h2 class="lp-h">申し込み・相談 <small>1分</small></h2>
     <form id="f" novalidate>
+      <label>ご希望のカメラ<select class="f" id="mdl">${CAM_MODELS.map(m => `<option>${esc(m.name)}</option>`).join('')}<option selected>相談して決めたい</option></select></label>
       <label>お名前<input id="nm" autocomplete="name" maxlength="40"></label>
       <label>直売所の名前<input id="sh" maxlength="60"></label>
-      <label>都道府県・市区町村<input id="ad" maxlength="60" placeholder="例：東京都西東京市"></label>
-      <label>ご希望のカメラ<select class="f" id="mdl">${CAM_MODELS.map(m => `<option>${esc(m.name)}</option>`).join('')}<option>相談して決めたい</option></select></label>
-      <label>カメラの台数<select class="f" id="qty"><option>1台</option><option>2台</option><option>3台以上</option><option>まだわからない</option></select></label>
       <label>電話番号<input id="tel" type="tel" autocomplete="tel" maxlength="20"></label>
       <label>メールアドレス<input id="ml" type="email" autocomplete="email" maxlength="80"></label>
-      <label>聞きたいこと（なくてもOK）<textarea id="msg" rows="4" maxlength="600" style="font:16px 'Zen Kaku Gothic New',sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)"></textarea></label>
+      <details class="lp-more"><summary>もっと伝える（なくてもOK）</summary>
+        <label>都道府県・市区町村<input id="ad" maxlength="60" placeholder="例：東京都西東京市"></label>
+        <label>カメラの台数<select class="f" id="qty"><option>1台</option><option>2台</option><option>3台以上</option><option>まだわからない</option></select></label>
+        <label>聞きたいこと<textarea id="msg" rows="3" maxlength="600"></textarea></label></details>
       <p class="err" id="er" role="alert"></p>
       <button class="btn" type="submit" id="send">この内容で送る</button>
       <div class="ok" id="ok" role="status"></div>
     </form>
-    <p class="note" style="margin:10px 0 0">電話番号かメールアドレスのどちらかは入れてください。お急ぎの方は info@veggiejapan.com へ。</p></section>`;
-  document.getElementById('f').addEventListener('submit', async e => {
+    <p class="note" style="margin:10px 0 0">電話かメールのどちらかで大丈夫です。2営業日以内にご連絡します。</p></section>
+  <a class="lp-sticky" href="#apply" id="sticky">申し込む・相談する</a>`;
+
+  const form = document.getElementById('f');
+  form.addEventListener('submit', async e => {
     e.preventDefault();
     const v = id => document.getElementById(id).value.trim();
     const er = document.getElementById('er'), ok = document.getElementById('ok'), bt = document.getElementById('send');
@@ -463,7 +555,7 @@ function mievegiView() {
     try {
       const r = await fetch(`${DEV_FS}/cameraApplications?key=${DEV_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
       if (!r.ok) throw new Error(r.status);
-      document.getElementById('f').querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true);
+      form.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true);
       bt.textContent = '送りました';
       ok.innerHTML = '<b>ありがとうございます。受け付けました。</b><br>2営業日以内に、Veggie株式会社からご連絡します。';
       ok.classList.add('on');
@@ -472,6 +564,23 @@ function mievegiView() {
       er.textContent = '送れませんでした。電波のよいところでもう一度お試しいただくか、info@veggiejapan.com へお送りください。';
     }
   });
+  // 2問で機種を選ぶ
+  const pick = i => {
+    document.querySelectorAll('.lp-model').forEach(x => x.classList.toggle('on', +x.dataset.model === i));
+    document.getElementById('rec').innerHTML = `<p class="lp-rec">おすすめは <b>${esc(CAM_MODELS[i].name)}</b> です</p>`;
+    document.getElementById('mdl').value = CAM_MODELS[i].name;
+    document.querySelector(`.lp-model[data-model="${i}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  app.querySelector('#choose').addEventListener('click', e => {
+    const a1 = e.target.closest('[data-q1]'), a2 = e.target.closest('[data-q2]'), pk = e.target.closest('[data-pick]');
+    if (a1) { a1.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a1)); 
+      if (a1.dataset.q1 === 'in') { document.getElementById('q2').hidden = true; pick(0); } else { document.getElementById('q2').hidden = false; document.getElementById('rec').innerHTML = ''; } }
+    if (a2) { a2.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a2)); pick(a2.dataset.q2 === 'wide' ? 2 : 1); }
+    if (pk) { document.getElementById('mdl').value = CAM_MODELS[+pk.dataset.pick].name; document.getElementById('apply').scrollIntoView({ behavior: 'smooth' }); }
+  });
+  // 申し込み欄が見えているときは、下の固定ボタンを隠す
+  const st = document.getElementById('sticky');
+  new IntersectionObserver(([en]) => st.classList.toggle('hide', en.isIntersecting), { threshold: 0.05 }).observe(document.getElementById('apply'));
   if (location.hash === '#apply') document.getElementById('apply').scrollIntoView(); else window.scrollTo(0, 0);
 }
 
