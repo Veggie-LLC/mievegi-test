@@ -68,8 +68,19 @@ function render() {
       ${r.note ? `<p class="memo">「${esc(r.note)}」</p>` : ''}</div>
       <div class="btns">${r.status === 'new' ? `<button class="btn line" data-st="working" data-id="${esc(r.id)}">対応中にする</button>` : ''}
       ${r.status !== 'done' ? `<button class="btn solid" data-st="done" data-id="${esc(r.id)}">解決済みにする</button>` : ''}</div></div>`;
+  const apps = S.apps || [], appNew = apps.filter(a => a.status !== 'done');
+  const AST = { new: ['新着', '#e0462c'], contacted: ['連絡済み', '#c48a00'], done: ['完了', '#5d655f'] };
+  const appHtml = a => `<div class="rep"><div style="flex:1 1 320px;min-width:0">
+      <p style="margin:0;font-weight:700;font-size:16px">${esc(a.shop)}<span class="badge" style="background:${(AST[a.status] || AST.new)[1]}">${(AST[a.status] || AST.new)[0]}</span></p>
+      <p class="note">${fmt(a.createdAt)}　${esc(a.name)}様　${esc(a.area || '')}　${esc(a.qty || '')}</p>
+      <p class="note">${a.tel ? `電話：<a href="tel:${esc(a.tel)}">${esc(a.tel)}</a>　` : ''}${a.mail ? `メール：<a href="mailto:${esc(a.mail)}">${esc(a.mail)}</a>` : ''}</p>
+      ${a.message ? `<p class="memo">「${esc(a.message)}」</p>` : ''}</div>
+      <div class="btns">${a.status === 'new' ? `<button class="btn line" data-ast="contacted" data-aid="${esc(a.id)}">連絡済みにする</button>` : ''}
+      ${a.status !== 'done' ? `<button class="btn solid" data-ast="done" data-aid="${esc(a.id)}">完了にする</button>` : ''}</div></div>`;
   app.innerHTML = `
     ${S.msg ? `<p class="note" style="color:var(--red)">${esc(S.msg)}</p>` : ''}
+    <section style="border:2px solid ${appNew.length ? '#1f5a32' : 'transparent'}"><h2>カメラの申し込み・相談（${appNew.length}件）</h2>
+      ${appNew.length ? appNew.map(appHtml).join('') : '<p class="note">いまは新しい申し込みはありません。</p>'}</section>
     <section style="border:2px solid ${open.length ? '#e0462c' : 'transparent'}"><h2>未対応・対応中の報告（${open.length}件）</h2>
       ${open.length ? open.map(repHtml).join('') : '<p class="note">いまは報告がありません。</p>'}</section>
     <section><h2>「調整中」を表示している直売所（${S.maint.length}店）</h2>
@@ -109,6 +120,7 @@ function watch() {
     S.reports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     try { await loadMaint(); } catch (e) {}
     try { await loadLinks(); } catch (e) {}
+    try { const a = await db.collection('cameraApplications').orderBy('createdAt', 'desc').limit(100).get(); S.apps = a.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { S.apps = []; }
     render();
   }, err => { S.msg = '報告を読み込めませんでした。（' + err.code + '）'; render(); });
 }
@@ -119,6 +131,10 @@ app.addEventListener('click', async e => {
   if (t.id === 'logout') DEV.logout();
   if (t.dataset.st) {
     try { await db.doc('cameraReports/' + t.dataset.id).update({ status: t.dataset.st, updatedAt: DEV.now() }); S.msg = ''; }
+    catch (err) { S.msg = '更新できませんでした。（' + err.code + '）'; render(); }
+  }
+  if (t.dataset.ast) {
+    try { await db.doc('cameraApplications/' + t.dataset.aid).update({ status: t.dataset.ast }); const a = (S.apps || []).find(x => x.id === t.dataset.aid); if (a) a.status = t.dataset.ast; S.msg = ''; render(); }
     catch (err) { S.msg = '更新できませんでした。（' + err.code + '）'; render(); }
   }
   if (t.id === 'issue') {

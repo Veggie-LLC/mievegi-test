@@ -91,6 +91,11 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .dots{display:flex;gap:8px;justify-content:center;padding:8px 0 0}
 .dots button{min-width:44px;min-height:32px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:700 12px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .feat{display:flex;flex-direction:column;gap:12px}
+.flow{margin:0;padding:0;list-style:none;counter-reset:f;display:flex;flex-direction:column;gap:10px}
+.flow li{counter-increment:f;position:relative;padding:12px 14px 12px 52px;border:1px solid var(--line);border-radius:12px}
+.flow li::before{content:counter(f);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--leaf);color:var(--bg);display:grid;place-items:center;font-weight:700}
+.flow b{display:block}.flow span{font-size:14px;color:var(--sub)}
+.qa details{border-bottom:1px solid var(--line);padding:4px 0}.qa summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.qa p{margin:0 0 10px;font-size:14px;color:var(--sub)}
 .feat div{padding:14px 16px;border-radius:14px;background:var(--kraft)}.feat b{display:block}.feat span{font-size:14px;color:var(--sub)}
 .price{border:2px solid var(--red);border-radius:14px;padding:16px;margin-top:12px}
 .price .p{font-size:20px;font-weight:700;color:var(--leaf);white-space:nowrap}
@@ -377,46 +382,82 @@ function storeView(s) {
   window.scrollTo(0, 0);
 }
 
+/* ===== 直売所の方へ（見えベジカムの申し込み） =====
+   申し込みはテスト用データベースの cameraApplications に保存し、運営の管理画面（reports.html）で見る */
+const DEV_FS = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents';
+const DEV_KEY = 'AIzaSyBUfHKOQRvA2ZxlCt-H2TAfZ4cdiKtg3CA';
 function mievegiView() {
+  const live = state.stores.find(isLiveNow) || null;
   app.innerHTML = `
-  <section class="hero"><p>共同直売所・道の駅の直売コーナーへ</p><h1>売場の「今」を、<br>出荷者とお客さんに。</h1><p>届いたカメラを置くだけ。出荷者は補充のタイミングがわかり、お客さんは並んでいる野菜を見てから来られます。</p></section>
+  <section class="hero"><p>直売所・道の駅の直売コーナーへ</p><h1>売場の「今」を、<br>出荷者とお客さんに。</h1><p>届いたカメラを置いて、電源を入れるだけ。工事もWi-Fiもいりません。</p>
+    <a class="btn" href="#apply" style="margin-top:16px;max-width:320px">申し込む・相談する</a></section>
   <section class="sec"><h2>見えベジでできること</h2><div class="feat">
     <div><b>出荷者みんなが、売れ行きを確認できる</b><span>畑にいても棚の様子がわかり、売り切れる前に補充できます。</span></div>
-    <div><b>お客さんが、見てから来てくれる</b><span>売場の様子が、見えベジの売場一覧と直売所ページに表示されます。</span></div>
-    <div><b>営業時間に合わせて自動で表示</b><span>営業時間外は「本日は終了しました」に切り替わります。</span></div>
-    <div><b>お知らせは、LINEで送るだけ</b><span>営業日の変更や入荷の情報を送れば、Veggieがページを更新します。</span></div></div>
-    <p class="note" style="margin:10px 0 0">録画は保存しません。</p></section>
+    <div><b>お客さんが、見てから来てくれる</b><span>売場の様子が、見えベジの一覧とお店のページに出ます。</span></div>
+    <div><b>「新入荷」「おすすめ」の札を立てられる</b><span>スマホで売場の写真をタップするだけ。お客さんの画面にすぐ出ます。</span></div>
+    <div><b>お店のホームページが付く</b><span>写真・営業時間・農家さんの話を、専用ページからいつでも直せます。</span></div>
+    <div><b>見られた回数がわかる</b><span>何曜日によく見られているかもわかり、品出しの参考になります。</span></div>
+    <div><b>カメラの調子が悪いときも安心</b><span>「調整中」の表示に切り替えて、Veggieにそのまま連絡できます。</span></div></div>
+    <p class="note" style="margin:10px 0 0">映った人の顔にはモザイクをかけてから公開します。録画は保存しません。</p>
+    ${live ? `<a class="box" href="#store-${live.id}" style="display:block;margin:12px 0 0;text-decoration:none;color:inherit"><b>実際の売場を見る →</b><br><span class="note" style="margin:0">${esc(live.name)}の今の売場</span></a>` : ''}</section>
+  <section class="sec"><h2>はじめるまでの流れ</h2><ol class="flow">
+    <li><b>申し込み・相談</b><span>このページの下のフォームから。売場の広さや台数をうかがいます。</span></li>
+    <li><b>お見積り・お支払い</b><span>金額をメールでお送りします。お支払いはカードで、リンクを開いて入れるだけです。</span></li>
+    <li><b>カメラが届く</b><span>設定済みで届きます。売場の上の方に置いて、電源を入れれば映ります。</span></li>
+    <li><b>専用ページで使い始める</b><span>お店専用のリンクをお送りします。ログインは不要です。</span></li></ol></section>
   <section class="sec"><h2>料金</h2>
-    <div class="price"><b>見えベジカム＋売場ページ</b><p class="note" style="margin:4px 0 8px">カメラ（設定済み）、売場一覧への掲載、店頭用QR看板</p><p class="p">カメラ ［価格］円＋月 ［料金］円</p></div></section>
-  <section class="sec" style="padding-bottom:28px"><h2>まずは無料相談</h2>
+    <div class="price"><b>見えベジカム（SIM付き）＋お店のページ</b><p class="note" style="margin:4px 0 8px">カメラ本体（設定済み）、通信、一覧への掲載、お店のホームページ、店頭用QR看板</p>
+      <p class="p">カメラ代＋毎月の利用料</p><p class="note" style="margin:6px 0 0">売場の広さや台数で変わるため、お見積りでご案内します。</p></div></section>
+  <section class="sec"><h2>よくある質問</h2><div class="qa">
+    <details><summary>Wi-Fiや電気工事は必要ですか？</summary><p>いりません。SIMで通信するカメラなので、コンセントがあれば使えます。</p></details>
+    <details><summary>設置に来てもらえますか？</summary><p>設定済みのカメラをお送りし、置き場所は写真を見ながら電話やLINEでご案内します。</p></details>
+    <details><summary>お客さんの顔は映りませんか？</summary><p>カメラは棚を上から写します。人が映ったときも、顔にモザイクをかけてから公開します。</p></details>
+    <details><summary>営業時間の外はどうなりますか？</summary><p>営業時間に合わせて自動で切り替わります。開店前から見せることもできます。</p></details></div></section>
+  <section class="sec" id="apply" style="padding-bottom:28px"><h2>申し込み・相談</h2>
     <form id="f" novalidate>
-      <label>お名前<input id="nm" autocomplete="name"></label>
-      <label>直売所の名前<input id="sh"></label>
-      <label>売場にWi-Fiはありますか<select class="f" id="wifi"><option>ある</option><option>ない</option><option>わからない</option></select></label>
-      <label>電話番号またはメール<input id="ct" autocomplete="email"></label>
+      <label>お名前<input id="nm" autocomplete="name" maxlength="40"></label>
+      <label>直売所の名前<input id="sh" maxlength="60"></label>
+      <label>都道府県・市区町村<input id="ad" maxlength="60" placeholder="例：東京都西東京市"></label>
+      <label>カメラの台数<select class="f" id="qty"><option>1台</option><option>2台</option><option>3台以上</option><option>まだわからない</option></select></label>
+      <label>電話番号<input id="tel" type="tel" autocomplete="tel" maxlength="20"></label>
+      <label>メールアドレス<input id="ml" type="email" autocomplete="email" maxlength="80"></label>
+      <label>聞きたいこと（なくてもOK）<textarea id="msg" rows="4" maxlength="600" style="font:16px 'Zen Kaku Gothic New',sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)"></textarea></label>
       <p class="err" id="er" role="alert"></p>
-      <button class="btn" type="submit">相談内容を確認する</button>
+      <button class="btn" type="submit" id="send">この内容で送る</button>
       <div class="ok" id="ok" role="status"></div>
-    </form></section>`;
-  document.getElementById('f').addEventListener('submit', e => {
+    </form>
+    <p class="note" style="margin:10px 0 0">電話番号かメールアドレスのどちらかは入れてください。お急ぎの方は info@veggiejapan.com へ。</p></section>`;
+  document.getElementById('f').addEventListener('submit', async e => {
     e.preventDefault();
     const v = id => document.getElementById(id).value.trim();
-    const er = document.getElementById('er');
-    if (!v('nm') || !v('ct')) { er.textContent = 'お名前と連絡先を入力してください。'; return; }
-    er.textContent = '';
-    const body = `お名前：${v('nm')}\n直売所：${v('sh')}\nWi-Fi：${v('wifi')}\n連絡先：${v('ct')}`;
-    const ok = document.getElementById('ok');
-    ok.innerHTML = `下の内容を info@veggiejapan.com に送ってください（テスト版のため、ここからは送信されません）。<pre style="white-space:pre-wrap;margin:8px 0 0">${esc(body)}</pre>`;
-    ok.classList.add('on');
+    const er = document.getElementById('er'), ok = document.getElementById('ok'), bt = document.getElementById('send');
+    if (!v('nm') || !v('sh')) { er.textContent = 'お名前と直売所の名前を入れてください。'; return; }
+    if (!v('tel') && !v('ml')) { er.textContent = '電話番号かメールアドレスを入れてください。'; return; }
+    if (v('ml') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('ml'))) { er.textContent = 'メールアドレスの形を確かめてください。'; return; }
+    er.textContent = ''; bt.disabled = true; bt.textContent = '送っています…';
+    const S = x => ({ stringValue: x });
+    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), tel: S(v('tel')), mail: S(v('ml')), message: S(v('msg')),
+      status: S('new'), createdAt: { timestampValue: new Date().toISOString() } };
+    try {
+      const r = await fetch(`${DEV_FS}/cameraApplications?key=${DEV_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+      if (!r.ok) throw new Error(r.status);
+      document.getElementById('f').querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true);
+      bt.textContent = '送りました';
+      ok.innerHTML = '<b>ありがとうございます。受け付けました。</b><br>2営業日以内に、Veggie株式会社からご連絡します。';
+      ok.classList.add('on');
+    } catch (err) {
+      bt.disabled = false; bt.textContent = 'この内容で送る';
+      er.textContent = '送れませんでした。電波のよいところでもう一度お試しいただくか、info@veggiejapan.com へお送りください。';
+    }
   });
-  window.scrollTo(0, 0);
+  if (location.hash === '#apply') document.getElementById('apply').scrollIntoView(); else window.scrollTo(0, 0);
 }
 
 function route() {
   if (!state.stores.length) return;
   const h = location.hash.replace('#', '');
   if (h.startsWith('store-')) { const s = state.stores.find(x => x.id === h.slice(6)); if (s) return storeView(s); }
-  if (h === 'mievegi') return mievegiView();
+  if (h === 'mievegi' || h === 'apply') return mievegiView();
   listView();
 }
 
