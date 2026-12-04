@@ -48,7 +48,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
  radial-gradient(1.2px 1.2px at 54% 82%,#ffffff90 50%,transparent 52%),radial-gradient(1.4px 1.4px at 35% 60%,#ffffffa0 50%,transparent 52%)}
 @media(prefers-reduced-motion:no-preference){.hero.t-night::before{animation:twinkle 4s ease-in-out infinite}@keyframes twinkle{50%{opacity:.55}}}
 .hero.t-night p,.hero.t-night .peek .cap{color:#cdd8ea}
-.hero p{margin:0;color:#dcebd8;font-size:14px}
+.hero p{margin:0;color:#dcebd8;font-size:14px;text-wrap:pretty}
 .peek{display:none;position:relative;text-decoration:none;color:#fff}
 .peek .ph{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#0d2014;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .peek .ph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -342,7 +342,7 @@ function timeSlot() {
 }
 const TIME_COPY = {
   morning: { kicker: 'おはようございます', h1: '朝どれが、<br>並ぶ時間です。', lead: '開店前の売場も、スマホでのぞけます。' },
-  day:     { kicker: '見えベジのカメラがある直売所', h1: '今の売場が、<br>見える直売所。', lead: '行く前に、並んでいる野菜をスマホで確認できます。' },
+  day:     { kicker: '見えベジのカメラがある直売所', h1: '今の売場が、<br>見える直売所。', lead: '行く前に、並んでいる野菜をスマホで確認。' },
   evening: { kicker: '夕方の売場', h1: '売り切れる前に、<br>のぞいてみませんか。', lead: '残りわずかの野菜も、今の棚でわかります。' },
   night:   { kicker: 'こんばんは', h1: '今夜読みたい、<br>農家さんの話。', lead: '売場は朝になると、また見られます。' }
 };
