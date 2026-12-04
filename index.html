@@ -169,6 +169,17 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .lp-ptable{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.lp-ptable div{text-align:center;padding:8px 4px;border-radius:10px;background:var(--kraft)}.lp-ptable span{display:block;font-size:12px;color:var(--sub)}.lp-ptable b{font-size:15px}
 .lp-more{border:1px dashed var(--line);border-radius:10px;padding:4px 12px}.lp-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;color:var(--sub)}.lp-more label{margin-bottom:10px}
 .lp-more textarea{font:16px "Zen Kaku Gothic New",sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)}
+.lp-who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lp-who button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border:2px solid var(--line);border-radius:14px;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.lp-who button b{font-size:16px}.lp-who button span{font-size:12px;color:var(--sub)}
+.lp-who button.on{border-color:var(--leaf);background:#eef6ea}
+.lp-whobox{margin-top:10px;padding:14px 16px;border-radius:14px;background:var(--kraft)}.lp-whobox h3{margin:0 0 6px;font-size:16px}.lp-whobox ul{margin:0;padding-left:1.2em;line-height:1.7}
+.lp-proof{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;background:var(--green);color:#fff}
+.lp-proof b{font-size:44px;line-height:1;white-space:nowrap}.lp-proof b small{font-size:18px}.lp-proof p{margin:0;font-size:14px;line-height:1.5}
+.lp-voices{display:grid;gap:8px;margin-top:10px}.lp-voices div{padding:12px 14px;border-left:4px solid var(--leaf);background:#fff;border-radius:0 10px 10px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.lp-voices div span{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}.lp-voices div b{font-size:15px}
+.lp-src{font-size:11px;color:var(--sub);margin:8px 0 0;line-height:1.5}
+@media (min-width:900px){.lp-voices{grid-template-columns:repeat(3,1fr)}}
 .lp-sticky{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .2s,transform .2s}
 .lp-sticky.hide{opacity:0;transform:translateY(20px);pointer-events:none}
 @media (min-width:900px){.lp-hero{grid-template-columns:1.1fr .9fr;align-items:center;padding:40px max(24px,calc(50% - 440px))}.lp-hero h1{font-size:44px}.lp-hero .btn{max-width:320px}
@@ -515,6 +526,7 @@ const ICON = {
 const ico = (k, size = 28) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
 /* ===== 直売所の方へ（見えベジカムの申し込み）：絵と図で、短時間で決められるページ ===== */
+let WHO = '';
 function mievegiView() {
   const live = state.stores.find(isLiveNow) || null;
   const phone = `<div class="lp-phone"><div class="lp-screen"><img src="${SAMPLE_SHELF}" alt="スマホに映る売場の見本">${window.MIEVEGI_TAGS ? MIEVEGI_TAGS.html(SAMPLE_TAGS, false) : ''}<span class="lp-live">● LIVE</span></div></div>`;
@@ -526,6 +538,10 @@ function mievegiView() {
       <a class="btn" href="#apply">申し込む・相談する</a></div>
     <div class="lp-hero-pic">${phone}<img class="lp-cam" src="${CAM_MODELS[1].img}" alt="見えベジカム"></div>
   </section>
+
+  <section class="sec" id="who"><h2 class="lp-h">どちらの売場ですか？</h2>
+    <div class="lp-who"><button data-who="mujin">${ico('home', 30)}<b>無人販売所</b><span>庭先・ロッカー</span></button><button data-who="ja">${ico('people', 30)}<b>JA・共同直売所</b><span>道の駅の直売コーナーも</span></button></div>
+    <div id="whobox"></div></section>
 
   <section class="sec"><h2 class="lp-h">しくみ</h2>
     <div class="lp-flowmap">
@@ -549,6 +565,16 @@ function mievegiView() {
         .map(([k, t]) => `<div><span class="lp-ic">${ico(k, 30)}</span><b>${t}</b></div>`).join('')}
     </div>
     ${live ? `<a class="lp-livelink" href="#store-${live.id}">いま映っている、実際の売場を見る →</a>` : ''}</section>
+
+
+  <section class="sec"><h2 class="lp-h">東京都の実証試験で確認済み</h2>
+    <div class="lp-proof"><b>約9<small>割</small></b><p>直売所のお客さんが<br>「買い物に役立つ」と回答</p></div>
+    <div class="lp-voices">
+      <div><span>補充</span><b>「売り場の空きを確認してから補充に行けるようになった」</b></div>
+      <div><span>集客</span><b>「若年層の来客が増えた」</b></div>
+      <div><span>出荷量</span><b>「売れ行きをスマホで見て、収穫量を調整できるようになった」</b></div>
+    </div>
+    <p class="lp-src">東京都農林総合研究センターが都内10か所の直売所で実施（来客48名のアンケート・生産者ヒアリング）。出典：JATAFFジャーナル 11(1) 2023「直売所リアルタイム配信システム『見えベジ』の開発」</p></section>
 
   <section class="sec" id="choose"><h2 class="lp-h">どれにする？ <small>2つ答えるだけ</small></h2>
     <div class="lp-q" id="q1"><p>売場に屋根・壁はありますか？</p><div class="lp-qbtns"><button data-q1="in">${ico('roof', 22)}屋内です</button><button data-q1="out">${ico('drop', 22)}屋外・軒下です</button></div></div>
@@ -589,6 +615,15 @@ function mievegiView() {
     <p class="note" style="margin:10px 0 0">電話かメールのどちらかで大丈夫です。2営業日以内にご連絡します。</p></section>
   <a class="lp-sticky hide" href="#apply" id="sticky">申し込む・相談する</a>`;
 
+  const WHOS = {
+    mujin: ['無人販売所', '無人販売所なら', ['行かなくても、売れ具合がスマホでわかる（補充・収穫の判断に）', 'お客さんが「見てから」来てくれる', 'カメラがあること自体が、防犯の目印に']],
+    ja: ['JA・共同直売所', 'JA・共同直売所なら', ['出荷者みんなが、自分の棚の空きをスマホで確認できる', '補充の行き違い・売り逃しが減る', 'お客さんには「今日の入荷」を見せて集客']]
+  };
+  document.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => {
+    const w = WHOS[b.dataset.who]; WHO = w[0];
+    document.querySelectorAll('[data-who]').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('whobox').innerHTML = `<div class="lp-whobox"><h3>${w[1]}</h3><ul>${w[2].map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+  }));
   const form = document.getElementById('f');
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -599,7 +634,7 @@ function mievegiView() {
     if (v('ml') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('ml'))) { er.textContent = 'メールアドレスの形を確かめてください。'; return; }
     er.textContent = ''; bt.disabled = true; bt.textContent = '送っています…';
     const S = x => ({ stringValue: x });
-    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), model: S(v('mdl')), tel: S(v('tel')), mail: S(v('ml')), message: S(v('msg')),
+    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), model: S(v('mdl')), tel: S(v('tel')), mail: S(v('ml')), message: S((WHO ? '【' + WHO + '】' : '') + v('msg')),
       status: S('new'), createdAt: { timestampValue: new Date().toISOString() } };
     try {
       const r = await fetch(`${DEV_FS}/cameraApplications?key=${DEV_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
