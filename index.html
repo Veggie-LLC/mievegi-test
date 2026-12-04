@@ -237,6 +237,7 @@ const BUCKET = 'veggielcc-production.appspot.com';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const storageUrl = (path, bust) => `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(path)}?alt=media${bust ? '&t=' + bust : ''}`;
 const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json'; // 画像の更新時刻（サーバー側で定期確認）
+const LIVE_API = 'https://mievegi-api.pages.dev/'; // 開いた瞬間に画像の更新時刻を調べる（Cloudflare）
 const STALE_MS = 60 * 60 * 1000; // 1時間以上更新がない画像はLIVEにしない
 const CLOSED_IMG = 'cameras/latest.jpg'; // 今のサイトと同じ「本日は終了しました」画像
 
@@ -695,8 +696,21 @@ async function load() {
       photos: [...new Set((o.imageStoragePaths || []).filter(Boolean))] }; }
   state.stores = ids.map(id => byId[id]).filter(Boolean);
   await loadDevStory();
-  try { const r = await fetch(STATUS_URL + '?t=' + Date.now()); state.status = r.ok ? await r.json() : null; } catch (e) { state.status = null; }
+  await loadStatus();
   state.loadedAt = new Date();
+}
+/* 画像の更新時刻：まずCloudflareでその場で調べる。だめならGitHubの定期確認の結果を使う */
+async function loadStatus() {
+  const urlsOf = ds => { const rv = ds.realtimeview || {}; return [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean); };
+  try {
+    const urls = state.stores.flatMap(urlsOf);
+    const r = await fetch(LIVE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls }) });
+    if (!r.ok) throw 0;
+    const j = await r.json(); const stores = {};
+    for (const ds of state.stores) stores[ds.id] = { shots: urlsOf(ds).map(u => ({ url: u, updated: j.times[u] || null })) };
+    state.status = { checkedAt: j.checkedAt, stores }; return;
+  } catch (e) {}
+  try { const r = await fetch(STATUS_URL + '?t=' + Date.now()); state.status = r.ok ? await r.json() : null; } catch (e) { state.status = null; }
 }
 
 app.addEventListener('click', e => {
@@ -725,7 +739,7 @@ document.addEventListener('scroll', e => {
 let tick = 0;
 setInterval(async () => {
   tick++; state.bust = Date.now();
-  if (tick % 5 === 0) { try { await load(); } catch (e) {} } else { state.loadedAt = new Date(); }
+  if (tick % 5 === 0) { try { await load(); } catch (e) {} } else { try { await loadStatus(); } catch (e) {} state.loadedAt = new Date(); }
   if (!document.querySelector('form')) route();
 }, 60000);
 
