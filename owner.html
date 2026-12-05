@@ -66,7 +66,7 @@ const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
 let savedTab = 'today'; try { savedTab = sessionStorage.getItem('mvTab') || 'today'; } catch (e) {}
-const S = { say: null, notice: null, sayText: '', cam: 0, prevTags: [], prevDate: '', tab: savedTab, title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { maker: '', say: null, notice: null, sayText: '', cam: 0, prevTags: [], prevDate: '', tab: savedTab, title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -247,7 +247,10 @@ function photosView() {
     </div>
     <h2 style="margin-top:6px">生産者の写真</h2>
     <p class="note">農家さんの顔写真があると、お客さんの安心につながります。なくても大丈夫です。</p>
-    <div style="width:33%">${cell('face', '顔写真を追加')}</div></section>`;
+    <div style="width:33%">${cell('face', '顔写真を追加')}</div>
+    <label class="note" style="margin:0;color:var(--ink);font-weight:700">生産者のお名前（なくてもOK・20字まで）<input id="maker" maxlength="20" placeholder="例：山田 太郎" value="${esc(S.maker)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
+    <p class="note" style="margin:0">入れると、顔写真の横に「生産者　山田 太郎」のように出ます。空欄なら出ません。</p>
+    <button class="big ghost" style="border:1.5px solid var(--green);color:var(--green)" id="saveMaker" ${S.busy ? 'disabled' : ''}>お名前を保存する</button></section>`;
 }
 
 /* ===== 営業時間とカメラを見せる時間（今の仕組みと同じデータの形で保存） ===== */
@@ -416,6 +419,7 @@ async function loadState() {
   S.title = prof.exists ? (prof.data().title || '') : '';
   S.links = prof.exists ? (prof.data().links || {}) : {};
   S.say = prof.exists ? (prof.data().say || null) : null;
+  S.maker = prof.exists ? (prof.data().maker || '') : '';
   try { const nt = await db.doc('mievegiNotice/owners').get(); S.notice = nt.exists ? nt.data() : null; } catch (e) {}
   const tg = await db.doc('mievegiTags/' + S.link.directSaleId).get();
   const tgd = tg.exists ? tg.data() : null;
@@ -560,6 +564,8 @@ app.addEventListener('click', e => {
     await loadPhotos(); }, '表紙を変えました。');
   if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 400), ti = document.getElementById('storyTitle').value.trim().slice(0, 30);
     act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ title: ti, story: t, updatedAt: DEV.now() }, { merge: true }), (() => { const h = new Date().getHours(); return h >= 18 || h < 7 ? '農家さんの話を載せました。いま、見えベジのトップの「今夜読みたい、農家さんの話」に並んでいます。' : '農家さんの話を載せました。今夜6時から、見えベジのトップに並びます。'; })()); }
+  if (id === 'saveMaker') { const m = document.getElementById('maker').value.trim().slice(0, 20);
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ maker: m, updatedAt: DEV.now() }, { merge: true }), m ? 'お名前を保存しました。' : 'お名前を消しました。'); return; }
   if (id === 'saveLinks') {
     const v = x => { const t = document.getElementById(x).value.trim().slice(0, 300); return !t || /^https?:\/\//.test(t) ? t : 'https://' + t; };
     const links = { instagram: v('lkIg'), line: v('lkLine'), web: v('lkWeb') };

@@ -95,6 +95,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .body{padding:12px 14px 14px}
 .name{margin:0;font-size:17px;font-weight:700}
 .meta{margin:2px 0 8px;font-size:13px;color:var(--sub)}
+.maker{display:flex;align-items:center;gap:14px;margin:0 0 10px}.maker img{flex:none;width:120px;height:120px;border-radius:50%;object-fit:cover}
+.maker small{display:block;font-size:12px;color:var(--sub);font-weight:700}.maker b{display:block;font-size:18px}.maker p{margin:6px 0 0;font-weight:700;font-size:16px;line-height:1.5}
 .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pthumbs button{padding:0;border:0;background:none;cursor:zoom-in}.pthumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
 .lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;border:0;background:rgba(0,0,0,.88);cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:6px}
 .chip{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700;background:var(--chip);color:var(--leaf)}
@@ -565,8 +567,10 @@ function profHtml(s, pf) {
   const photos = (pf && pf.photos && pf.photos.length ? pf.photos : (s.photos || []).map(storageUrl)).slice(0, 9);
   const L = (pf && pf.links) || {}, ok = u => /^https?:\/\//.test(u || '');
   const links = [[L.instagram, 'Instagram'], [L.line, 'LINE'], [L.web, 'ホームページ・通販']].filter(([u]) => ok(u));
-  return (story || face ? `<section class="sec"><h2>農家さんの話</h2>${face ? `<img src="${esc(face)}" alt="生産者の写真" style="float:right;width:96px;height:96px;margin:0 0 8px 12px;border-radius:50%;object-fit:cover">` : ''}
-      ${title ? `<p style="margin:0 0 6px;font-weight:700;font-size:17px">${esc(title)}</p>` : ''}<p class="desc">${esc(story)}</p></section>` : '')
+  const maker = pf && pf.maker;
+  const head = face || maker ? `<div class="maker">${face ? `<img src="${esc(face)}" alt="生産者の写真">` : ''}<div>${maker ? `<small>生産者</small><b>${esc(maker)}</b>` : ''}${title ? `<p>${esc(title)}</p>` : ''}</div></div>`
+    : title ? `<p style="margin:0 0 6px;font-weight:700;font-size:17px">${esc(title)}</p>` : '';
+  return (story || face ? `<section class="sec"><h2>農家さんの話</h2>${head}<p class="desc">${esc(story)}</p></section>` : '')
     + (photos.length ? `<section class="sec"><h2>写真</h2><div class="pthumbs">${photos.map(u => `<button type="button" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : '')
     + (links.length ? `<section class="sec"><h2>SNS・リンク</h2><div class="two" style="padding:0;grid-template-columns:1fr 1fr">${links.map(([u, t]) => `<a class="line" href="${esc(u)}" rel="noopener">${t}</a>`).join('')}</div></section>` : '');
 }
