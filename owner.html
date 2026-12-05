@@ -438,8 +438,10 @@ async function start() {
   if (KEY.length < 20) { S.ready = true; S.err = 'リンクが正しくありません。'; render(); return; }
   try {
     const l = await db.doc('ownerLinks/' + KEY).get();
-    if (!l.exists || l.data().active !== true) { S.ready = true; S.err = 'このリンクは無効になっています。'; render(); return; }
+    if (!l.exists || l.data().active !== true) { try { const m = JSON.parse(localStorage.getItem('mvOwner') || '{}'); for (const k in m) if (m[k] === KEY) delete m[k]; localStorage.setItem('mvOwner', JSON.stringify(m)); } catch (e) {} S.ready = true; S.err = 'このリンクは無効になっています。'; render(); return; }
     S.link = l.data();
+    // この端末を「このお店の方の端末」として覚える（見えベジの自分のお店の画面に編集ボタンを出すため）
+    try { const m = JSON.parse(localStorage.getItem('mvOwner') || '{}'); m[S.link.directSaleId] = KEY; localStorage.setItem('mvOwner', JSON.stringify(m)); } catch (e) {}
     if (!auth.currentUser) await auth.signInAnonymously();
     await db.doc('linkClaims/' + auth.currentUser.uid).set({ key: KEY, directSaleId: S.link.directSaleId });
     const d = await db.doc('directSales/' + S.link.directSaleId).get();

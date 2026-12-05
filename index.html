@@ -537,8 +537,10 @@ function storeView(s) {
   ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
   <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</section>
+  ${(() => { let k = ''; try { k = JSON.parse(localStorage.getItem('mvOwner') || '{}')[s.id] || ''; } catch (e) {}
+    return k ? `<div class="two" style="grid-template-columns:1fr"><a class="solid" style="background:#e0462c" href="owner.html#k=${encodeURIComponent(k)}">✏️ このお店を編集する</a></div><p class="note" style="margin:6px 16px 0;padding:0">このボタンは、お店の方のスマホにだけ出ています。</p>` : ''; })()}
   <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
-  ${s.test ? `<div class="two" style="grid-template-columns:1fr"><a class="line" href="owner.html#k=aBm7wTxDcNj2ui6I4x-p4aV0KfZqeaFz">直売所の方の画面を見る（デモ）</a></div>
+  ${s.test && !ownerKey(s.id) ? `<div class="two" style="grid-template-columns:1fr"><a class="line" href="owner.html#k=aBm7wTxDcNj2ui6I4x-p4aV0KfZqeaFz">直売所の方の画面を見る（デモ）</a></div>
   <p class="note" style="margin:10px 16px 0;padding:0">テスト用のお店です。直売所の方が、ひとこと・札・農家さんの話・営業時間をどう変えるかを試せます。本番には影響しません。</p>` : ''}
   <div id="prof">${profHtml(s, null)}</div>
   ${s.businessHours && Object.values(s.businessHours).some(b => b && b.inputType !== '4') ? `<section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
@@ -550,6 +552,7 @@ function storeView(s) {
   // 直売所の方が専用ページで書いた話・写真・リンク（テスト用データベース）があれば差し替える
   loadProf(s.id).then(pf => { const el = document.getElementById('prof'); if (pf && el && location.hash === '#store-' + s.id) el.innerHTML = profHtml(s, pf); }).catch(() => {});
 }
+const ownerKey = id => { try { return JSON.parse(localStorage.getItem('mvOwner') || '{}')[id] || ''; } catch (e) { return ''; } };
 const profCache = {};
 async function loadProf(id) {
   if (id in profCache) return profCache[id];
