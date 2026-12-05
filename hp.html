@@ -204,7 +204,8 @@ function render({ ds, st, prof, tags }) {
   const place = `${ds.prefecture || ''}${ds.city || ''}`;
   const all = ((prof && prof.photos && prof.photos.length ? prof.photos : ds.imageStoragePaths) || []).filter(Boolean).slice(0, 10).map(storageUrl);
   const face = prof && prof.face;
-  const story = (prof && prof.story) || ds.description || '';
+  const intro = (prof && prof.intro) || ds.description || '', story = (prof && prof.story) || '';
+  const when = prof && prof.storyAt && prof.storyAt.toDate ? (d => `${d.getMonth() + 1}月${d.getDate()}日`)(prof.storyAt.toDate()) : '';
   const TG = window.MIEVEGI_TAGS;
   let cams = camUrls(ds), sample = false;
   if (!cams.length && !PROD && tags.length) { // テスト用の店：見本の売場写真に札を出す（2台目に札があれば2台ぶん）
@@ -263,9 +264,11 @@ function render({ ds, st, prof, tags }) {
       ${(() => { const y = prof && prof.say, td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
         return y && y.text && y.date === td ? `<div class="saybox k-${esc(y.kind || 'msg')}"><span>お店からのひとこと${y.at ? '・' + esc(y.at) : ''}</span><b>${esc(y.text)}</b></div>` : ''; })()}
       ${camHtml}
-      ${story || face ? `<section class="card"><h2>農家さんの話</h2>
-        ${face || (prof && prof.maker) ? `<div class="maker">${face ? `<img src="${esc(face)}" alt="生産者の写真">` : ''}<div>${prof && prof.maker ? `<small>生産者</small><b>${esc(prof.maker)}</b>` : ''}${prof && prof.title ? `<p>${esc(prof.title)}</p>` : ''}</div></div>`
-          : prof && prof.title ? `<p style="margin:0 0 8px;font-weight:700;font-size:18px">${esc(prof.title)}</p>` : ''}<p class="story">${esc(story)}</p></section>` : ''}
+      ${intro || face || (prof && prof.maker) ? `<section class="card"><h2>お店の紹介</h2>
+        ${face || (prof && prof.maker) ? `<div class="maker">${face ? `<img src="${esc(face)}" alt="生産者の写真">` : ''}<div>${prof && prof.maker ? `<small>生産者</small><b>${esc(prof.maker)}</b>` : ''}</div></div>` : ''}
+        ${intro ? `<p class="story">${esc(intro)}</p>` : ''}</section>` : ''}
+      ${story ? `<section class="card"><h2>農家さんの話${when ? `<span style="font-size:13px;margin-left:8px;opacity:.7">${when}</span>` : ''}</h2>
+        ${prof.title ? `<p style="margin:0 0 8px;font-weight:700;font-size:18px">${esc(prof.title)}</p>` : ''}<p class="story">${esc(story)}</p></section>` : ''}
       ${more.length ? `<section class="card"><h2>写真</h2><div class="thumbs">${more.map((u, i) => `<button class="th" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : ''}
     </div>
     <aside class="side">

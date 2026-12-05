@@ -379,7 +379,12 @@ function render() {
         <p style="margin:6px 0 10px;font-size:13px">この画面で書いた<b>農家さんの話・写真・生産者のお名前・SNSのリンク</b>が、お店のホームページと見えベジの売場の画面に載ります。営業時間は「お店」タブで変えます。</p>
         <a class="big ghost" style="display:flex;align-items:center;justify-content:center;border:1.5px solid var(--green);color:var(--green);text-decoration:none;background:#fff" href="hp.html?id=${encodeURIComponent(S.link.directSaleId)}&from=owner">いまのホームページを見る</a>
       </div>
-      <h2>農家さんの話（夜に表示されます）</h2>
+      <h2>お店の紹介（いつも表示）</h2>
+      <p class="note" style="margin:0">お店のページの一番上に、生産者の写真・お名前と一緒にいつも出ます。どんなお店か、こだわり、育てている野菜などを書いてください。めったに変えない内容です。${S.ds && S.ds.description && !S.intro ? '<br>まだ書いていないので、今はチョクバイGOで登録した紹介文を出しています。' : ''}</p>
+      <textarea id="intro" rows="6" maxlength="600" placeholder="例：練馬で3代続く農家です。農薬をなるべく使わず、朝どれの野菜だけを並べています。春はキャベツ、冬は大根と白菜がおすすめです。" style="width:100%;font-size:16px;padding:10px;border:1px solid #b9b2a4;border-radius:8px;font-family:inherit">${esc(S.intro || '')}</textarea>
+      <button class="big solid" id="saveIntro" ${S.busy ? 'disabled' : ''}>お店の紹介を保存する</button>
+      <h2 style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">農家さんの話（最近の話）</h2>
+      <p class="note" style="margin:0">その時々の話です。日付つきで、お店のページの「最近の話」に出ます。新しく書くと前の話と入れ替わります。</p>
       <div style="padding:12px 14px;border-radius:8px;background:#18241b;color:#fff">
         <p style="margin:0;font-weight:700">夜6時から翌朝7時まで、見えベジのトップに「今夜読みたい、農家さんの話」として、あなたの話が写真つきで並びます。</p>
         <p style="margin:6px 0 0;font-size:13px;color:#cfe5c6">売場が閉まっている時間に、お客さんがあなたのお店を知るきっかけになります。お店のホームページにも載ります。書き換えると、一覧に「新しい話」の印が3日間つきます。</p>
@@ -429,7 +434,7 @@ async function loadState() {
   const [snap, prof, tg, nt] = await Promise.all([db.doc('mievegiStatus/' + id).get(), db.doc('mievegiProfile/' + id).get(), db.doc('mievegiTags/' + id).get(), db.doc('mievegiNotice/owners').get().catch(() => null)]);
   S.st = snap.exists ? snap.data() : null;
   const pd = prof.exists ? prof.data() : {};
-  S.story = pd.story || ''; S.title = pd.title || ''; S.links = pd.links || {}; S.say = pd.say || null; S.maker = pd.maker || '';
+  S.story = pd.story || ''; S.title = pd.title || ''; S.intro = pd.intro || ''; S.links = pd.links || {}; S.say = pd.say || null; S.maker = pd.maker || '';
   S.notice = nt && nt.exists ? nt.data() : null;
   const tgd = tg.exists ? tg.data() : null;
   S.tags = TG.todays(tgd);
@@ -577,7 +582,9 @@ app.addEventListener('click', e => {
     if (a) await photoCol().doc(cov).set({ data: a, createdAt: DEV.now() }); else await photoCol().doc(cov).delete();
     await loadPhotos(); }, '表紙を変えました。');
   if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 400), ti = document.getElementById('storyTitle').value.trim().slice(0, 30);
-    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ title: ti, story: t, updatedAt: DEV.now() }, { merge: true }), (() => { const h = new Date().getHours(); return h >= 18 || h < 7 ? '農家さんの話を載せました。いま、見えベジのトップの「今夜読みたい、農家さんの話」に並んでいます。' : '農家さんの話を載せました。今夜6時から、見えベジのトップに並びます。'; })()); }
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ title: ti, story: t, storyAt: DEV.now(), updatedAt: DEV.now() }, { merge: true }), (() => { const h = new Date().getHours(); return h >= 18 || h < 7 ? '農家さんの話を載せました。いま、見えベジのトップの「今夜読みたい、農家さんの話」に並んでいます。' : '農家さんの話を載せました。今夜6時から、見えベジのトップに並びます。'; })()); }
+  if (id === 'saveIntro') { const v = document.getElementById('intro').value.trim().slice(0, 600);
+    act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ intro: v, updatedAt: DEV.now() }, { merge: true }), v ? 'お店の紹介を保存しました。' : 'お店の紹介を消しました（チョクバイGOの紹介文に戻ります）。'); return; }
   if (id === 'saveMaker') { const m = document.getElementById('maker').value.trim().slice(0, 20);
     act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ maker: m, updatedAt: DEV.now() }, { merge: true }), m ? 'お名前を保存しました。' : 'お名前を消しました。'); return; }
   if (id === 'saveLinks') {
