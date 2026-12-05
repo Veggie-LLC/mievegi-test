@@ -100,7 +100,7 @@ function render() {
       <button class="btn solid" id="addstore" style="margin-top:8px">お店を追加する</button>
       ${S.addMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.addMsg)}</p>` : ''}
       ${S.stores.filter(d => d.mine).length ? `<h3 style="font-size:15px;margin:16px 0 6px">ここで追加したお店</h3>` + S.stores.filter(d => d.mine).map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}${d.pub ? '<span class="badge" style="background:#1f5a32">公開中</span>' : '<span class="badge" style="background:#5d655f">非公開</span>'}</p><p class="note">${esc(d.addr)}</p></div>
-        <div class="btns">${d.pub ? `<button class="btn line" data-pub="${esc(d.id)}" data-v="0">非公開にする</button>` : `<button class="btn solid" data-pub="${esc(d.id)}" data-v="1">公開する</button>`}</div></div>`).join('') : ''}
+        <div class="btns">${d.pub ? `<button class="btn line" data-pub="${esc(d.id)}" data-v="0">非公開にする</button>` : `<button class="btn solid" data-pub="${esc(d.id)}" data-v="1">公開する</button>`}<button class="btn line" data-del="${esc(d.id)}">削除</button></div></div>`).join('') : ''}
     </section>
     <section><h2>直売所の専用リンク</h2>
       <p class="note" style="margin-bottom:8px">直売所の方にはこのリンクをLINEなどで送ります。ログインは要りません。漏れたときは「無効にする」を押して、新しいリンクを発行してください。</p>
@@ -173,6 +173,12 @@ app.addEventListener('click', async e => {
     try { await db.doc('directSales/' + t.dataset.pub).update({ mievegiPublished: on }); await loadLinks();
       S.addMsg = `「${st ? st.name : ''}」を${on ? '公開しました。見えベジの一覧に載っています' : '非公開にしました'}。`; render(); }
     catch (err) { S.addMsg = '切り替えできませんでした。（' + err.code + '）'; render(); }
+  }
+  if (t.dataset.del) {
+    const st = S.stores.find(d => d.id === t.dataset.del);
+    if (!confirm(`「${st ? st.name : ''}」を削除します。元に戻せません。よろしいですか？`)) return;
+    try { await db.doc('directSales/' + t.dataset.del).delete(); await loadLinks(); S.addMsg = `「${st ? st.name : ''}」を削除しました。`; render(); }
+    catch (err) { S.addMsg = '削除できませんでした。（' + err.code + '）'; render(); }
   }
   if (t.id === 'issue') {
     const id = document.getElementById('lsel').value, st = S.stores.find(x => x.id === id);
