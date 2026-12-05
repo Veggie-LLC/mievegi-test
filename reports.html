@@ -98,6 +98,7 @@ function render() {
         <label class="w">カメラ画像のURL（あとからでも可）<input id="a_im" placeholder="https://..."></label>
       </div>
       <button class="btn solid" id="addstore" style="margin-top:8px">お店を追加する</button>
+      ${S.addMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.addMsg)}</p>` : ''}
       ${S.stores.filter(d => d.mine).length ? `<h3 style="font-size:15px;margin:16px 0 6px">ここで追加したお店</h3>` + S.stores.filter(d => d.mine).map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}${d.pub ? '<span class="badge" style="background:#1f5a32">公開中</span>' : '<span class="badge" style="background:#5d655f">非公開</span>'}</p><p class="note">${esc(d.addr)}</p></div>
         <div class="btns">${d.pub ? `<button class="btn line" data-pub="${esc(d.id)}" data-v="0">非公開にする</button>` : `<button class="btn solid" data-pub="${esc(d.id)}" data-v="1">公開する</button>`}</div></div>`).join('') : ''}
     </section>
@@ -153,19 +154,25 @@ app.addEventListener('click', async e => {
     catch (err) { S.msg = '更新できませんでした。（' + err.code + '）'; render(); }
   }
   if (t.id === 'addstore') {
+    if (t.disabled) return;
     const g = id => document.getElementById(id).value.trim();
     if (!g('a_nm') || !g('a_ct')) { S.msg = '店名と市区町村を入れてください。'; render(); return; }
     const none = { inputType: '4', dayHour: { start: '', end: '' }, showCamera: { start: '', end: '' } };
     const bh = {}; ['sunday','monday','tuesday','wednesday','thursday','friday','saturday','publicHoliday'].forEach(k => bh[k] = none);
+    t.disabled = true; t.textContent = '追加しています…';
     try {
       await db.collection('directSales').add({ name: g('a_nm'), prefecture: g('a_pf'), city: g('a_ct'), otherCityAddress: g('a_ad'), description: g('a_ds'),
         realtimeview: { imagePath: g('a_im') }, businessHours: bh, mievegiPublished: false, mievegiCreated: DEV.now() });
-      S.msg = ''; await loadLinks(); render();
-    } catch (err) { S.msg = '追加できませんでした。（' + err.code + '）'; render(); }
+      S.msg = ''; S.addMsg = `「${g('a_nm')}」を追加しました。下の「公開する」を押すと一覧に載ります。`; await loadLinks(); render();
+    } catch (err) { S.addMsg = '追加できませんでした。（' + err.code + '）'; render(); }
   }
   if (t.dataset.pub) {
-    try { await db.doc('directSales/' + t.dataset.pub).update({ mievegiPublished: t.dataset.v === '1' }); await loadLinks(); S.msg = ''; render(); }
-    catch (err) { S.msg = '切り替えできませんでした。（' + err.code + '）'; render(); }
+    if (t.disabled) return;
+    t.disabled = true; t.textContent = '切り替えています…';
+    const on = t.dataset.v === '1', st = S.stores.find(d => d.id === t.dataset.pub);
+    try { await db.doc('directSales/' + t.dataset.pub).update({ mievegiPublished: on }); await loadLinks();
+      S.addMsg = `「${st ? st.name : ''}」を${on ? '公開しました。見えベジの一覧に載っています' : '非公開にしました'}。`; render(); }
+    catch (err) { S.addMsg = '切り替えできませんでした。（' + err.code + '）'; render(); }
   }
   if (t.id === 'issue') {
     const id = document.getElementById('lsel').value, st = S.stores.find(x => x.id === id);
