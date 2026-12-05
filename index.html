@@ -343,6 +343,8 @@ function cameraShots(ds, bust) {
   const rv = ds.realtimeview || {};
   const urls = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean);
   const open = checkIfCameraIsOpen(ds);
+  // カメラ画像がまだ無いお店（追加したばかりなど）は「カメラ調整中」を出す
+  if (!urls.length) return { kind: '見えベジ', shots: [open ? { live: false, maint: true } : { live: false, closed: true, src: storageUrl(CLOSED_IMG) }] };
   if (!open) return { kind: '見えベジ', shots: (urls.length ? urls : ['']).map(() => ({ live: false, closed: true, src: storageUrl(CLOSED_IMG) })) };
   const st = state.status && state.status.stores[ds.id];
   for (const u of urls) {
