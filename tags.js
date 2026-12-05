@@ -62,5 +62,9 @@ window.MIEVEGI_TAGS = (() => {
   }
   // カメラごとの札（cam が無い札は1台目）
   const ofCam = (tags, c) => (tags || []).filter(t => (+t.cam || 0) === c);
-  return { KINDS, html, todays, today, clamp, esc, ofCam, fitAll };
+  // 新しい札の最初の場所：すでにある札からいちばん離れた場所（重ならないように）
+  const freeSpot = (tags, c) => { const mine = ofCam(tags, c); if (!mine.length) return { x: 50, y: 50 };
+    const cand = []; for (const y of [30, 50, 70]) for (const x of [20, 40, 60, 80]) cand.push({ x, y });
+    return cand.reduce((b, p) => { const d = Math.min(...mine.map(t => (t.x - p.x) ** 2 + (t.y - p.y) ** 2)); return d > b.d ? { ...p, d } : b; }, { d: -1 }); };
+  return { KINDS, html, todays, today, clamp, esc, ofCam, fitAll, freeSpot };
 })();

@@ -58,7 +58,7 @@ main{padding-bottom:96px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
-<script src="tags.js?v=5"></script>
+<script src="tags.js?v=6"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -168,7 +168,7 @@ function tagsView() {
   // テスト用の店にはカメラがないので、見本の売場写真を2台ぶん（2台目は左右反転）にして試せるようにする
   const imgs = sample ? [SAMPLE_SHELF, SAMPLE_SHELF] : cams;
   // 札を選ぶ欄は最初から出しておく（場所は真ん中。画像をタップすると動く）
-  if (!S.tagEdit && S.tags.length < 12) S.tagEdit = { i: -1, x: 50, y: 50, kind: 'new', name: '', price: '' };
+  if (!S.tagEdit && S.tags.length < 12) { const f = TG.freeSpot(S.tags, Math.min(S.cam, imgs.length - 1)); S.tagEdit = { i: -1, x: f.x, y: f.y, kind: 'new', name: '', price: '' }; }
   const c = Math.min(S.cam, imgs.length - 1), img = imgs[c], ed = S.tagEdit;
   const ids = S.tags.map((t, i) => i).filter(i => (+S.tags[i].cam || 0) === c && !(ed && ed.i === i));
   const mine = ids.map(i => S.tags[i]);
