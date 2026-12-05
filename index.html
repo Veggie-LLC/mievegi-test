@@ -97,6 +97,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .meta{margin:2px 0 8px;font-size:13px;color:var(--sub)}
 .maker{display:flex;align-items:center;gap:14px;margin:0 0 10px}.maker img{flex:none;width:120px;height:120px;border-radius:50%;object-fit:cover}
 .maker small{display:block;font-size:12px;color:var(--sub);font-weight:700}.maker b{display:block;font-size:18px}.maker p{margin:6px 0 0;font-weight:700;font-size:16px;line-height:1.5}
+.tagpanel{margin:10px 16px 0;padding:12px 14px;border-radius:12px;border:1.5px dashed #e0462c;background:#fff3ef;color:#18241b;display:flex;flex-direction:column;gap:8px}
+.tp-h{margin:0;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}.tp-h span{font-size:12px;color:#b8321b}.tp-l{margin:0;font-size:13px}
+.tp-k{display:flex;flex-wrap:wrap;gap:6px}.tp-k span{padding:2px 9px;border-radius:6px;font-size:12px;font-weight:700}
+.tgwrap{position:relative;touch-action:manipulation}.tgwrap img{width:100%;height:auto;display:block;border-radius:8px}
+.tgmark{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid #2f80ed;background:rgba(47,128,237,.25);pointer-events:none}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kinds button{min-height:44px;border:0;border-radius:8px;font-weight:700;font-size:15px;font-family:inherit;opacity:.45}.kinds button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 6px #2f80ed}
 .ownbar{margin:12px 16px 0;padding:12px 14px;border-radius:12px;background:#fff3ef;border:1.5px solid #e0462c;color:#18241b;display:flex;flex-direction:column;gap:8px}
 .ownbar b{color:#b8321b}.ownbar span{font-size:13px}.ownbar a{font-size:14px;font-weight:700;color:#1f5a32}
 .edbtn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2;min-height:44px;padding:0 14px;border:1.5px solid #e0462c;border-radius:10px;background:#fff;color:#b8321b;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
@@ -558,9 +564,13 @@ function storeView(s) {
   <div class="slides" id="sl">${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
   ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
   <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
+  ${ownerKey(s.id) ? (() => { const n = (state.tags && state.tags[s.id] || []).length, K = MIEVEGI_TAGS.KINDS;
+    return `<div class="tagpanel"><p class="tp-h">🏷 売場の札${n ? `<span>今日 ${n}枚 立てています</span>` : '<span>まだ立てていません</span>'}</p>
+      <p class="tp-l">売場の画像の上に、お客さんに見える札を立てられます。日付が変わると自動で消えます。</p>
+      <div class="tp-k">${Object.values(K).map(k => `<span style="background:${k.bg};color:${k.fg}">${k.label}</span>`).join('')}</div>
+      <button type="button" class="edbtn" data-ed="tags">${n ? '札を直す・増やす' : '札を立ててみる'}</button></div>`; })() : ''}
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</section>
   ${ownerKey(s.id) ? `<div class="ownbar"><b>✏️ お店の方モード</b><span>「✏️ 直す」を押すと、このページのままその場で直せます。お客さんには出ていません。</span>
-    <a class="edbtn" style="text-decoration:none" href="owner.html#k=${encodeURIComponent(ownerKey(s.id))}&tab=today">🏷 売場の画像に札を立てる</a>
     <button type="button" class="edbtn" data-ed="say">💬 今日のひとことを出す</button>
     <a href="owner.html#k=${encodeURIComponent(ownerKey(s.id))}&tab=shop">営業時間を変える →</a></div>` : ''}
   <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
@@ -682,6 +692,59 @@ function openPhoto(s, id) {
   });
   sh.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f || !e.target.dataset.rep) return; sh.remove();
     photoOp(s, async (col, now) => col.doc(id).set({ data: await shrinkPhoto(f), createdAt: now }), '写真を差し替えました。'); });
+}
+
+// 札：画像をタップして置く（ページの上の操作とぶつからないよう、画面いっぱいの編集画面で）
+function tagImages(ds) {
+  const rv = ds.realtimeview || {}, t = Date.now();
+  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean).map(x => x + (x.includes('?') ? '&' : '?') + 't=' + t);
+  if (u.length) return u;
+  const c = (ds.cameras || []).filter(x => x && x.mac).map(x => storageUrl(`cameras/${x.mac}/latest.png`, t));
+  return c.length ? c : [SAMPLE_SHELF];
+}
+function openTags(s) {
+  const TG = MIEVEGI_TAGS, imgs = tagImages(s), sample = imgs[0] === SAMPLE_SHELF;
+  let tags = (state.tags && state.tags[s.id] || []).map(t => ({ ...t })), cam = 0, ed = null;
+  const sh = document.createElement('div'); sh.className = 'sheet'; document.body.appendChild(sh);
+  const draw = () => {
+    const mine = tags.map((t, i) => [t, i]).filter(([t]) => (+t.cam || 0) === cam);
+    sh.innerHTML = `<div role="dialog" aria-modal="true"><h3>売場の札</h3>
+      <p style="margin:0;font-size:13px">${ed ? '青い丸の場所に札を置きます。種類を選んでください。' : '画像の、札を立てたい場所をタップしてください。立てた札をタップすると直せます。'}</p>
+      ${imgs.length > 1 ? `<div class="kinds">${imgs.map((_, k) => `<button type="button" data-cam="${k}" aria-pressed="${k === cam}" style="background:#eef1ec;color:#18241b">カメラ${k + 1}</button>`).join('')}</div>` : ''}
+      <div class="tgwrap" id="tgw"><img src="${esc(imgs[cam])}" alt="売場の画像">${TG.html(mine.map(([t]) => t), true, mine.map(([, i]) => i))}${ed ? `<div class="tgmark" style="left:${ed.x}%;top:${ed.y}%"></div>` : ''}</div>
+      ${sample ? '<p style="margin:0;font-size:12px">カメラがまだないので、見本の売場写真で試せます。</p>' : ''}
+      ${ed ? `<div class="kinds">${Object.entries(TG.KINDS).map(([k, v]) => `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="background:${v.bg};color:${v.fg}">${ed.kind === k ? '✓ ' : ''}${v.label}</button>`).join('')}</div>
+        <label>品目（なくてもOK）<input id="t_name" maxlength="14" value="${esc(ed.name || '')}" placeholder="例：朝どれトマト"></label>
+        <label>値段（なくてもOK）<input id="t_price" maxlength="10" value="${esc(ed.price || '')}" placeholder="例：200円"></label>
+        <button type="button" class="go" data-tput="1">${ed.i >= 0 ? 'この内容に直す' : 'ここに札を置く'}</button>
+        ${ed.i >= 0 ? '<button type="button" class="no" data-tdel="1" style="border-color:#b8321b;color:#b8321b">この札を外す</button>' : ''}
+        <button type="button" class="no" data-tback="1">やめる</button>`
+      : `<p style="margin:0;font-size:13px">今日 ${tags.length}枚（最大12枚）</p><button type="button" class="no" data-close="1">閉じる</button>`}
+      <p class="msg" id="t_msg"></p></div>`;
+    if (ed) setTimeout(() => { const n = sh.querySelector('#t_name'); if (n) n.addEventListener('input', () => { ed.name = n.value; }); const p = sh.querySelector('#t_price'); if (p) p.addEventListener('input', () => { ed.price = p.value; }); }, 0);
+  };
+  const save = async (next, ok) => {
+    sh.querySelectorAll('button').forEach(b => { b.disabled = true; }); sh.querySelector('#t_msg').textContent = '保存中…';
+    try { const D = await devFor(s.id);
+      await D.db.doc('mievegiTags/' + s.id).set({ tags: next, date: TG.today(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      tags = next; state.tags = state.tags || {}; if (next.length) state.tags[s.id] = next; else delete state.tags[s.id];
+      ed = null; draw(); toast(ok);
+    } catch (e) { sh.querySelectorAll('button').forEach(b => { b.disabled = false; }); sh.querySelector('#t_msg').textContent = '保存できませんでした。電波のよいところでもう一度お試しください。'; }
+  };
+  sh.addEventListener('click', e => {
+    if (e.target === sh || e.target.dataset.close) { sh.remove(); const y0 = scrollY; storeView(s); window.scrollTo(0, y0); return; }
+    const c = e.target.closest('[data-cam]'); if (c) { cam = +c.dataset.cam; ed = null; draw(); return; }
+    const k = e.target.closest('[data-kind]'); if (k && ed) { ed.kind = k.dataset.kind; draw(); return; }
+    if (e.target.dataset.tback) { ed = null; draw(); return; }
+    if (e.target.dataset.tdel) { save(tags.filter((_, i) => i !== ed.i), '札を外しました。'); return; }
+    if (e.target.dataset.tput) { const t = { x: ed.x, y: ed.y, kind: ed.kind, name: (ed.name || '').trim().slice(0, 14), price: (ed.price || '').trim().slice(0, 10) }; if (cam) t.cam = cam;
+      const next = tags.slice(); if (ed.i >= 0) next[ed.i] = t; else next.push(t); save(next, '札を置きました。'); return; }
+    const tg = e.target.closest('[data-tag]'); if (tg) { const i = +tg.dataset.tag, t = tags[i]; ed = { i, x: t.x, y: t.y, kind: t.kind, name: t.name || '', price: t.price || '' }; draw(); return; }
+    const w = e.target.closest('#tgw'); if (w) { if (!ed && tags.length >= 12) { sh.querySelector('#t_msg').textContent = '札は12枚までです。'; return; }
+      const r = w.querySelector('img').getBoundingClientRect(), x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+      ed = ed ? { ...ed, x, y } : { i: -1, x, y, kind: 'new', name: '', price: '' }; draw(); }
+  });
+  draw();
 }
 function toast(t) { const d = document.createElement('div'); d.textContent = t;
   d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;padding:12px 18px;border-radius:12px;background:#1f5a32;color:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3)';
@@ -974,7 +1037,7 @@ app.addEventListener('click', e => {
   if (phb) { const st = cur(); if (st) openPhoto(st, phb.dataset.ph); return; }
   if (e.target.closest('[data-delface]')) { const st = cur(); if (st && confirm('顔写真を消しますか？')) photoOp(st, col => col.doc('face').delete(), '顔写真を消しました。'); return; }
   const edb = e.target.closest('[data-ed]');
-  if (edb) { const id = location.hash.replace('#store-', ''), st = state.stores.find(x => x.id === id); if (st) openEditor(st, edb.dataset.ed); return; }
+  if (edb) { const id = location.hash.replace('#store-', ''), st = state.stores.find(x => x.id === id); if (st) { if (edb.dataset.ed === 'tags') openTags(st); else openEditor(st, edb.dataset.ed); } return; }
   const big = e.target.closest('[data-big]');
   if (big) { const lb = document.createElement('button'); lb.className = 'lb'; lb.setAttribute('aria-label', '閉じる');
     lb.innerHTML = `<img src="${esc(big.dataset.big)}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); lb.focus(); return; }
