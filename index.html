@@ -95,6 +95,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .body{padding:12px 14px 14px}
 .name{margin:0;font-size:17px;font-weight:700}
 .meta{margin:2px 0 8px;font-size:13px;color:var(--sub)}
+.pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pthumbs button{padding:0;border:0;background:none;cursor:zoom-in}.pthumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
+.lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;border:0;background:rgba(0,0,0,.88);cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:6px}
 .chip{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700;background:var(--chip);color:var(--leaf)}
 .say{position:relative;margin:8px 0 0;padding:7px 10px;border-radius:10px;background:#eef6ea;border:1.5px solid #1f5a32;font-size:14px;font-weight:700;color:var(--ink)}
 .say::before{content:"";position:absolute;top:-7px;left:16px;width:10px;height:10px;background:inherit;border-left:1.5px solid #1f5a32;border-top:1.5px solid #1f5a32;transform:rotate(45deg)}
@@ -534,15 +536,39 @@ function storeView(s) {
   <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</section>
   <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
-  <div class="two" style="grid-template-columns:1fr"><a class="line" href="hp.html?id=${encodeURIComponent(s.id)}&from=list${s.added || s.id === DEV_STORE ? '' : '&src=prod'}">お店のページを見る（写真・こだわり・農家さんの話）</a></div>
   ${s.test ? `<div class="two" style="grid-template-columns:1fr"><a class="line" href="owner.html#k=aBm7wTxDcNj2ui6I4x-p4aV0KfZqeaFz">直売所の方の画面を見る（デモ）</a></div>
   <p class="note" style="margin-top:-4px">テスト用のお店です。直売所の方が、ひとこと・札・農家さんの話・営業時間をどう変えるかを試せます。本番には影響しません。</p>` : ''}
-  ${s.description ? `<section class="sec"><h2>この直売所について</h2><p class="desc">${esc(s.description)}</p></section>` : ''}
+  <div id="prof">${profHtml(s, null)}</div>
   ${s.businessHours && Object.values(s.businessHours).some(b => b && b.inputType !== '4') ? `<section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
     <div class="${isHol ? 'today' : ''}"><span>祝日${isHol ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours.publicHoliday))}</span></div></div></section>` : `<section class="sec"><h2>営業時間</h2><p style="margin:0">準備中です</p></section>`}
   <section class="sec"><h2>場所</h2><p style="margin:0">${esc(s.address)}</p></section>
-  <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="#mievegi" style="font-weight:700">直売所の方へ →</a></div>`;
+  <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="#mievegi" style="font-weight:700">直売所の方へ →</a></div>
+  <p class="note" style="text-align:center;margin:-12px 0 24px"><a href="hp.html?id=${encodeURIComponent(s.id)}${s.added || s.id === DEV_STORE ? '' : '&src=prod'}" style="color:var(--sub)">このお店のページをSNSなどで紹介する</a></p>`;
   window.scrollTo(0, 0);
+  // 直売所の方が専用ページで書いた話・写真・リンク（テスト用データベース）があれば差し替える
+  loadProf(s.id).then(pf => { const el = document.getElementById('prof'); if (pf && el && location.hash === '#store-' + s.id) el.innerHTML = profHtml(s, pf); }).catch(() => {});
+}
+const profCache = {};
+async function loadProf(id) {
+  if (id in profCache) return profCache[id];
+  const r = await fetch(`${DEVDOCS}/mievegiProfile/${encodeURIComponent(id)}`);
+  if (!r.ok) return (profCache[id] = null);
+  const f = (await r.json()).fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
+  try { const ph = await fetch(`${DEVDOCS}/mievegiProfile/${encodeURIComponent(id)}/photos?pageSize=20`); const up = {};
+    for (const d of (ph.ok ? (await ph.json()).documents || [] : [])) up[d.name.split('/').pop()] = val((d.fields || {}).data);
+    o.photos = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].map(k => up[k]).filter(Boolean); o.face = up.face || ''; } catch (e) { o.photos = []; }
+  return (profCache[id] = o);
+}
+// 農家さんの話・写真・SNS（お店のページの中身を、この画面にまとめて出す）
+function profHtml(s, pf) {
+  const story = (pf && pf.story) || s.description || '', title = pf && pf.title, face = pf && pf.face;
+  const photos = (pf && pf.photos && pf.photos.length ? pf.photos : (s.photos || []).map(storageUrl)).slice(0, 9);
+  const L = (pf && pf.links) || {}, ok = u => /^https?:\/\//.test(u || '');
+  const links = [[L.instagram, 'Instagram'], [L.line, 'LINE'], [L.web, 'ホームページ・通販']].filter(([u]) => ok(u));
+  return (story || face ? `<section class="sec"><h2>農家さんの話</h2>${face ? `<img src="${esc(face)}" alt="生産者の写真" style="float:right;width:96px;height:96px;margin:0 0 8px 12px;border-radius:50%;object-fit:cover">` : ''}
+      ${title ? `<p style="margin:0 0 6px;font-weight:700;font-size:17px">${esc(title)}</p>` : ''}<p class="desc">${esc(story)}</p></section>` : '')
+    + (photos.length ? `<section class="sec"><h2>写真</h2><div class="pthumbs">${photos.map(u => `<button type="button" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : '')
+    + (links.length ? `<section class="sec"><h2>SNS・リンク</h2><div class="two" style="padding:0;grid-template-columns:1fr 1fr">${links.map(([u, t]) => `<a class="line" href="${esc(u)}" rel="noopener">${t}</a>`).join('')}</div></section>` : '');
 }
 
 /* ===== 直売所の方へ（見えベジカムの申し込み） =====
@@ -788,6 +814,9 @@ async function loadStatus() {
 }
 
 app.addEventListener('click', e => {
+  const big = e.target.closest('[data-big]');
+  if (big) { const lb = document.createElement('button'); lb.className = 'lb'; lb.setAttribute('aria-label', '閉じる');
+    lb.innerHTML = `<img src="${esc(big.dataset.big)}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); lb.focus(); return; }
   const f = e.target.closest('[data-filter]');
   if (f) { state.filter = f.dataset.filter; listView(); return; }
   const d = e.target.closest('[data-shot]');
