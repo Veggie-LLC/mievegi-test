@@ -49,7 +49,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 const ST = { new: ['未対応', 'var(--red)'], working: ['対応中', 'var(--orange)'], done: ['解決済み', 'var(--green)'] };
-const S = { user: null, admin: false, reports: [], maint: [], links: [], stores: [], msg: '', unsub: null };
+const S = { notices: {}, noteMsg: '', user: null, admin: false, reports: [], maint: [], links: [], stores: [], msg: '', unsub: null };
 
 function render() {
   if (!S.user) {
@@ -87,6 +87,14 @@ function render() {
     <section><h2>「調整中」を表示している直売所（${S.maint.length}店）</h2>
       ${S.maint.length ? S.maint.map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}</p><p class="note">${d.since ? fmt(d.since) + 'から' : ''}</p></div>
         <div class="btns"><button class="btn line" data-off="${esc(d.id)}">表示を解除する</button></div></div>`).join('') : '<p class="note">ありません。</p>'}</section>
+    <section><h2>お知らせを出す</h2>
+      <p class="note" style="margin-bottom:8px">書いて「出す」を押すと、すぐに表示されます。消すときは「消す」を押します。</p>
+      ${[['public', '一般のお客さんへ（見えベジのトップの一番上に出ます）', '例：12月から、練馬区の直売所が3か所増えました'], ['owners', '直売所の方へ（専用リンクの画面の一番上に出ます）', '例：年末年始もカメラは動いています。休むときは「臨時休業」ボタンを押してください']].map(([k, l, ph]) => { const n = S.notices[k] || {}; return `
+      <div class="addf" style="margin-top:8px"><label class="w">${l}<textarea id="nt_${k}" maxlength="200" rows="3" placeholder="${esc(ph)}" style="width:100%;font-size:16px;padding:8px 10px;border:1px solid #b9b2a4;border-radius:8px">${esc(n.text || '')}</textarea></label>
+        <label class="w">くわしいページのURL（なくてもOK）<input id="nl_${k}" placeholder="https://..." value="${esc(n.link || '')}"></label></div>
+      <div class="btns" style="margin-top:6px"><button class="btn solid" data-notice="${k}">出す</button>${n.text ? `<button class="btn line" data-notice="${k}" data-clear="1">消す</button><span class="note" style="align-self:center">いま表示中</span>` : ''}</div>`; }).join('')}
+      ${S.noteMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.noteMsg)}</p>` : ''}
+    </section>
     <section><h2>お店を追加する</h2>
       <p class="note" style="margin-bottom:8px">ここで登録したお店は、「公開する」を押すと見えベジの一覧に載ります。営業時間は、お店の方が専用リンクの画面から入れます。</p>
       <div class="addf">
@@ -124,7 +132,8 @@ async function loadMaint() {
   }));
 }
 async function loadLinks() {
-  const [ls, ds] = await Promise.all([db.collection('ownerLinks').get(), db.collection('directSales').get()]);
+  const [ls, ds, nt] = await Promise.all([db.collection('ownerLinks').get(), db.collection('directSales').get(), db.collection('mievegiNotice').get().catch(() => null)]);
+  if (nt) { S.notices = {}; nt.docs.forEach(d => { S.notices[d.id] = d.data(); }); }
   S.links = ls.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   if (ds) S.stores = ds.docs.map(d => ({ id: d.id, name: d.data().name || d.id, pub: d.data().mievegiPublished === true, mine: !!d.data().mievegiCreated, addr: `${d.data().city || ''}${d.data().otherCityAddress || ''}` })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 }
@@ -143,6 +152,15 @@ function watch() {
 
 app.addEventListener('click', async e => {
   const t = e.target;
+  if (t.dataset && t.dataset.notice) { const k = t.dataset.notice, clear = !!t.dataset.clear;
+    const text = clear ? '' : document.getElementById('nt_' + k).value.trim().slice(0, 200);
+    let link = clear ? '' : document.getElementById('nl_' + k).value.trim().slice(0, 300); if (link && !/^https?:\/\//.test(link)) link = 'https://' + link;
+    if (!clear && !text) { S.noteMsg = 'お知らせの文を入れてください。'; render(); return; }
+    t.disabled = true; t.textContent = '保存中…';
+    try { await db.doc('mievegiNotice/' + k).set({ text, link, updatedAt: DEV.now() }); S.notices[k] = { text, link };
+      S.noteMsg = clear ? 'お知らせを消しました。' : (k === 'public' ? '一般のお客さんへのお知らせを出しました。見えベジのトップに出ています。' : '直売所の方へのお知らせを出しました。専用リンクの画面に出ています。'); }
+    catch (err) { S.noteMsg = '保存できませんでした。（' + err.code + '）'; }
+    render(); return; }
   if (t.id === 'login') DEV.login().catch(err => { S.msg = 'ログインできませんでした。（' + err.code + '）'; render(); });
   if (t.id === 'logout') DEV.logout();
   if (t.dataset.st) {

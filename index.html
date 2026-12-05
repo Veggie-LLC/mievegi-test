@@ -96,6 +96,19 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .name{margin:0;font-size:17px;font-weight:700}
 .meta{margin:2px 0 8px;font-size:13px;color:var(--sub)}
 .chip{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700;background:var(--chip);color:var(--leaf)}
+.say{position:relative;margin:8px 0 0;padding:7px 10px;border-radius:10px;background:#eef6ea;border:1.5px solid #1f5a32;font-size:14px;font-weight:700;color:var(--ink)}
+.say::before{content:"";position:absolute;top:-7px;left:16px;width:10px;height:10px;background:inherit;border-left:1.5px solid #1f5a32;border-top:1.5px solid #1f5a32;transform:rotate(45deg)}
+.say small{display:block;font-size:11px;font-weight:700;color:#1f5a32}
+.say.k-few{background:#fff6d6;border-color:#c99a00}.say.k-few::before{border-color:#c99a00}.say.k-few small{color:#7a5a00}
+.say.k-sold{background:#fdeeea;border-color:#b8321b}.say.k-sold::before{border-color:#b8321b}.say.k-sold small{color:#b8321b}
+.card{position:relative}.stamp{position:absolute;top:18px;left:50%;transform:translateX(-50%) rotate(-10deg);padding:4px 14px;border:3px solid #c8321b;border-radius:8px;background:rgba(255,255,255,.88);color:#c8321b;font-weight:900;font-size:20px;letter-spacing:.1em;pointer-events:none;z-index:2}
+.notice-band{display:block;margin:0;padding:10px 16px;background:#fff6d6;border-bottom:1px solid #e8cf73;color:var(--ink);font-size:14px;text-decoration:none}
+.notice-band b{color:#7a5a00;margin-right:6px}
+.news{margin:4px 16px 8px}.news h2{font-size:16px;margin:0 0 6px}
+.news-row{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.news-row a{flex:0 0 auto;max-width:260px;scroll-snap-align:start;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.news-row a small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+@media (min-width:900px){.news{margin-left:24px;margin-right:24px}}
 .chip.off{background:var(--kraft);color:#b8321c}
 .empty{padding:24px 16px;text-align:center;color:var(--sub)}
 .cta{margin:0 16px 28px;padding:22px 18px;border-radius:16px;background:var(--kraft)}
@@ -408,8 +421,9 @@ function card(s) {
   const top = onePhoto ? `<div class="one-wide">${shotHtml(s, cs.shots[0], cs.kind)}</div>`
     : multi ? `<div class="duo-wrap"><div class="duo">${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
         <div class="pager" aria-hidden="true">${cs.shots.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>` : shotHtml(s, cs.shots[0], cs.kind);
-  return `<a class="card${multi ? ' wide' : ''}" href="#store-${esc(s.id)}">${top}
-    <div class="body"><p class="name">${esc(s.name)}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</div></a>`;
+  const sold = (sayOf(s.id) || {}).kind === 'sold' ? '<span class="stamp">完売御礼</span>' : '';
+  return `<a class="card${multi ? ' wide' : ''}" href="#store-${esc(s.id)}">${sold}${top}
+    <div class="body"><p class="name">${esc(s.name)}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</div></a>`;
 }
 
 /* PCのヒーロー右側：いま見られる売場（ライブ中の店を順番に）。なければ売場の見本に札 */
@@ -425,6 +439,29 @@ function earliest() {
 }
 // テスト用：直売所の方が専用ページで書いた「農家さんの話」（テスト用データベース）
 const DEV_STORE = '2a9rnQ2yOG6uypxIOwax';
+/* お店からの「ひとこと」（今日の分だけ）と、運営からのお知らせ（テスト用データベース） */
+const DEVDOCS = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents';
+async function loadSays() {
+  try {
+    const td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }), out = {};
+    const r = await fetch(`${DEVDOCS}/mievegiProfile?pageSize=300&mask.fieldPaths=say`); if (!r.ok) return;
+    for (const d of (await r.json()).documents || []) { const y = val((d.fields || {}).say); if (y && y.text && y.date === td) out[d.name.split('/').pop()] = y; }
+    state.says = out;
+  } catch (e) {}
+}
+async function loadNotice() {
+  try { const r = await fetch(`${DEVDOCS}/mievegiNotice/public`); if (!r.ok) return; const f = (await r.json()).fields || {}; state.notice = { text: val(f.text) || '', link: val(f.link) || '' }; } catch (e) {}
+}
+const sayOf = id => (state.says || {})[id];
+const sayHtml = id => { const y = sayOf(id); return y ? `<p class="say k-${esc(y.kind || 'msg')}"><small>お店からのひとこと${y.at ? '・' + esc(y.at) : ''}</small>${esc(y.text)}</p>` : ''; };
+function noticeHtml() { const n = state.notice; if (!n || !n.text) return '';
+  const inner = `<b>お知らせ</b>${esc(n.text)}`; return /^https?:\/\//.test(n.link) ? `<a class="notice-band" href="${esc(n.link)}" rel="noopener">${inner} →</a>` : `<p class="notice-band">${inner}</p>`; }
+function newsHtml() {
+  const ids = Object.keys(state.says || {}); if (!ids.length) return '';
+  const items = ids.map(id => { const s = state.stores.find(x => x.id === id); const name = s ? s.name : (id === DEV_STORE ? 'やさい畑 直売所（テスト）' : ''); if (!name) return '';
+    const href = s ? `#store-${esc(id)}` : `hp.html?id=${esc(id)}`; const y = state.says[id];
+    return `<a href="${href}"><small>${esc(name)}${y.at ? '・' + esc(y.at) : ''}</small>${y.kind === 'sold' ? '🎉 ' : y.kind === 'new' ? '🥬 ' : y.kind === 'few' ? '⏳ ' : '💬 '}${esc(y.text)}</a>`; }).filter(Boolean);
+  return items.length ? `<section class="news"><h2>今日の売場ニュース</h2><div class="news-row">${items.join('')}</div></section>` : ''; }
 async function loadDevStory() {
   try {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiProfile/${DEV_STORE}`);
@@ -475,12 +512,12 @@ function listView() {
   if (state.here) rows = rows.slice().sort((a, b) => km(state.here, a) - km(state.here, b));
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
-  app.innerHTML = `
+  app.innerHTML = `${noticeHtml()}
   ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '現在地から近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
-  ${state.filter === 'all' && !state.city ? nightHtml() : ''}
+  ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml() : ''}
   <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="#mievegi">直売所の方へ</a></section>`;
 }
@@ -495,7 +532,7 @@ function storeView(s) {
   <div class="slides" id="sl">${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
   ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
   <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
-  <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</section>
+  <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</section>
   <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
   <div class="two" style="grid-template-columns:1fr"><a class="line" href="hp.html?id=${encodeURIComponent(s.id)}&from=list${s.added || s.id === DEV_STORE ? '' : '&src=prod'}">お店のページを見る（写真・こだわり・農家さんの話）</a></div>
   ${s.description ? `<section class="sec"><h2>この直売所について</h2><p class="desc">${esc(s.description)}</p></section>` : ''}
@@ -706,7 +743,7 @@ async function load(withStatus = true) {
   // 本番の店・追加した店・テスト用の店の読み込みを同時に始める（順番に待たない）
   const addedP = fetch('https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents:runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'directSales' }], where: { fieldFilter: { field: { fieldPath: 'mievegiPublished' }, op: 'EQUAL', value: { booleanValue: true } } }, limit: 200 } }) }).then(r => r.json()).catch(() => []);
-  const storyP = loadDevStory().catch(() => {});
+  const storyP = Promise.all([loadDevStory(), loadSays(), loadNotice()]).catch(() => {});
   const res = await fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
   const rows = await res.json();

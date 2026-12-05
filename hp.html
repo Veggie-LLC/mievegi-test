@@ -53,6 +53,10 @@ a:focus-visible,button:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 .maint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;border-radius:6px;background:var(--bg);text-align:center;padding:12px;color:var(--main)}
 .maint b{color:var(--ink)}.maint span{font-size:13px;color:var(--sub)}
 .story{margin:0;white-space:pre-line;font-size:16px}
+.saybox{position:relative;margin:0;padding:10px 14px;border-radius:12px;background:#eef6ea;border:1.5px solid #1f5a32}
+.saybox span{display:block;font-size:12px;font-weight:700;color:#1f5a32}.saybox b{display:block;font-size:17px;margin-top:2px}
+.saybox.k-few{background:#fff6d6;border-color:#c99a00}.saybox.k-few span{color:#7a5a00}
+.saybox.k-sold{background:#fdeeea;border-color:#b8321b}.saybox.k-sold span{color:#b8321b}
 .dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);row-gap:4px;font-size:15px;margin:0}
 .dl dt{color:var(--sub)}.dl dd{margin:0}.dl .today{font-weight:700;color:var(--main)}
 .btn{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;background:var(--main);color:#fff;font-weight:700;text-decoration:none;margin-top:14px}
@@ -249,6 +253,8 @@ function render({ ds, st, prof, tags }) {
   <div class="grid">
     <div class="main">
       ${closed ? '<p class="notice" style="margin:0">本日は臨時休業です。またのお越しをお待ちしています。</p>' : ''}
+      ${(() => { const y = prof && prof.say, td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+        return y && y.text && y.date === td ? `<div class="saybox k-${esc(y.kind || 'msg')}"><span>お店からのひとこと${y.at ? '・' + esc(y.at) : ''}</span><b>${esc(y.text)}</b></div>` : ''; })()}
       ${camHtml}
       ${story || face ? `<section class="card"><h2>農家さんの話</h2>
         ${face ? `<img src="${esc(face)}" alt="生産者の写真" style="float:right;width:112px;height:112px;margin:0 0 10px 14px;border-radius:50%;object-fit:cover;shape-outside:circle()">` : ''}

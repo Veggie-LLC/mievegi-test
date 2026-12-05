@@ -66,7 +66,7 @@ const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
 let savedTab = 'today'; try { savedTab = sessionStorage.getItem('mvTab') || 'today'; } catch (e) {}
-const S = { cam: 0, prevTags: [], prevDate: '', tab: savedTab, title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
+const S = { say: null, notice: null, sayText: '', cam: 0, prevTags: [], prevDate: '', tab: savedTab, title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
 const closedToday = () => !!(S.st && S.st.closedDate === today());
@@ -300,6 +300,27 @@ function hoursView() {
     <button class="big ghost" id="cancel">やめる</button>`;
 }
 
+// お客さんへの「ひとこと」：今日だけ、売場の画像の横に吹き出しで出る
+const SAY_KINDS = { new: '入荷しました！', few: '残りわずかです', sold: '本日完売しました。ありがとうございました！' };
+function sayView() {
+  const cur = S.say && S.say.date === today() ? S.say : null;
+  const btn = (k, l, c) => `<button class="big ghost" data-say="${k}" style="border:1.5px solid ${c};color:${c}" ${S.busy ? 'disabled' : ''}>${l}</button>`;
+  return `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+    <h2>お客さんへのひとこと（今日だけ）</h2>
+    ${cur ? `<div class="box"><p>いま出ています：<b>「${esc(cur.text)}」</b><br><small>見えベジの売場の画像の下に、吹き出しで出ています。明日になると自動で消えます。</small></p></div>` : '<p class="note" style="margin:0">ボタンを押すだけで、見えベジの売場に吹き出しで出ます。明日になると自動で消えます。</p>'}
+    ${btn('new', '🥬 入荷しました！', 'var(--green)')}
+    ${btn('few', '⏳ 残りわずかです', '#9a6a00')}
+    ${btn('sold', '🎉 本日完売（ありがとう）', '#b8321b')}
+    <label class="note" style="margin:0;color:var(--ink);font-weight:700">自分の言葉で書く（40字まで）<input id="sayText" maxlength="40" placeholder="例：朝どれのイチゴ、10時に並べます" value="${esc(S.sayText)}" style="width:100%;min-height:48px;font-size:16px;padding:0 10px;border:1px solid #b9b2a4;border-radius:8px;font-weight:400"></label>
+    <button class="big solid" data-say="msg" ${S.busy ? 'disabled' : ''}>この言葉を出す</button>
+    ${cur ? `<button class="big ghost" data-say="off" style="border:1.5px solid var(--ink);color:var(--ink)" ${S.busy ? 'disabled' : ''}>ひとことを消す</button>` : ''}
+  </section>`;
+}
+function noticeView() {
+  const n = S.notice; if (!n || !n.text) return '';
+  return `<div style="margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fff6d6;border:1px solid #e8cf73"><p style="margin:0;font-size:12px;font-weight:700;color:#7a5a00">見えベジ運営からのお知らせ</p><p style="margin:4px 0 0;font-size:14px;white-space:pre-wrap">${esc(n.text)}</p>${n.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:14px;font-weight:700;color:var(--green)">くわしく見る</a>` : ''}</div>`;
+}
+
 function render() {
   if (!S.ready) { app.innerHTML = '<p class="note">読み込み中…</p>'; return; }
   if (S.err) {
@@ -334,6 +355,7 @@ function render() {
       body += on
         ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
         : `<button class="big alert" id="open">カメラが映らないとき</button>`;
+      body += sayView();
       body += `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>今日の営業</h2>` + (closedToday()
       ? `<div class="box warn"><p><b>今日（${todayJa()}）は「臨時休業」と表示しています</b><br>明日になると自動で元に戻ります。</p></div>
@@ -377,7 +399,7 @@ function render() {
   };
   const tabs = [['today', '売場'], ['post', '発信'], ['stats', '数字'], ['shop', 'お店']];
   const dot = k => k === 'post' && !S.story ? '<span style="position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e0462c"></span>' : '';
-  app.innerHTML = body + (showFoot ? `
+  app.innerHTML = (S.mode === 'view' ? noticeView() : '') + body + (showFoot ? `
     <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
       <a class="big ghost" style="display:flex;align-items:center;justify-content:center;border:1.5px solid var(--green);color:var(--green);text-decoration:none;margin-bottom:10px" href="hp.html?id=${encodeURIComponent(S.link.directSaleId)}&from=owner">お店のホームページを見る</a>
       <p class="note">このページのアドレスは、直売所の方だけにお送りしています。スマホのホーム画面に追加しておくと便利です。</p>
@@ -393,6 +415,8 @@ async function loadState() {
   S.story = prof.exists ? (prof.data().story || '') : '';
   S.title = prof.exists ? (prof.data().title || '') : '';
   S.links = prof.exists ? (prof.data().links || {}) : {};
+  S.say = prof.exists ? (prof.data().say || null) : null;
+  try { const nt = await db.doc('mievegiNotice/owners').get(); S.notice = nt.exists ? nt.data() : null; } catch (e) {}
   const tg = await db.doc('mievegiTags/' + S.link.directSaleId).get();
   const tgd = tg.exists ? tg.data() : null;
   S.tags = TG.todays(tgd);
@@ -500,6 +524,13 @@ app.addEventListener('click', e => {
   const rb = e.target.closest('[data-recent]');
   if (rb && S.tagEdit) { const r = recentItems()[+rb.dataset.recent]; Object.assign(S.tagEdit, { name: r.name, price: r.price, kind: r.kind }); render(); return; }
   if (id === 'tgReuse') { const tags = S.prevTags.filter(t => t.kind !== 'sold').slice(0, 12); act(async () => { await saveTags(tags); S.prevTags = []; }, '前回の札を出しました。'); return; }
+  const sk = e.target.closest('[data-say]');
+  if (sk) { const k = sk.dataset.say, ref = db.doc('mievegiProfile/' + S.link.directSaleId);
+    if (k === 'off') { act(() => ref.set({ say: { text: '', kind: 'msg', date: '' }, updatedAt: DEV.now() }, { merge: true }), 'ひとことを消しました。'); return; }
+    const text = k === 'msg' ? (document.getElementById('sayText').value || '').trim().slice(0, 40) : SAY_KINDS[k];
+    if (!text) { alert('ひとことを入れてください。'); return; }
+    const at = new Date().toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: 'numeric', minute: '2-digit' });
+    act(async () => { await ref.set({ say: { text, kind: k, date: today(), at }, updatedAt: DEV.now() }, { merge: true }); S.sayText = ''; }, 'ひとことを出しました。見えベジの売場に吹き出しで出ています。'); return; }
   if (id === 'tgCancel') { S.tagEdit = null; render(); return; }
   if (id === 'tgPut') { const ed = S.tagEdit, t = { x: ed.x, y: ed.y, kind: ed.kind, name: ed.name.trim().slice(0, 14), price: ed.price.trim().slice(0, 10) };
     const c0 = ed.i >= 0 ? (+S.tags[ed.i].cam || 0) : S.cam; if (c0) t.cam = c0;
@@ -536,6 +567,7 @@ app.addEventListener('click', e => {
   }
 });
 app.addEventListener('input', e => {
+  if (e.target.id === 'sayText') { S.sayText = e.target.value; return; }
   if (!S.tagEdit) return;
   if (e.target.id === 'tgName') S.tagEdit.name = e.target.value;
   if (e.target.id === 'tgPrice') S.tagEdit.price = e.target.value;
