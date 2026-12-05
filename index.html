@@ -704,12 +704,15 @@ function tagImages(ds) {
 }
 function openTags(s) {
   const TG = MIEVEGI_TAGS, imgs = tagImages(s), sample = imgs[0] === SAMPLE_SHELF;
-  let tags = (state.tags && state.tags[s.id] || []).map(t => ({ ...t })), cam = 0, ed = null;
+  let tags = (state.tags && state.tags[s.id] || []).map(t => ({ ...t })), cam = 0;
+  // 札を選ぶ欄は最初から出しておく（場所は真ん中。画像をタップすると動く）
+  const fresh = () => tags.length < 12 ? { i: -1, x: 50, y: 50, kind: 'new', name: '', price: '' } : null;
+  let ed = fresh();
   const sh = document.createElement('div'); sh.className = 'sheet'; document.body.appendChild(sh);
   const draw = () => {
     const mine = tags.map((t, i) => [t, i]).filter(([t]) => (+t.cam || 0) === cam);
     sh.innerHTML = `<div role="dialog" aria-modal="true"><h3>売場の札</h3>
-      <p style="margin:0;font-size:13px">${ed ? '青い丸の場所に札を置きます。種類を選んでください。' : '画像の、札を立てたい場所をタップしてください。立てた札をタップすると直せます。'}</p>
+      <p style="margin:0;font-size:13px">${ed && ed.i >= 0 ? '札を直します。' : '①種類を選ぶ → ②画像の置きたい場所をタップ（青い丸が動きます） → ③「ここに札を置く」。立てた札をタップすると直せます。'}</p>
       ${imgs.length > 1 ? `<div class="kinds">${imgs.map((_, k) => `<button type="button" data-cam="${k}" aria-pressed="${k === cam}" style="background:#eef1ec;color:#18241b">カメラ${k + 1}</button>`).join('')}</div>` : ''}
       <div class="tgwrap" id="tgw"><img src="${esc(imgs[cam])}" alt="売場の画像">${TG.html(mine.map(([t]) => t), true, mine.map(([, i]) => i))}${ed ? `<div class="tgmark" style="left:${ed.x}%;top:${ed.y}%"></div>` : ''}</div>
       ${sample ? '<p style="margin:0;font-size:12px">カメラがまだないので、見本の売場写真で試せます。</p>' : ''}
@@ -718,8 +721,8 @@ function openTags(s) {
         <label>値段（なくてもOK）<input id="t_price" maxlength="10" value="${esc(ed.price || '')}" placeholder="例：200円"></label>
         <button type="button" class="go" data-tput="1">${ed.i >= 0 ? 'この内容に直す' : 'ここに札を置く'}</button>
         ${ed.i >= 0 ? '<button type="button" class="no" data-tdel="1" style="border-color:#b8321b;color:#b8321b">この札を外す</button>' : ''}
-        <button type="button" class="no" data-tback="1">やめる</button>`
-      : `<p style="margin:0;font-size:13px">今日 ${tags.length}枚（最大12枚）</p><button type="button" class="no" data-close="1">閉じる</button>`}
+        <button type="button" class="no" data-tback="1">${ed.i >= 0 ? 'やめる' : '入力を消す'}</button>` : ''}
+      <p style="margin:0;font-size:13px">今日 ${tags.length}枚（最大12枚）</p><button type="button" class="no" data-close="1">閉じる</button>
       <p class="msg" id="t_msg"></p></div>`;
     if (ed) setTimeout(() => { const n = sh.querySelector('#t_name'); if (n) n.addEventListener('input', () => { ed.name = n.value; }); const p = sh.querySelector('#t_price'); if (p) p.addEventListener('input', () => { ed.price = p.value; }); }, 0);
   };
@@ -728,14 +731,14 @@ function openTags(s) {
     try { const D = await devFor(s.id);
       await D.db.doc('mievegiTags/' + s.id).set({ tags: next, date: TG.today(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       tags = next; state.tags = state.tags || {}; if (next.length) state.tags[s.id] = next; else delete state.tags[s.id];
-      ed = null; draw(); toast(ok);
+      ed = fresh(); draw(); toast(ok);
     } catch (e) { sh.querySelectorAll('button').forEach(b => { b.disabled = false; }); sh.querySelector('#t_msg').textContent = '保存できませんでした。電波のよいところでもう一度お試しください。'; }
   };
   sh.addEventListener('click', e => {
     if (e.target === sh || e.target.dataset.close) { sh.remove(); const y0 = scrollY; storeView(s); window.scrollTo(0, y0); return; }
-    const c = e.target.closest('[data-cam]'); if (c) { cam = +c.dataset.cam; ed = null; draw(); return; }
+    const c = e.target.closest('[data-cam]'); if (c) { cam = +c.dataset.cam; ed = fresh(); draw(); return; }
     const k = e.target.closest('[data-kind]'); if (k && ed) { ed.kind = k.dataset.kind; draw(); return; }
-    if (e.target.dataset.tback) { ed = null; draw(); return; }
+    if (e.target.dataset.tback) { ed = fresh(); draw(); return; }
     if (e.target.dataset.tdel) { save(tags.filter((_, i) => i !== ed.i), '札を外しました。'); return; }
     if (e.target.dataset.tput) { const t = { x: ed.x, y: ed.y, kind: ed.kind, name: (ed.name || '').trim().slice(0, 14), price: (ed.price || '').trim().slice(0, 10) }; if (cam) t.cam = cam;
       const next = tags.slice(); if (ed.i >= 0) next[ed.i] = t; else next.push(t); save(next, '札を置きました。'); return; }
