@@ -125,7 +125,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .say.k-few{background:#fff6d6;border-color:#c99a00}.say.k-few::before{border-color:#c99a00}.say.k-few small{color:#7a5a00}
 .say.k-sold{background:#fdeeea;border-color:#b8321b}.say.k-sold::before{border-color:#b8321b}.say.k-sold small{color:#b8321b}
 .card{position:relative}.stamp{position:absolute;top:18px;left:50%;transform:translateX(-50%) rotate(-10deg);padding:4px 14px;border:3px solid #c8321b;border-radius:8px;background:rgba(255,255,255,.88);color:#c8321b;font-weight:900;font-size:20px;letter-spacing:.1em;pointer-events:none;z-index:2}
-.notice-band{display:block;margin:0;padding:10px 16px;background:#fff6d6;border-bottom:1px solid #e8cf73;color:var(--ink);font-size:14px;text-decoration:none}
+.notice-band{display:block;margin:0;padding:10px 16px;background:#fff6d6;border-bottom:1px solid #e8cf73;color:#18241b;font-size:14px;text-decoration:none}
 .notice-band b{color:#7a5a00;margin-right:6px}
 .news{margin:4px 16px 8px}.news h2{font-size:16px;margin:0 0 6px}
 .news-row{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
@@ -469,9 +469,12 @@ const DEVDOCS = 'https://firestore.googleapis.com/v1/projects/veggielcc-developm
 async function loadSays() {
   try {
     const td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }), out = {};
-    const r = await fetch(`${DEVDOCS}/mievegiProfile?pageSize=300&mask.fieldPaths=say`); if (!r.ok) return;
-    for (const d of (await r.json()).documents || []) { const y = val((d.fields || {}).say); if (y && y.text && y.date === td) out[d.name.split('/').pop()] = y; }
-    state.says = out;
+    const r = await fetch(`${DEVDOCS}/mievegiProfile?pageSize=300&mask.fieldPaths=say&mask.fieldPaths=story&mask.fieldPaths=title&mask.fieldPaths=storyAt`); if (!r.ok) return;
+    const stories = {};
+    for (const d of (await r.json()).documents || []) { const f = d.fields || {}, id = d.name.split('/').pop(), y = val(f.say);
+      if (y && y.text && y.date === td) out[id] = y;
+      const st = val(f.story); if (st) stories[id] = { story: st, title: val(f.title) || '', storyAt: val(f.storyAt) || '' }; }
+    state.says = out; state.stories = stories;
   } catch (e) {}
 }
 async function loadTags() {
@@ -513,9 +516,16 @@ function nightHtml() {
   // 夜（18時〜翌7時）か、ライブ中の売場が少ないときに出す
   const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length;
   if (!(h >= 18 || h < 7 || live < 3)) return '';
-  const st = storyStores(); if (!st.length) return '';
+  const st = storyStores().filter(x => !(state.stories || {})[x.id]);
+  // 直売所の方が書いた「農家さんの話」（新しい順）。テスト店は写真つきの別の枠で出す
+  const fs = Object.entries(state.stories || {}).filter(([id]) => id !== DEV_STORE && state.stores.some(x => x.id === id))
+    .sort((a, b) => (b[1].storyAt || '').localeCompare(a[1].storyAt || ''));
+  if (!st.length && !fs.length && !state.devStory) return '';
+  const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
+    return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
+      <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
   return `<section class="night"><h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>
-    <div class="stories">${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
+    <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
 function peekHtml() {
