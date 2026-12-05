@@ -169,7 +169,9 @@ function backLink() {
   const arrow = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return fromOwner
     ? `<a href="#" style="${st}" onclick="history.back();return false">${arrow}編集に戻る</a>`
-    : `<a href="./" style="${st}">${arrow}見えベジ</a>`;
+    : new URLSearchParams(location.search).get('from') === 'list'
+      ? `<a href="./#store-${encodeURIComponent(ID)}" style="${st}" onclick="if(history.length>1){history.back();return false}">${arrow}売場に戻る</a>`
+      : `<a href="./" style="${st}">${arrow}見えベジ</a>`;
 }
 function camUrls(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
@@ -202,7 +204,8 @@ function render({ ds, st, prof, tags }) {
   if (!cams.length && !PROD && tags.length) { // テスト用の店：見本の売場写真に札を出す（2台目に札があれば2台ぶん）
     cams = TG.ofCam(tags, 1).length ? [SAMPLE_SHELF, SAMPLE_SHELF] : [SAMPLE_SHELF]; sample = true;
   }
-  const map = ds.location ? `https://www.google.com/maps/search/?api=1&query=${ds.location.latitude},${ds.location.longitude}` : '';
+  const adr = `${ds.prefecture || ''}${ds.city || ''}${ds.otherCityAddress || ''}`;
+  const map = ds.location ? `https://www.google.com/maps/search/?api=1&query=${ds.location.latitude},${ds.location.longitude}` : adr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adr)}` : '';
 
   // 一番上：カメラがある店は「今の売場」を先頭に（2台なら2枚）、続けてお店の写真
   const nCam = cams.length ? cams.length : (st && st.maintenance ? 1 : 0);

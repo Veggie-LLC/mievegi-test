@@ -227,6 +227,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
   <div>見えベジ ／ 運営：Veggie株式会社</div>
   <nav><a href="#top">売場をみる</a><a href="#mievegi">直売所の方へ</a></nav>
   <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>
+  <div style="margin-top:10px;font-size:12px"><a href="reports.html" style="color:#8a8f88">運営者ログイン</a></div>
 </footer>
 
 <script>
@@ -344,7 +345,7 @@ function cameraShots(ds, bust) {
   const urls = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean);
   const open = checkIfCameraIsOpen(ds);
   // カメラ画像がまだ無いお店（追加したばかりなど）は「カメラ調整中」を出す
-  if (!urls.length) return { kind: '見えベジ', shots: [open ? { live: false, maint: true } : { live: false, closed: true, src: storageUrl(CLOSED_IMG) }] };
+  if (!urls.length) return { kind: '見えベジ', shots: [{ live: false, maint: true, prep: true }] };
   if (!open) return { kind: '見えベジ', shots: (urls.length ? urls : ['']).map(() => ({ live: false, closed: true, src: storageUrl(CLOSED_IMG) })) };
   const st = state.status && state.status.stores[ds.id];
   for (const u of urls) {
@@ -393,7 +394,7 @@ const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.la
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
 const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.length
   ? `<div class="shot"><img src="${esc(storageUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" loading="lazy"><p class="tag closed">${(() => { const n = nextOpen(s); return n ? `次は${n.label}` : '本日の営業は終了'; })()}</p><p class="tag kind">${kind}</p></div>`
-  : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは調整中です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>ただいまカメラの調整中です</b><span>売場は通常どおり営業しています</span></div><p class="tag kind">${kind}</p></div>`
+  : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは${sh.prep ? '準備中' : '調整中'}です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>${sh.prep ? 'カメラは準備中です' : 'ただいまカメラの調整中です'}</b><span>${sh.prep ? 'まもなく売場が見られるようになります' : '売場は通常どおり営業しています'}</span></div><p class="tag kind">${kind}</p></div>`
   : `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">
   ${sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
 
@@ -495,7 +496,8 @@ function storeView(s) {
   ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
   <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}</section>
-  <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}" rel="noopener">道順を見る</a>${hp}</div>
+  <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
+  <div class="two" style="grid-template-columns:1fr"><a class="line" href="hp.html?id=${encodeURIComponent(s.id)}&from=list${s.added || s.id === DEV_STORE ? '' : '&src=prod'}">お店のページを見る（写真・こだわり・農家さんの話）</a></div>
   ${s.description ? `<section class="sec"><h2>この直売所について</h2><p class="desc">${esc(s.description)}</p></section>` : ''}
   <section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
     <div class="${isHol ? 'today' : ''}"><span>祝日${isHol ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours.publicHoliday))}</span></div></div></section>
