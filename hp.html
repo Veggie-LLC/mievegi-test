@@ -229,10 +229,11 @@ function render({ ds, st, prof, tags }) {
   const camHtml = '';
   const order = [['monday',1],['tuesday',2],['wednesday',3],['thursday',4],['friday',5],['saturday',6],['sunday',0]];
   const tk = todayKey();
-  const hours = ds.businessHours
+  const allUnset = !ds.businessHours || Object.values(ds.businessHours).every(b => !b || b.inputType === '4');
+  const hours = !allUnset
     ? order.map(([k, d]) => `<dt class="${k === tk ? 'today' : ''}">${DAYS[d]}曜日</dt><dd class="${k === tk ? 'today' : ''}">${esc(hourText(ds.businessHours[k]))}</dd>`).join('')
       + `<dt class="${tk === 'publicHoliday' ? 'today' : ''}">祝日</dt><dd class="${tk === 'publicHoliday' ? 'today' : ''}">${esc(hourText(ds.businessHours.publicHoliday))}</dd>`
-    : '<dt>営業時間</dt><dd>お店にお問い合わせください</dd>';
+    : '<dt>営業時間</dt><dd>準備中です</dd>';
   const L = (prof && prof.links) || {};
   const safe = u => /^https?:\/\//.test(u || '') ? u : '';
   const linkBtns = [[safe(L.instagram), 'Instagram'], [safe(L.line), 'LINE'], [safe(L.web), 'ホームページ・通販']]

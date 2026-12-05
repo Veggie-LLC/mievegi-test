@@ -306,12 +306,12 @@ function nextOpen(ds) {
 }
 
 function getAbsentMessage(ds) {
-  if (!ds.businessHours) return '未設定';
+  if (!ds.businessHours) return '営業時間は準備中';
   const today = new Date();
   const k = isHoliday(today) ? 'publicHoliday' : KEYS[today.getDay()];
   const t = ds.businessHours[k] && ds.businessHours[k].inputType;
   if (t === InputHourType.is_closed) return '休業中';
-  if (t === InputHourType.not_set) return '未設定';
+  if (t === InputHourType.not_set) return '営業時間は準備中';
   if (t === InputHourType.is_open) {
     // 開店前なら「まもなく開店」「開店前」。閉店後だけ「営業終了」（表示だけの変更。設定データはそのまま）
     const st = ds.businessHours[k].dayHour && ds.businessHours[k].dayHour.start;
@@ -499,8 +499,8 @@ function storeView(s) {
   <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
   <div class="two" style="grid-template-columns:1fr"><a class="line" href="hp.html?id=${encodeURIComponent(s.id)}&from=list${s.added || s.id === DEV_STORE ? '' : '&src=prod'}">お店のページを見る（写真・こだわり・農家さんの話）</a></div>
   ${s.description ? `<section class="sec"><h2>この直売所について</h2><p class="desc">${esc(s.description)}</p></section>` : ''}
-  <section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
-    <div class="${isHol ? 'today' : ''}"><span>祝日${isHol ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours.publicHoliday))}</span></div></div></section>
+  ${s.businessHours && Object.values(s.businessHours).some(b => b && b.inputType !== '4') ? `<section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
+    <div class="${isHol ? 'today' : ''}"><span>祝日${isHol ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours.publicHoliday))}</span></div></div></section>` : `<section class="sec"><h2>営業時間</h2><p style="margin:0">準備中です</p></section>`}
   <section class="sec"><h2>場所</h2><p style="margin:0">${esc(s.address)}</p></section>
   <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="#mievegi" style="font-weight:700">直売所の方へ →</a></div>`;
   window.scrollTo(0, 0);
