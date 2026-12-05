@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>見えベジ（テスト版）</title>
+<meta name="description" content="近くの直売所の「今の売場」がスマホで見られます。行く前に、何が並んでいるか確かめられます。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -256,12 +257,12 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 <p class="test">テスト版です。本番のサイト（veggie.co.jp）とは別のページです。</p>
 <header><div class="wrap bar">
   <a class="logo" href="#top" aria-label="見えベジ トップへ"><svg width="30" height="30" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg><span>見え<b>ベジ</b></span></a>
-  <a class="pill" href="#mievegi">直売所の方へ</a>
+  <a class="pill" href="chokubai.html">直売所の方へ</a>
 </div></header>
 <main class="wrap" id="app"><p class="empty">売場の情報を読み込んでいます…</p></main>
 <footer class="wrap">
   <div>見えベジ ／ 運営：Veggie株式会社</div>
-  <nav><a href="#top">売場をみる</a><a href="#mievegi">直売所の方へ</a></nav>
+  <nav><a href="./">売場をみる</a><a href="chokubai.html">直売所の方へ</a></nav>
   <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>
   <div style="margin-top:10px;font-size:12px"><a href="reports.html" style="color:#8a8f88">運営者ログイン</a></div>
 </footer>
@@ -561,7 +562,7 @@ function listView() {
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
   ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml() : ''}
   <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
-  <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="#mievegi">直売所の方へ</a></section>`;
+  <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
 }
 
 function storeView(s) {
@@ -591,7 +592,7 @@ function storeView(s) {
   ${s.businessHours && Object.values(s.businessHours).some(b => b && b.inputType !== '4') ? `<section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
     <div class="${isHol ? 'today' : ''}"><span>祝日${isHol ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours.publicHoliday))}</span></div></div></section>` : `<section class="sec"><h2>営業時間</h2><p style="margin:0">準備中です</p></section>`}
   <section class="sec"><h2>場所</h2><p style="margin:0">${esc(s.address)}</p></section>
-  <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="#mievegi" style="font-weight:700">直売所の方へ →</a></div>
+  <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="chokubai.html" style="font-weight:700">直売所の方へ →</a></div>
   <div class="two" style="grid-template-columns:1fr;margin-top:-8px;margin-bottom:24px"><button type="button" class="line" data-share="${esc(s.id)}" style="font:inherit;font-weight:700;cursor:pointer;background:none">このお店を友だちに教える</button></div>`;
   window.scrollTo(0, 0);
   // 直売所の方が専用ページで書いた話・写真・リンク（テスト用データベース）があれば差し替える
@@ -875,7 +876,7 @@ function mievegiView() {
       ${[['refill', '補充のタイミングがわかる'], ['people', '見てから来てくれる'], ['tag', '「新入荷」の札を立てる'], ['home', 'お店のページ付き'], ['chart', '見られた回数がわかる'], ['shield', '顔はモザイク・録画なし']]
         .map(([k, t]) => `<div><span class="lp-ic">${ico(k, 30)}</span><b>${t}</b></div>`).join('')}
     </div>
-    ${live ? `<a class="lp-livelink" href="#store-${live.id}">いま映っている、実際の売場を見る →</a>` : ''}</section>
+    ${live ? `<a class="lp-livelink" href="./#store-${live.id}">いま映っている、実際の売場を見る →</a>` : ''}</section>
 
 
   <section class="sec"><h2 class="lp-h">東京都の実証試験で確認済み</h2>
@@ -989,11 +990,18 @@ function mievegiView() {
   if (location.hash === '#apply') document.getElementById('apply').scrollIntoView(); else window.scrollTo(0, 0);
 }
 
+// このファイルは「見えベジ」（index.html）と「見えベジ 直売所の方へ」（chokubai.html）の両方で使う
+const PAGE = /chokubai\.html$/.test(location.pathname) ? 'chokubai' : 'top';
+if (PAGE === 'chokubai') { const pl = document.querySelector('header a.pill'), lg = document.querySelector('header a.logo');
+  if (pl) { pl.href = './'; pl.textContent = '売場をみる'; } if (lg) lg.href = './'; }
 function route() {
-  if (!state.stores.length) return;
   const h = location.hash.replace('#', '');
+  // 直売所の方へ：売場の情報を待たずにすぐ出す
+  if (PAGE === 'chokubai' && !h.startsWith('store-')) return mievegiView();
+  // 以前の住所（#mievegi・#apply）は、直売所の方へのページに移す
+  if (PAGE === 'top' && (h === 'mievegi' || h === 'apply')) { location.replace('chokubai.html' + (h === 'apply' ? '#apply' : '')); return; }
+  if (!state.stores.length) return;
   if (h.startsWith('store-')) { const s = state.stores.find(x => x.id === h.slice(6)); if (s) return storeView(s); }
-  if (h === 'mievegi' || h === 'apply') return mievegiView();
   listView();
 }
 // 裏での更新（画像・営業時間の判定）：見ている場所を動かさずに描き直す。入力中・編集中は描き直さない
@@ -1113,7 +1121,8 @@ setInterval(() => {
   const el = document.querySelector('.hero .peek'); if (el) el.outerHTML = peekHtml();
 }, 6000);
 
-load(false).then(() => { route(); loadStatus().then(refresh).catch(() => {}); }).catch(err => { console.error('load/route failed', err); app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
+if (PAGE === 'chokubai') route();
+load(false).then(() => { if (PAGE === 'chokubai') refresh(); else route(); loadStatus().then(refresh).catch(() => {}); }).catch(err => { console.error('load/route failed', err); app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
 }
 </script>
 </body>
