@@ -361,6 +361,8 @@ const isCameraOnline = lastSeen => !!lastSeen && (Date.now() - Date.parse(lastSe
 /* 1店舗のカメラ画像の一覧（見えるものだけLIVE、時間外は「本日は終了しました」画像） */
 function cameraShots(ds, bust) {
   const shots = [];
+  // テスト店：カメラがまだないので、札が立っている日は見本の売場写真に札を出す（お店のページと同じ）
+  if (ds.test && state.tags && state.tags[ds.id] && !((ds.realtimeview || {}).imagePath)) return { kind: '見えベジ', shots: [{ live: true, src: SAMPLE_SHELF, sample: true }] };
   if (ds.cameras && ds.cameras.length) {
     for (const cam of ds.cameras) {
       const hours = checkIfCameraIsOpen(ds);
