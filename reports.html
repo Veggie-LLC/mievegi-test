@@ -30,6 +30,7 @@ h2{margin:0 0 8px;font-size:17px}
 .solid{border:0;background:var(--green);color:#fff}.line{border:1.5px solid var(--green);background:#fff;color:var(--green)}
 .note{margin:0;font-size:13px;color:var(--sub)}
 button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2px}
+.addf{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.addf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#5d655f}.addf label.w{grid-column:1/-1}.addf input{min-height:44px;font:15px 'Zen Kaku Gothic New',sans-serif;border:1px solid #b9b2a4;border-radius:10px;padding:0 10px}
 </style>
 </head>
 <body>
@@ -86,6 +87,20 @@ function render() {
     <section><h2>「調整中」を表示している直売所（${S.maint.length}店）</h2>
       ${S.maint.length ? S.maint.map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}</p><p class="note">${d.since ? fmt(d.since) + 'から' : ''}</p></div>
         <div class="btns"><button class="btn line" data-off="${esc(d.id)}">表示を解除する</button></div></div>`).join('') : '<p class="note">ありません。</p>'}</section>
+    <section><h2>お店を追加する</h2>
+      <p class="note" style="margin-bottom:8px">ここで登録したお店は、「公開する」を押すと見えベジの一覧に載ります。営業時間は、お店の方が専用リンクの画面から入れます。</p>
+      <div class="addf">
+        <label>店名<input id="a_nm" placeholder="例：〇〇農園 直売所"></label>
+        <label>都道府県<input id="a_pf" value="東京都"></label>
+        <label>市区町村<input id="a_ct" placeholder="例：練馬区"></label>
+        <label>番地など<input id="a_ad" placeholder="例：大泉町1-2-3"></label>
+        <label class="w">ひとこと紹介<input id="a_ds" placeholder="例：朝どれの葉物と季節の果物"></label>
+        <label class="w">カメラ画像のURL（あとからでも可）<input id="a_im" placeholder="https://..."></label>
+      </div>
+      <button class="btn solid" id="addstore" style="margin-top:8px">お店を追加する</button>
+      ${S.stores.filter(d => d.mine).length ? `<h3 style="font-size:15px;margin:16px 0 6px">ここで追加したお店</h3>` + S.stores.filter(d => d.mine).map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}${d.pub ? '<span class="badge" style="background:#1f5a32">公開中</span>' : '<span class="badge" style="background:#5d655f">非公開</span>'}</p><p class="note">${esc(d.addr)}</p></div>
+        <div class="btns">${d.pub ? `<button class="btn line" data-pub="${esc(d.id)}" data-v="0">非公開にする</button>` : `<button class="btn solid" data-pub="${esc(d.id)}" data-v="1">公開する</button>`}</div></div>`).join('') : ''}
+    </section>
     <section><h2>直売所の専用リンク</h2>
       <p class="note" style="margin-bottom:8px">直売所の方にはこのリンクをLINEなどで送ります。ログインは要りません。漏れたときは「無効にする」を押して、新しいリンクを発行してください。</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -108,9 +123,9 @@ async function loadMaint() {
   }));
 }
 async function loadLinks() {
-  const [ls, ds] = await Promise.all([db.collection('ownerLinks').get(), S.stores.length ? null : db.collection('directSales').get()]);
+  const [ls, ds] = await Promise.all([db.collection('ownerLinks').get(), db.collection('directSales').get()]);
   S.links = ls.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  if (ds) S.stores = ds.docs.map(d => ({ id: d.id, name: d.data().name || d.id })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+  if (ds) S.stores = ds.docs.map(d => ({ id: d.id, name: d.data().name || d.id, pub: d.data().mievegiPublished === true, mine: !!d.data().mievegiCreated, addr: `${d.data().city || ''}${d.data().otherCityAddress || ''}` })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 }
 const linkUrl = key => new URL('owner.html#k=' + key, location.href).href;
 function newKey() { const a = new Uint8Array(24); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -136,6 +151,21 @@ app.addEventListener('click', async e => {
   if (t.dataset.ast) {
     try { await db.doc('cameraApplications/' + t.dataset.aid).update({ status: t.dataset.ast }); const a = (S.apps || []).find(x => x.id === t.dataset.aid); if (a) a.status = t.dataset.ast; S.msg = ''; render(); }
     catch (err) { S.msg = '更新できませんでした。（' + err.code + '）'; render(); }
+  }
+  if (t.id === 'addstore') {
+    const g = id => document.getElementById(id).value.trim();
+    if (!g('a_nm') || !g('a_ct')) { S.msg = '店名と市区町村を入れてください。'; render(); return; }
+    const none = { inputType: '4', dayHour: { start: '', end: '' }, showCamera: { start: '', end: '' } };
+    const bh = {}; ['sunday','monday','tuesday','wednesday','thursday','friday','saturday','publicHoliday'].forEach(k => bh[k] = none);
+    try {
+      await db.collection('directSales').add({ name: g('a_nm'), prefecture: g('a_pf'), city: g('a_ct'), otherCityAddress: g('a_ad'), description: g('a_ds'),
+        realtimeview: { imagePath: g('a_im') }, businessHours: bh, mievegiPublished: false, mievegiCreated: DEV.now() });
+      S.msg = ''; await loadLinks(); render();
+    } catch (err) { S.msg = '追加できませんでした。（' + err.code + '）'; render(); }
+  }
+  if (t.dataset.pub) {
+    try { await db.doc('directSales/' + t.dataset.pub).update({ mievegiPublished: t.dataset.v === '1' }); await loadLinks(); S.msg = ''; render(); }
+    catch (err) { S.msg = '切り替えできませんでした。（' + err.code + '）'; render(); }
   }
   if (t.id === 'issue') {
     const id = document.getElementById('lsel').value, st = S.stores.find(x => x.id === id);

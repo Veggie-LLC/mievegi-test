@@ -708,6 +708,16 @@ async function load() {
       businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: (o.cameras || []).filter(c => c && c.mac),
       photos: [...new Set((o.imageStoragePaths || []).filter(Boolean))] }; }
   state.stores = ids.map(id => byId[id]).filter(Boolean);
+  // 管理画面の「お店を追加する」で登録し、「公開する」にしたお店（テスト用データベース）
+  try {
+    const q = await fetch('https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents:runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'directSales' }], where: { fieldFilter: { field: { fieldPath: 'mievegiPublished' }, op: 'EQUAL', value: { booleanValue: true } } }, limit: 200 } }) }).then(r => r.json());
+    for (const row of q) { if (!row.document) continue; const id = row.document.name.split('/').pop(); if (id === DEV_STORE) continue;
+      const o = {}; for (const [k, y] of Object.entries(row.document.fields || {})) o[k] = val(y);
+      state.stores.push({ id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
+        address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
+        businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: [], photos: [], added: true }); }
+  } catch (e) {}
   await loadDevStory();
   await loadStatus();
   state.loadedAt = new Date();
