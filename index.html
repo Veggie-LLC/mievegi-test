@@ -108,6 +108,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .sheet .go{min-height:50px;border:0;border-radius:12px;background:#1f5a32;color:#fff;font-weight:700;font-size:16px;font-family:inherit}
 .sheet .no{min-height:46px;border:1.5px solid #18241b;border-radius:12px;background:#fff;color:#18241b;font-weight:700;font-size:15px;font-family:inherit}
 .sheet .msg{margin:0;font-size:14px;font-weight:700;color:#b8321b}
+.cover{position:absolute;left:4px;top:4px;padding:0 6px;border-radius:5px;background:#1f5a32;color:#fff;font-size:11px;font-weight:700}
+.addph{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border:1.5px dashed #e0462c;border-radius:6px;color:#b8321b;font-size:26px;font-weight:700;cursor:pointer}.addph span{font-size:12px}
 .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pthumbs button{padding:0;border:0;background:none;cursor:zoom-in}.pthumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
 .lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;border:0;background:rgba(0,0,0,.88);cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:6px}
 .chip{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700;background:var(--chip);color:var(--leaf)}
@@ -635,6 +637,42 @@ function openEditor(s, kind) {
   });
   const f = sh.querySelector('input,textarea'); if (f && kind !== 'say') setTimeout(() => f.focus(), 50);
 }
+
+// 写真：長い辺を1600pxまでに縮め、800KB未満のJPEGにする（店主ページと同じ）
+async function shrinkPhoto(file) {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
+  if (!img) throw { code: 'bad-image' };
+  let max = 1600, q = 0.82, out = '';
+  for (let i = 0; i < 6; i++) { const r = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q);
+    if (out.length < 800000) return out; if (q > 0.6) q -= 0.1; else max = Math.round(max * 0.8); }
+  return out;
+}
+async function photoOp(s, fn, ok) {
+  const t = document.createElement('div'); t.className = 'sheet'; t.innerHTML = '<div><p style="margin:0;font-weight:700">保存中…（写真は少し時間がかかります）</p></div>'; document.body.appendChild(t);
+  try { const D = await devFor(s.id), col = D.db.collection('mievegiProfile/' + s.id + '/photos'), now = firebase.firestore.FieldValue.serverTimestamp();
+    await fn(col, now); delete profCache[s.id]; await loadProf(s.id); t.remove(); const y0 = scrollY; storeView(s); window.scrollTo(0, y0); toast(ok);
+  } catch (e) { t.remove(); alert(e && e.code === 'bad-image' ? 'この写真は読み込めませんでした。別の写真でお試しください。' : e && e.code === 'link-off' ? 'このスマホの編集リンクが無効になっています。Veggieにご連絡ください。' : '保存できませんでした。電波のよいところでもう一度お試しください。'); }
+}
+function openPhoto(s, id) {
+  const pf = profCache[s.id] || {}, x = (pf.slots || []).find(y => y.id === id); if (!x) return;
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div role="dialog" aria-modal="true"><h3>写真を直す</h3><img src="${esc(x.data)}" alt="" style="width:100%;max-height:45vh;object-fit:contain;border-radius:8px;background:#eee">
+    <label class="no" style="display:flex;align-items:center;justify-content:center;flex-direction:row;cursor:pointer">別の写真に差し替える<input type="file" accept="image/*" data-rep="1" hidden></label>
+    ${id !== 'p0' ? '<button type="button" class="no" data-cov="1">この写真を表紙にする</button>' : ''}
+    <button type="button" class="no" data-del="1" style="border-color:#b8321b;color:#b8321b">この写真を消す</button>
+    <button type="button" class="no" data-close="1">やめる</button></div>`;
+  document.body.appendChild(sh);
+  sh.addEventListener('click', e => {
+    if (e.target === sh || e.target.dataset.close) { sh.remove(); return; }
+    if (e.target.dataset.del) { if (!confirm('この写真を消しますか？')) return; sh.remove(); photoOp(s, col => col.doc(id).delete(), '写真を消しました。'); }
+    if (e.target.dataset.cov) { sh.remove(); const a = (pf.slots || []).find(y => y.id === 'p0');
+      photoOp(s, async (col, now) => { await col.doc('p0').set({ data: x.data, createdAt: now }); if (a) await col.doc(id).set({ data: a.data, createdAt: now }); else await col.doc(id).delete(); }, '表紙を変えました。'); }
+  });
+  sh.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f || !e.target.dataset.rep) return; sh.remove();
+    photoOp(s, async (col, now) => col.doc(id).set({ data: await shrinkPhoto(f), createdAt: now }), '写真を差し替えました。'); });
+}
 function toast(t) { const d = document.createElement('div'); d.textContent = t;
   d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;padding:12px 18px;border-radius:12px;background:#1f5a32;color:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3)';
   document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
@@ -646,7 +684,7 @@ async function loadProf(id) {
   const f = (await r.json()).fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
   try { const ph = await fetch(`${DEVDOCS}/mievegiProfile/${encodeURIComponent(id)}/photos?pageSize=20`); const up = {};
     for (const d of (ph.ok ? (await ph.json()).documents || [] : [])) up[d.name.split('/').pop()] = val((d.fields || {}).data);
-    o.photos = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].map(k => up[k]).filter(Boolean); o.face = up.face || ''; } catch (e) { o.photos = []; }
+    o.slots = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].filter(k => up[k]).map(k => ({ id: k, data: up[k] })); o.photos = o.slots.map(x => x.data); o.face = up.face || ''; } catch (e) { o.photos = []; o.slots = []; }
   return (profCache[id] = o);
 }
 // 農家さんの話・写真・SNS（お店のページの中身を、この画面にまとめて出す）
@@ -659,8 +697,12 @@ function profHtml(s, pf) {
   const maker = pf && pf.maker;
   const head = face || maker ? `<div class="maker">${face ? `<img src="${esc(face)}" alt="生産者の写真">` : ''}<div>${maker ? `<small>生産者</small><b>${esc(maker)}</b>` : ''}${title ? `<p>${esc(title)}</p>` : ''}</div></div>`
     : title ? `<p style="margin:0 0 6px;font-weight:700;font-size:17px">${esc(title)}</p>` : '';
-  return (story || face || own ? `<section class="sec"><h2 class="edh">農家さんの話${ed('story')}</h2>${head}${maker || !own ? '' : `<p class="note" style="margin:0 0 8px;padding:0">生産者のお名前はまだありません。</p>`}${own ? `<p style="margin:0 0 8px"><button type="button" class="edbtn sm" data-ed="maker">✏️ お名前を${maker ? '直す' : '入れる'}</button></p>` : ''}<p class="desc">${story ? esc(story) : '<span style="color:var(--sub)">まだ書かれていません。「✏️ 直す」から書けます。</span>'}</p></section>` : '')
-    + (photos.length ? `<section class="sec"><h2>写真</h2><div class="pthumbs">${photos.map(u => `<button type="button" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : '')
+  return (story || face || own ? `<section class="sec"><h2 class="edh">農家さんの話${ed('story')}</h2>${head}${maker || !own ? '' : `<p class="note" style="margin:0 0 8px;padding:0">生産者のお名前はまだありません。</p>`}${own ? `<p style="margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="edbtn sm" style="margin:0" data-ed="maker">✏️ お名前を${maker ? '直す' : '入れる'}</button><label class="edbtn sm" style="margin:0;display:inline-flex;align-items:center">📷 顔写真を${face ? '変える' : '入れる'}<input type="file" accept="image/*" data-face="1" hidden></label>${face ? '<button type="button" class="edbtn sm" style="margin:0" data-delface="1">顔写真を消す</button>' : ''}</p>` : ''}<p class="desc">${story ? esc(story) : '<span style="color:var(--sub)">まだ書かれていません。「✏️ 直す」から書けます。</span>'}</p></section>` : '')
+    + (own ? (() => { const sl = (pf && pf.slots) || [];
+        return `<section class="sec"><h2>写真（${sl.length} / 10枚）</h2><p class="note" style="margin:0 0 8px;padding:0">写真を押すと、差し替え・表紙にする・消すができます。いちばん左が表紙です。</p><div class="pthumbs">${sl.map((x, i) => `<button type="button" data-ph="${x.id}" aria-label="写真${i + 1}を直す" style="position:relative"><img src="${esc(x.data)}" alt="" loading="lazy">${x.id === 'p0' ? '<span class="cover">表紙</span>' : ''}</button>`).join('')}
+          ${sl.length < 10 ? `<label class="addph">＋<span>写真を追加</span><input type="file" accept="image/*" data-addph="1" hidden></label>` : ''}</div>
+          ${sl.length ? '' : (s.photos || []).length ? '<p class="note" style="margin:8px 0 0;padding:0">今はチョクバイGOで登録した写真を出しています。ここで追加すると、こちらの写真に切り替わります。</p>' : ''}</section>`; })()
+      : photos.length ? `<section class="sec"><h2>写真</h2><div class="pthumbs">${photos.map(u => `<button type="button" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : '')
     + (links.length || own ? `<section class="sec"><h2 class="edh">SNS・リンク${ed('links')}</h2>${links.length ? '' : '<p class="note" style="margin:0;padding:0">まだありません。</p>'}<div class="two" style="padding:0;grid-template-columns:1fr 1fr">${links.map(([u, t]) => `<a class="line" href="${esc(u)}" rel="noopener">${t}</a>`).join('')}</div></section>` : '');
 }
 
@@ -907,6 +949,10 @@ async function loadStatus() {
 }
 
 app.addEventListener('click', e => {
+  const cur = () => state.stores.find(x => x.id === location.hash.replace('#store-', ''));
+  const phb = e.target.closest('[data-ph]');
+  if (phb) { const st = cur(); if (st) openPhoto(st, phb.dataset.ph); return; }
+  if (e.target.closest('[data-delface]')) { const st = cur(); if (st && confirm('顔写真を消しますか？')) photoOp(st, col => col.doc('face').delete(), '顔写真を消しました。'); return; }
   const edb = e.target.closest('[data-ed]');
   if (edb) { const id = location.hash.replace('#store-', ''), st = state.stores.find(x => x.id === id); if (st) openEditor(st, edb.dataset.ed); return; }
   const big = e.target.closest('[data-big]');
@@ -923,7 +969,13 @@ app.addEventListener('click', e => {
     } catch (err) { state.msg = '現在地を使えませんでした。地域で選んでください。'; listView(); }
   }
 });
-app.addEventListener('change', e => { if (e.target.id === 'city') { state.city = e.target.value; listView(); } });
+app.addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f && (e.target.dataset.addph || e.target.dataset.face)) { const st = state.stores.find(x => x.id === location.hash.replace('#store-', '')); if (!st) return;
+    if (e.target.dataset.face) { photoOp(st, async (col, now) => col.doc('face').set({ data: await shrinkPhoto(f), createdAt: now }), '顔写真を載せました。'); return; }
+    const used = ((profCache[st.id] || {}).slots || []).map(x => x.id), slot = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].find(k => !used.includes(k));
+    if (slot) photoOp(st, async (col, now) => col.doc(slot).set({ data: await shrinkPhoto(f), createdAt: now }), '写真を載せました。'); return; }
+  if (e.target.id === 'city') { state.city = e.target.value; listView(); } });
 addEventListener('hashchange', route);
 // 複数台の店：横にスワイプしたら、下の点を今の写真に合わせる
 document.addEventListener('scroll', e => {
