@@ -900,6 +900,16 @@ function route() {
   if (h === 'mievegi' || h === 'apply') return mievegiView();
   listView();
 }
+// 裏での更新（画像・営業時間の判定）：見ている場所を動かさずに描き直す。入力中・編集中は描き直さない
+function refresh() {
+  if (document.querySelector('form, .sheet, .lb')) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  const y = scrollY, sl = document.getElementById('sl'), x = sl ? sl.scrollLeft : 0;
+  const duo = [...document.querySelectorAll('.duo')].map(d => d.scrollLeft);
+  route();
+  window.scrollTo(0, y); const sl2 = document.getElementById('sl'); if (sl2) sl2.scrollLeft = x;
+  document.querySelectorAll('.duo').forEach((d, i) => { if (duo[i]) d.scrollLeft = duo[i]; });
+}
 
 async function load(withStatus = true) {
   const ids = window.MIEVEGI_STORE_IDS || [];
@@ -990,7 +1000,7 @@ let tick = 0;
 setInterval(async () => {
   tick++; state.bust = Date.now();
   if (tick % 5 === 0) { try { await load(); } catch (e) {} } else { try { await loadStatus(); } catch (e) {} state.loadedAt = new Date(); }
-  if (!document.querySelector('form')) route();
+  refresh();
 }, 60000);
 
 /* PCのヒーロー右側：ライブ中の店が複数あれば6秒ごとに切り替える */
@@ -1002,7 +1012,7 @@ setInterval(() => {
   const el = document.querySelector('.hero .peek'); if (el) el.outerHTML = peekHtml();
 }, 6000);
 
-load(false).then(() => { route(); loadStatus().then(() => { if (!document.querySelector('form')) route(); }).catch(() => {}); }).catch(err => { console.error('load/route failed', err); app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
+load(false).then(() => { route(); loadStatus().then(refresh).catch(() => {}); }).catch(err => { console.error('load/route failed', err); app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
 }
 </script>
 </body>
