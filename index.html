@@ -423,7 +423,7 @@ function card(s) {
         <div class="pager" aria-hidden="true">${cs.shots.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>` : shotHtml(s, cs.shots[0], cs.kind);
   const sold = (sayOf(s.id) || {}).kind === 'sold' ? '<span class="stamp">完売御礼</span>' : '';
   return `<a class="card${multi ? ' wide' : ''}" href="#store-${esc(s.id)}">${sold}${top}
-    <div class="body"><p class="name">${esc(s.name)}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</div></a>`;
+    <div class="body"><p class="name">${esc(s.name)}${s.test ? '<span class="multi" style="background:#5d655f;color:#fff">テスト</span>' : ''}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</div></a>`;
 }
 
 /* PCのヒーロー右側：いま見られる売場（ライブ中の店を順番に）。なければ売場の見本に札 */
@@ -535,6 +535,8 @@ function storeView(s) {
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</section>
   <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
   <div class="two" style="grid-template-columns:1fr"><a class="line" href="hp.html?id=${encodeURIComponent(s.id)}&from=list${s.added || s.id === DEV_STORE ? '' : '&src=prod'}">お店のページを見る（写真・こだわり・農家さんの話）</a></div>
+  ${s.test ? `<div class="two" style="grid-template-columns:1fr"><a class="line" href="owner.html#k=aBm7wTxDcNj2ui6I4x-p4aV0KfZqeaFz">直売所の方の画面を見る（デモ）</a></div>
+  <p class="note" style="margin-top:-4px">テスト用のお店です。直売所の方が、ひとこと・札・農家さんの話・営業時間をどう変えるかを試せます。本番には影響しません。</p>` : ''}
   ${s.description ? `<section class="sec"><h2>この直売所について</h2><p class="desc">${esc(s.description)}</p></section>` : ''}
   ${s.businessHours && Object.values(s.businessHours).some(b => b && b.inputType !== '4') ? `<section class="sec"><h2>営業時間</h2><div class="hours">${order.map(([k, d]) => `<div class="${!isHol && d === today ? 'today' : ''}"><span>${DAYS[d]}曜日${!isHol && d === today ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours[k]))}</span></div>`).join('')}
     <div class="${isHol ? 'today' : ''}"><span>祝日${isHol ? '（今日）' : ''}</span><span>${esc(hourText(s.businessHours && s.businessHours.publicHoliday))}</span></div></div></section>` : `<section class="sec"><h2>営業時間</h2><p style="margin:0">準備中です</p></section>`}
@@ -758,11 +760,14 @@ async function load(withStatus = true) {
   // 管理画面の「お店を追加する」で登録し、「公開する」にしたお店（テスト用データベース）
   try {
     const q = await addedP;
-    for (const row of q) { if (!row.document) continue; const id = row.document.name.split('/').pop(); if (id === DEV_STORE) continue;
-      const o = {}; for (const [k, y] of Object.entries(row.document.fields || {})) o[k] = val(y);
+    // テスト店は公開・非公開にかかわらず、テスト版の一覧に「テスト」の印つきで出す
+    const docs = q.filter(row => row.document).map(row => row.document);
+    if (!docs.some(d => d.name.endsWith('/' + DEV_STORE))) { try { const r = await fetch(`${DEVDOCS}/directSales/${DEV_STORE}`); if (r.ok) docs.push(await r.json()); } catch (e) {} }
+    for (const doc of docs) { const id = doc.name.split('/').pop();
+      const o = {}; for (const [k, y] of Object.entries(doc.fields || {})) o[k] = val(y);
       state.stores.push({ id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
         address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
-        businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: [], photos: [], added: true }); }
+        businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: [], photos: [], added: true, test: id === DEV_STORE }); }
   } catch (e) {}
   await storyP;
   if (withStatus) await loadStatus();
