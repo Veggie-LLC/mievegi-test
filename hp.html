@@ -250,6 +250,11 @@ function render({ ds, st, prof, tags }) {
   document.title = `${ds.name}｜${place}の直売所`;
   app.innerHTML = `
   <header class="top"><div class="in"><div style="display:flex;align-items:center;gap:6px;min-width:0">${backLink()}<p class="shop" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ds.name)}</p></div>${chip}</div></header>
+  ${(() => { let k = ''; try { k = JSON.parse(localStorage.getItem('mvOwner') || '{}')[ID] || ''; } catch (e) {}
+    return k ? `<div style="margin:10px 16px 0;padding:12px 14px;border-radius:12px;background:#fff3ef;border:1.5px solid #e0462c;color:#18241b">
+      <p style="margin:0;font-weight:700;color:#b8321b">✏️ お店の方へ</p>
+      <p style="margin:4px 0 10px;font-size:13px">このページの話・写真・お名前・SNSは、下のボタンから直せます。お客さんには出ていません。</p>
+      <a href="owner.html#k=${encodeURIComponent(k)}&tab=post" style="display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:#e0462c;color:#fff;font-weight:700;text-decoration:none">このページを直す</a></div>` : ''; })()}
   ${gallery}
   <div class="title"><p>${esc(place)}・${esc(ds.category || '直売所')}</p><h1>${esc(ds.name)}</h1></div>
   <div class="grid">

@@ -572,7 +572,8 @@ function storeView(s) {
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</section>
   ${ownerKey(s.id) ? `<div class="ownbar"><b>✏️ お店の方モード</b><span>「✏️ 直す」を押すと、このページのままその場で直せます。お客さんには出ていません。</span>
     <button type="button" class="edbtn" data-ed="say">💬 今日のひとことを出す</button>
-    <a href="owner.html#k=${encodeURIComponent(ownerKey(s.id))}&tab=shop">営業時間を変える →</a></div>` : ''}
+    <a href="owner.html#k=${encodeURIComponent(ownerKey(s.id))}&tab=shop">営業時間を変える →</a>
+    <a href="hp.html?id=${encodeURIComponent(s.id)}${s.added || s.id === DEV_STORE ? '' : '&src=prod'}">お店のホームページを見る →</a></div>` : ''}
   <div class="two"><a class="solid" href="https://www.google.com/maps/search/?api=1&query=${s.lat != null ? s.lat + ',' + s.lng : encodeURIComponent(s.address || s.name)}" rel="noopener">道順を見る</a>${hp}</div>
   ${s.test && !ownerKey(s.id) ? `<div class="two" style="grid-template-columns:1fr"><a class="line" href="owner.html#k=aBm7wTxDcNj2ui6I4x-p4aV0KfZqeaFz">直売所の方の画面を見る（デモ）</a></div>
   <p class="note" style="margin:10px 16px 0;padding:0">テスト用のお店です。直売所の方が、ひとこと・札・農家さんの話・営業時間をどう変えるかを試せます。本番には影響しません。</p>` : ''}

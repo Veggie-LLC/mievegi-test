@@ -372,6 +372,11 @@ function render() {
          <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="closeToday" ${S.busy ? 'disabled' : ''}>今日は臨時休業にする</button>`) + `</section>`;
     } else if (tab === 'post') {
       body = (S.msg ? `<div class="box"><p>${esc(S.msg)}</p></div>` : '') + `<section style="display:flex;flex-direction:column;gap:10px">
+      <div style="padding:12px 14px;border-radius:10px;border:1.5px solid var(--green);background:#eef6ea">
+        <p style="margin:0;font-weight:700;color:var(--green)">ここが「お店のホームページ」の編集画面です</p>
+        <p style="margin:6px 0 10px;font-size:13px">この画面で書いた<b>農家さんの話・写真・生産者のお名前・SNSのリンク</b>が、お店のホームページと見えベジの売場の画面に載ります。営業時間は「お店」タブで変えます。</p>
+        <a class="big ghost" style="display:flex;align-items:center;justify-content:center;border:1.5px solid var(--green);color:var(--green);text-decoration:none;background:#fff" href="hp.html?id=${encodeURIComponent(S.link.directSaleId)}&from=owner">いまのホームページを見る</a>
+      </div>
       <h2>農家さんの話（夜に表示されます）</h2>
       <div style="padding:12px 14px;border-radius:8px;background:#18241b;color:#fff">
         <p style="margin:0;font-weight:700">夜6時から翌朝7時まで、見えベジのトップに「今夜読みたい、農家さんの話」として、あなたの話が写真つきで並びます。</p>
@@ -405,7 +410,7 @@ function render() {
     stats: '<path d="M5 20V11M12 20V5M19 20v-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     shop: '<path d="M4 10l8-6 8 6v10H4z M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
   };
-  const tabs = [['today', '売場'], ['post', '発信'], ['stats', '数字'], ['shop', 'お店']];
+  const tabs = [['today', '売場'], ['post', 'ホームページ'], ['stats', '数字'], ['shop', 'お店']];
   const dot = k => k === 'post' && !S.story ? '<span style="position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e0462c"></span>' : '';
   app.innerHTML = (S.mode === 'view' ? noticeView() : '') + body + (showFoot ? `
     <div style="margin-top:10px;padding-top:14px;border-top:1px solid var(--line)">
