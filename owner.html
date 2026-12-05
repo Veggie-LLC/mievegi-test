@@ -66,6 +66,7 @@ const app = document.getElementById('app');
 // 専用リンクの鍵は「#k=」のあとに入っている（サーバーには送られない部分）
 const KEY = (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim();
 let savedTab = 'today'; try { savedTab = sessionStorage.getItem('mvTab') || 'today'; } catch (e) {}
+const hashTab = new URLSearchParams(location.hash.slice(1)).get('tab'); if (['today', 'post', 'stats', 'shop'].includes(hashTab)) savedTab = hashTab;
 const S = { maker: '', say: null, notice: null, sayText: '', cam: 0, prevTags: [], prevDate: '', tab: savedTab, title: '', views: null, tags: [], tagEdit: null, links: {}, photos: {}, hours: null, ready: false, err: '', link: null, ds: null, st: null, story: '', mode: 'view', showImg: true, report: true, msg: '', busy: false };
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 例：2026-12-02
 const todayJa = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
@@ -225,9 +226,10 @@ async function shrink(file) { // 長い辺を1600pxまでに縮め、800KB未満
 }
 async function loadPhotos() {
   const snap = await photoCol().get();
-  S.photos = {}; snap.forEach(d => { S.photos[d.id] = d.data().data; });
+  S.photos = {}; snap.forEach(d => { S.photos[d.id] = d.data().data; }); S.photosReady = true;
 }
 function photosView() {
+  if (!S.photosReady) return `<section style="margin-top:4px;padding-top:14px;border-top:1px solid var(--line)"><h2>写真</h2><p class="note">写真を読み込み中…</p></section>`;
   const cell = (id, label) => S.photos[id]
     ? `<div style="position:relative;aspect-ratio:1/1;border-radius:6px;overflow:hidden;background:#ddd"><img src="${S.photos[id]}" alt="${label}" style="width:100%;height:100%;object-fit:cover">
         ${id === 'p0' ? '<span style="position:absolute;left:6px;top:6px;padding:0 8px;border-radius:6px;background:#1f5a32;color:#fff;font-size:11px;font-weight:700">表紙</span>' : ''}
@@ -413,15 +415,12 @@ function render() {
 }
 
 async function loadState() {
-  const [snap, prof] = await Promise.all([db.doc('mievegiStatus/' + S.link.directSaleId).get(), db.doc('mievegiProfile/' + S.link.directSaleId).get()]);
+  const id = S.link.directSaleId;
+  const [snap, prof, tg, nt] = await Promise.all([db.doc('mievegiStatus/' + id).get(), db.doc('mievegiProfile/' + id).get(), db.doc('mievegiTags/' + id).get(), db.doc('mievegiNotice/owners').get().catch(() => null)]);
   S.st = snap.exists ? snap.data() : null;
-  S.story = prof.exists ? (prof.data().story || '') : '';
-  S.title = prof.exists ? (prof.data().title || '') : '';
-  S.links = prof.exists ? (prof.data().links || {}) : {};
-  S.say = prof.exists ? (prof.data().say || null) : null;
-  S.maker = prof.exists ? (prof.data().maker || '') : '';
-  try { const nt = await db.doc('mievegiNotice/owners').get(); S.notice = nt.exists ? nt.data() : null; } catch (e) {}
-  const tg = await db.doc('mievegiTags/' + S.link.directSaleId).get();
+  const pd = prof.exists ? prof.data() : {};
+  S.story = pd.story || ''; S.title = pd.title || ''; S.links = pd.links || {}; S.say = pd.say || null; S.maker = pd.maker || '';
+  S.notice = nt && nt.exists ? nt.data() : null;
   const tgd = tg.exists ? tg.data() : null;
   S.tags = TG.todays(tgd);
   S.prevTags = tgd && tgd.date !== TG.today() && Array.isArray(tgd.tags) ? tgd.tags : [];
@@ -429,7 +428,7 @@ async function loadState() {
 }
 async function act(fn, ok) {
   S.busy = true; render();
-  try { await fn(); S.msg = ok; } catch (e) { S.msg = '保存できませんでした。電波のよいところでもう一度お試しください。（' + e.code + '）'; }
+  try { await S.claim; await fn(); S.msg = ok; } catch (e) { S.msg = '保存できませんでした。電波のよいところでもう一度お試しください。（' + e.code + '）'; }
   S.busy = false; try { await loadState(); } catch (e) {} render();
 }
 
@@ -442,13 +441,14 @@ async function start() {
     S.link = l.data();
     // この端末を「このお店の方の端末」として覚える（見えベジの自分のお店の画面に編集ボタンを出すため）
     try { const m = JSON.parse(localStorage.getItem('mvOwner') || '{}'); m[S.link.directSaleId] = KEY; localStorage.setItem('mvOwner', JSON.stringify(m)); } catch (e) {}
-    if (!auth.currentUser) await auth.signInAnonymously();
-    await db.doc('linkClaims/' + auth.currentUser.uid).set({ key: KEY, directSaleId: S.link.directSaleId });
-    const d = await db.doc('directSales/' + S.link.directSaleId).get();
+    // 書き込みに使う確認（匿名ログイン）は裏で進め、読み込みは同時に始めて先に画面を出す
+    S.claim = (async () => { if (!auth.currentUser) await auth.signInAnonymously(); await db.doc('linkClaims/' + auth.currentUser.uid).set({ key: KEY, directSaleId: S.link.directSaleId }); })();
+    S.claim.catch(() => {});
+    const [d] = await Promise.all([db.doc('directSales/' + S.link.directSaleId).get(), loadState()]);
     S.ds = d.exists ? { id: d.id, ...d.data() } : { id: S.link.directSaleId, name: S.link.storeName };
-    await loadState();
-    await loadPhotos();
-    loadViews().then(() => { if (S.mode === 'view') render(); }).catch(() => {});
+    // 写真は重いので後から（「発信」タブで使う）
+    loadPhotos().then(() => { if (S.mode === 'view') { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
+    loadViews().then(() => { if (S.mode === 'view') { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
   } catch (e) { S.err = '読み込めませんでした。電波のよいところで開き直してください。（' + (e.code || e.message) + '）'; }
   S.ready = true; render();
 }
@@ -458,6 +458,7 @@ async function send() {
   if (!S.showImg && !S.report) { S.mode = 'view'; render(); return; }
   S.busy = true; render();
   try {
+    await S.claim;
     const id = S.link.directSaleId;
     if (S.showImg) await writeState({ maintenance: true, note: memo });
     if (S.report) await db.collection('cameraReports').add({ directSaleId: id, storeName: S.ds.name || S.link.storeName || '', note: memo, showMaintenance: S.showImg, uid: auth.currentUser.uid, status: 'new', createdAt: DEV.now() });
@@ -469,7 +470,7 @@ async function send() {
 }
 async function fixed() {
   S.busy = true; render();
-  try { await writeState({ maintenance: false, note: '' }); S.msg = 'カメラの映像に戻しました。'; }
+  try { await S.claim; await writeState({ maintenance: false, note: '' }); S.msg = 'カメラの映像に戻しました。'; }
   catch (e) { S.msg = '切り替えられませんでした。（' + e.code + '）'; }
   S.busy = false;
   try { await loadState(); } catch (e) {}
