@@ -102,7 +102,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .tp-k{display:flex;flex-wrap:wrap;gap:6px}.tp-k span{padding:2px 9px;border-radius:6px;font-size:12px;font-weight:700}
 .tgwrap{position:relative;touch-action:manipulation}.tgwrap img{width:100%;height:auto;display:block;border-radius:8px}
 .tgmark{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid #2f80ed;background:rgba(47,128,237,.25);pointer-events:none}
-.kinds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kinds button{min-height:44px;border:0;border-radius:8px;font-weight:700;font-size:15px;font-family:inherit;opacity:.45}.kinds button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 6px #2f80ed}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kinds button{min-height:44px;border:0;border-radius:8px;font-weight:700;font-size:15px;font-family:inherit;opacity:.45}.kinds.none button{opacity:1}.kinds button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 6px #2f80ed}
 .ownbar{margin:12px 16px 0;padding:12px 14px;border-radius:12px;background:#fff3ef;border:1.5px solid #e0462c;color:#18241b;display:flex;flex-direction:column;gap:8px}
 .ownbar b{color:#b8321b}.ownbar span{font-size:13px}.ownbar a{font-size:14px;font-weight:700;color:#1f5a32}
 .edbtn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2;min-height:44px;padding:0 14px;border:1.5px solid #e0462c;border-radius:10px;background:#fff;color:#b8321b;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
@@ -707,17 +707,17 @@ function openTags(s) {
   const TG = MIEVEGI_TAGS, imgs = tagImages(s), sample = imgs[0] === SAMPLE_SHELF;
   let tags = (state.tags && state.tags[s.id] || []).map(t => ({ ...t })), cam = 0;
   // 札を選ぶ欄は最初から出しておく（場所は真ん中。画像をタップすると動く）
-  const fresh = () => { if (tags.length >= 12) return null; const f = TG.freeSpot(tags, cam); return { i: -1, x: f.x, y: f.y, kind: 'new', name: '', price: '' }; };
+  const fresh = () => { if (tags.length >= 12) return null; return { i: -1, x: null, y: null, kind: '', name: '', price: '' }; };
   let ed = fresh();
   const sh = document.createElement('div'); sh.className = 'sheet'; document.body.appendChild(sh);
   const draw = () => {
     const mine = tags.map((t, i) => [t, i]).filter(([t]) => (+t.cam || 0) === cam);
     sh.innerHTML = `<div role="dialog" aria-modal="true"><div style="display:flex;justify-content:space-between;align-items:center"><h3>売場の札</h3><button type="button" data-close="1" aria-label="閉じる" style="width:44px;height:44px;border:0;background:none;font-size:22px;color:#18241b">✕</button></div>
-      <p style="margin:0;font-size:13px">${ed && ed.i >= 0 ? '札を直します。' : '①種類を選ぶ → ②画像の置きたい場所をタップ（青い丸が動きます） → ③「ここに札を置く」。立てた札をタップすると直せます。'}</p>
+      <p style="margin:0;font-size:13px">${ed && ed.i >= 0 ? '札を直します。' : '①種類を選ぶ → ②画像の立てたい場所をタップ → ③「ここに札を置く」。選んだ種類をもう一度押すと、選ぶのをやめられます。立てた札をタップすると直せます。'}</p>
       ${imgs.length > 1 ? `<div class="kinds">${imgs.map((_, k) => `<button type="button" data-cam="${k}" aria-pressed="${k === cam}" style="background:#eef1ec;color:#18241b">カメラ${k + 1}</button>`).join('')}</div>` : ''}
-      <div class="tgwrap" id="tgw"><img src="${esc(imgs[cam])}" alt="売場の画像">${TG.html(mine.map(([t]) => t), true, mine.map(([, i]) => i))}${ed ? `<div style="position:absolute;inset:0;pointer-events:none;opacity:.85">${TG.html([{ x: ed.x, y: ed.y, kind: ed.kind, name: ed.name || '', price: ed.price || '' }], false)}</div><div class="tgmark" style="left:${ed.x}%;top:${ed.y}%"></div>` : ''}</div>
+      <div class="tgwrap" id="tgw"><img src="${esc(imgs[cam])}" alt="売場の画像">${TG.html(mine.map(([t]) => t), true, mine.map(([, i]) => i))}${ed && ed.x != null ? `${ed.kind ? `<div style="position:absolute;inset:0;pointer-events:none;opacity:.85">${TG.html([{ x: ed.x, y: ed.y, kind: ed.kind, name: ed.name || '', price: ed.price || '' }], false)}</div>` : ''}<div class="tgmark" style="left:${ed.x}%;top:${ed.y}%"></div>` : ''}</div>
       ${sample ? '<p style="margin:0;font-size:12px">カメラがまだないので、見本の売場写真で試せます。</p>' : ''}
-      ${ed ? `<div class="kinds">${Object.entries(TG.KINDS).map(([k, v]) => `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="background:${v.bg};color:${v.fg}">${ed.kind === k ? '✓ ' : ''}${v.label}</button>`).join('')}</div>
+      ${ed ? `<div class="kinds${ed.kind ? '' : ' none'}">${Object.entries(TG.KINDS).map(([k, v]) => `<button type="button" data-kind="${k}" aria-pressed="${ed.kind === k}" style="background:${v.bg};color:${v.fg}">${ed.kind === k ? '✓ ' : ''}${v.label}</button>`).join('')}</div>
         <label>品目（なくてもOK）<input id="t_name" maxlength="14" value="${esc(ed.name || '')}" placeholder="例：朝どれトマト"></label>
         <label>値段（なくてもOK）<input id="t_price" maxlength="10" value="${esc(ed.price || '')}" placeholder="例：200円"></label>
         <button type="button" class="go" data-tput="1">${ed.i >= 0 ? 'この内容に直す' : 'ここに札を置く'}</button>
@@ -738,10 +738,11 @@ function openTags(s) {
   sh.addEventListener('click', e => {
     if (e.target === sh || e.target.dataset.close) { sh.remove(); const y0 = scrollY; storeView(s); window.scrollTo(0, y0); return; }
     const c = e.target.closest('[data-cam]'); if (c) { cam = +c.dataset.cam; ed = fresh(); draw(); return; }
-    const k = e.target.closest('[data-kind]'); if (k && ed) { ed.kind = k.dataset.kind; draw(); return; }
+    const k = e.target.closest('[data-kind]'); if (k && ed) { ed.kind = ed.kind === k.dataset.kind ? '' : k.dataset.kind; draw(); return; }
     if (e.target.dataset.tback) { ed = fresh(); draw(); return; }
     if (e.target.dataset.tdel) { save(tags.filter((_, i) => i !== ed.i), '札を外しました。'); return; }
-    if (e.target.dataset.tput) { const t = { x: ed.x, y: ed.y, kind: ed.kind, name: (ed.name || '').trim().slice(0, 14), price: (ed.price || '').trim().slice(0, 10) }; if (cam) t.cam = cam;
+    if (e.target.dataset.tput) { if (!ed.kind || ed.x == null) { sh.querySelector('#t_msg').textContent = !ed.kind && ed.x == null ? '札の種類を選んで、画像の立てたい場所をタップしてください。' : !ed.kind ? '札の種類を選んでください。' : '画像の、札を立てたい場所をタップしてください。'; return; }
+      const t = { x: ed.x, y: ed.y, kind: ed.kind, name: (ed.name || '').trim().slice(0, 14), price: (ed.price || '').trim().slice(0, 10) }; if (cam) t.cam = cam;
       const next = tags.slice(); if (ed.i >= 0) next[ed.i] = t; else next.push(t); save(next, '札を置きました。'); return; }
     const tg = e.target.closest('[data-tag]'); if (tg) { const i = +tg.dataset.tag, t = tags[i]; ed = { i, x: t.x, y: t.y, kind: t.kind, name: t.name || '', price: t.price || '' }; draw(); return; }
     const w = e.target.closest('#tgw'); if (w) { if (!ed && tags.length >= 12) { sh.querySelector('#t_msg').textContent = '札は12枚までです。'; return; }
