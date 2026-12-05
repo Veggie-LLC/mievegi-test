@@ -612,6 +612,8 @@ function mievegiView() {
     <details><summary>営業時間の外は？</summary><p>営業時間に合わせて自動で切り替わります。開店前から見せることもできます。</p></details></div></section>
 
   <section class="sec" id="apply" style="padding-bottom:90px"><h2 class="lp-h">申し込み・相談 <small>1分</small></h2>
+    <a href="https://line.me/R/ti/p/@351cyebe" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin:0 0 12px;border-radius:14px;background:#06C755;color:#fff;font-weight:700;text-decoration:none">LINEで気軽に相談する</a>
+    <p class="note" style="margin:0 0 12px;text-align:center">フォームでの申し込みはこちら ↓</p>
     <form id="f" novalidate>
       <label>ご希望のカメラ<select class="f" id="mdl">${CAM_MODELS.map(m => `<option>${esc(m.name)}</option>`).join('')}<option selected>相談して決めたい</option></select></label>
       <label>お名前<input id="nm" autocomplete="name" maxlength="40"></label>
