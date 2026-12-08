@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>見えベジ リニューアルのご意見をお聞かせください</title>
+<style>
+/* 生産者の方がスマホで答えるアンケート。文字は大きく、選ぶだけで済むように */
+:root{--green:#1f5a32;--ink:#18241b;--sub:#4d5b50;--line:#e3ddd0;--kraft:#f4efe3;--red:#e0462c}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+header{background:var(--green);color:#fff;padding:22px 16px 20px}
+header .wrap{padding-bottom:0}
+header p{margin:0;font-size:14px;opacity:.9}
+h1{margin:6px 0 0;font-size:24px;line-height:1.4}
+.lead{margin:18px 0 0;font-size:16px}
+.try{display:grid;gap:10px;margin:16px 0 0}
+.try a{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 12px;border-radius:12px;border:2px solid var(--green);color:var(--green);font-weight:700;text-decoration:none;text-align:center}
+.try a.main{background:var(--green);color:#fff}
+.q{margin:26px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.q h2{margin:0 0 4px;font-size:18px}
+.q h2 small{font-size:13px;font-weight:400;color:var(--sub);margin-left:6px}
+.q .hint{margin:0 0 10px;font-size:14px;color:var(--sub)}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px;border:1.5px solid #cfc7b7;border-radius:12px;cursor:pointer}
+.opts input{width:24px;height:24px;margin:0;accent-color:var(--green);flex:none}
+.opts label:has(input:checked){border-color:var(--green);background:#eef6ea;font-weight:700}
+.opts small{display:block;font-size:13px;color:var(--sub);font-weight:400}
+textarea,input[type=text],input[type=tel],input[type=email]{width:100%;padding:12px;border:1.5px solid #cfc7b7;border-radius:10px;font:17px "Zen Kaku Gothic New",system-ui,sans-serif;color:var(--ink);background:#fff}
+textarea{min-height:110px}
+.f{display:grid;gap:4px;margin-top:10px;font-size:15px;font-weight:700}
+.send{width:100%;min-height:60px;margin-top:28px;border:0;border-radius:14px;background:var(--red);color:#fff;font:700 18px "Zen Kaku Gothic New",system-ui,sans-serif;cursor:pointer}
+.send:disabled{opacity:.6}
+.err{margin:10px 0 0;color:#b8321b;font-weight:700}.err:empty{display:none}
+.done{margin:24px 0 0;padding:20px;border-radius:14px;background:#eef6ea;border:1.5px solid var(--green)}
+.done h2{margin:0 0 6px;color:var(--green)}
+footer{margin-top:36px;font-size:13px;color:var(--sub)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <p>見えベジ リニューアルのご意見をお聞かせください</p>
+  <h1>新しい見えベジを、<br>さわってみてください。</h1>
+</div></header>
+<main class="wrap" id="app">
+  <p class="lead">見えベジは、もっと使いやすく生まれ変わります。公開の前に、ふだん使っている生産者の皆さまに見ていただき、ご意見をいただきたいと考えています。答えるのは<b>3分ほど</b>です。</p>
+  <div class="try">
+    <a class="main" href="./" target="_blank" rel="noopener">① お客さんが見る画面を見る</a>
+    <a href="./#store-2a9rnQ2yOG6uypxIOwax" target="_blank" rel="noopener">② 直売所の方が使う画面をためす</a>
+  </div>
+  <p class="hint" style="margin:8px 0 0;font-size:14px;color:var(--sub)">②は、開いた画面の「直売所の方の画面を見る（デモ）」を押すと試せます。どちらも試し用の画面なので、さわっても本物の見えベジには影響しません。</p>
+
+  <form id="f" novalidate>
+    <section class="q"><h2>1. あなたは？</h2>
+      <div class="opts">
+        <label><input type="radio" name="who" value="見えベジを使っている生産者">見えベジを使っている生産者</label>
+        <label><input type="radio" name="who" value="まだ使っていない生産者">まだ使っていない生産者</label>
+        <label><input type="radio" name="who" value="直売所・JAの方">直売所・JAの方</label>
+        <label><input type="radio" name="who" value="お客さん・その他">お客さん・その他</label>
+      </div></section>
+
+    <section class="q"><h2>2. 新しい見えベジ、全体としてどうですか？</h2>
+      <div class="opts">
+        <label><input type="radio" name="feel" value="とても良い">とても良い</label>
+        <label><input type="radio" name="feel" value="良い">良い</label>
+        <label><input type="radio" name="feel" value="ふつう">ふつう</label>
+        <label><input type="radio" name="feel" value="前のほうが良い">前のほうが良い</label>
+      </div></section>
+
+    <section class="q"><h2>3. 使ってみたい機能は？<small>いくつでも</small></h2>
+      <div class="opts">
+        <label><input type="checkbox" name="use" value="売場の画像に札を立てる"><span>売場の画像に札を立てる<small>「新入荷」「おすすめ」「売り切れ」など</small></span></label>
+        <label><input type="checkbox" name="use" value="お客さんへのひとこと"><span>お客さんへのひとこと<small>「入荷しました！」をボタン1つで</small></span></label>
+        <label><input type="checkbox" name="use" value="お店のページ"><span>お店のページ<small>紹介・写真・生産者のお名前・SNS</small></span></label>
+        <label><input type="checkbox" name="use" value="農家さんの話"><span>農家さんの話<small>その時々の話を、夜のトップにも出せる</small></span></label>
+        <label><input type="checkbox" name="use" value="臨時休業・カメラ調整中のボタン"><span>臨時休業・カメラ調整中のボタン</span></label>
+        <label><input type="checkbox" name="use" value="売場が見られた回数"><span>売場が見られた回数<small>曜日ごとに何回見られたか</small></span></label>
+      </div></section>
+
+    <section class="q"><h2>4. わかりにくかった所、困りそうな所は？</h2>
+      <p class="hint">「どこを押せばいいかわからなかった」「字が小さい」など、何でもどうぞ。</p>
+      <textarea name="hard" maxlength="1000"></textarea></section>
+
+    <section class="q"><h2>5. あったらうれしい機能は？</h2>
+      <textarea name="want" maxlength="1000" placeholder="例：売り切れたら自動でお知らせしてほしい"></textarea></section>
+
+    <section class="q"><h2>6. お名前・直売所名<small>なくてもOK</small></h2>
+      <label class="f">直売所名<input type="text" name="shop" maxlength="60"></label>
+      <label class="f">お名前<input type="text" name="name" maxlength="40"></label>
+      <label class="f">電話またはメール<small style="font-weight:400;color:var(--sub)">くわしくお話を聞かせていただけそうな場合だけ</small><input type="text" name="contact" maxlength="80" inputmode="email"></label>
+    </section>
+
+    <button class="send" type="submit">この内容で送る</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <footer>
+    <p>いただいたご意見は、見えベジの改善だけに使います。お名前や連絡先を、ほかの目的に使うことはありません。</p>
+    <p>運営：Veggie株式会社　お問い合わせ：info@veggiejapan.com</p>
+  </footer>
+</main>
+<script>
+const NOTIFY_URL = 'https://formsubmit.co/ajax/info@veggiejapan.com';
+const f = document.getElementById('f'), err = document.getElementById('err');
+f.addEventListener('submit', async e => {
+  e.preventDefault(); err.textContent = '';
+  const fd = new FormData(f), v = k => (fd.get(k) || '').toString().trim();
+  const use = fd.getAll('use').join('、');
+  if (!v('who') && !v('feel') && !use && !v('hard') && !v('want')) { err.textContent = 'どれか1つでも答えてから送ってください。'; return; }
+  const btn = f.querySelector('.send'); btn.disabled = true; btn.textContent = '送っています…';
+  try {
+    const r = await fetch(NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
+      _subject: `【見えベジ】リニューアルのご意見${v('shop') ? '：' + v('shop') : ''}`, _template: 'table', _captcha: 'false',
+      立場: v('who'), 全体の印象: v('feel'), 使ってみたい機能: use, わかりにくい所: v('hard'), ほしい機能: v('want'), 直売所名: v('shop'), お名前: v('name'), 連絡先: v('contact') }) });
+    if (!r.ok) throw new Error(r.status);
+    f.outerHTML = '<div class="done" role="status"><h2>ありがとうございました。</h2><p style="margin:0">いただいたご意見は、見えベジの改善に役立てます。</p></div>';
+    window.scrollTo(0, document.querySelector('.done').getBoundingClientRect().top + scrollY - 20);
+  } catch (x) {
+    btn.disabled = false; btn.textContent = 'この内容で送る';
+    err.textContent = '送れませんでした。電波のよいところで、もう一度押してください。';
+  }
+});
+</script>
+</body>
+</html>
