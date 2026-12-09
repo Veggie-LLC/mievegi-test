@@ -644,6 +644,7 @@ async function mapView() {
   if (location.hash !== '#map') return;
   const L = window.L, cams = state.stores.filter(s => s.lat != null && s.lng != null);
   theMap = L.map('mapbox', { preferCanvas: true, zoomControl: false }).setView([35.70, 139.55], 11);
+  window.mvMap = theMap; // 動作確認用
   L.control.zoom({ position: 'bottomright' }).addTo(theMap);
   L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(theMap);
   const camIds = new Set(cams.map(s => s.id));
@@ -665,9 +666,9 @@ async function mapView() {
   // すべての直売所
   try {
     const [all, hidden] = await Promise.all([loadAllDS(), loadHidden()]); if (!document.getElementById('mapbox')) return;
-    const dot = L.layerGroup();
+    const dot = L.layerGroup(), touch = L.canvas({ tolerance: 10 }); // 指でも押しやすいよう、点の周り10pxまで反応させる
     for (const d of all) { if (camIds.has(d.id) || hidden.has(d.id)) continue;
-      L.circleMarker([d.lat, d.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#8a948c', fillOpacity: .9 })
+      L.circleMarker([d.lat, d.lng], { renderer: touch, radius: 5, color: '#fff', weight: 1.5, fillColor: '#8a948c', fillOpacity: .9, mvId: d.id })
         .on('click', () => { show(`<b>${esc(d.name)}</b><small>${esc(d.pref)}${esc(d.city)}${esc(d.addr)}${d.cat ? '・' + esc(d.cat) : ''}</small>
           <small>チョクバイGO！に登録された情報です。閉店などで、今と違う場合があります。見えベジのカメラはまだありません。</small>
           <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod&from=map">お店の情報</a><a class="go" href="${dir(d.lat, d.lng)}" target="_blank" rel="noopener">道順</a></div>
