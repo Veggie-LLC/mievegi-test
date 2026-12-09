@@ -636,7 +636,7 @@ async function mapView() {
     for (const d of all) { if (camIds.has(d.id)) continue;
       L.circleMarker([d.lat, d.lng], { radius: 6, color: '#fff', weight: 1.5, fillColor: '#2f7d4a', fillOpacity: .9 })
         .on('click', () => show(`<b>${esc(d.name)}</b><small>${esc(d.pref)}${esc(d.city)}${esc(d.addr)}${d.cat ? '・' + esc(d.cat) : ''}</small><small>この直売所には、まだ見えベジのカメラがありません。</small>
-          <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod">お店の情報</a><a class="go" href="${dir(d.lat, d.lng)}" target="_blank" rel="noopener">道順</a></div>`))
+          <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod&from=map">お店の情報</a><a class="go" href="${dir(d.lat, d.lng)}" target="_blank" rel="noopener">道順</a></div>`))
         .addTo(dot);
     }
     dot.addTo(theMap); camLayer.addTo(theMap);
