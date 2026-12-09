@@ -117,6 +117,19 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .sheet .msg{margin:0;font-size:14px;font-weight:700;color:#b8321b}
 .cover{position:absolute;left:4px;top:4px;padding:0 6px;border-radius:5px;background:#1f5a32;color:#fff;font-size:11px;font-weight:700}
 .addph{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border:1.5px dashed #e0462c;border-radius:6px;color:#b8321b;font-size:26px;font-weight:700;cursor:pointer}.addph span{font-size:12px}
+.mapbtn{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;margin:12px 16px 4px;padding:12px 16px;border-radius:14px;background:var(--card);border:2px solid var(--leaf);color:var(--ink);text-decoration:none}
+.mapbtn span{grid-row:span 2;font-size:28px}.mapbtn b{font-size:17px;color:var(--leaf)}.mapbtn small{font-size:13px;color:var(--sub)}
+@media (min-width:900px){.mapbtn{margin-left:24px;margin-right:24px}}
+.mapwrap{position:relative;height:calc(100dvh - 64px);min-height:420px}#mapbox{position:absolute;inset:0;z-index:1}
+.mapbar{position:absolute;left:10px;right:10px;top:10px;z-index:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.mapbar>*{pointer-events:auto}.mapbar a,.mapbar button{min-height:42px;padding:0 14px;border-radius:21px;border:0;background:#fff;color:#18241b;font-weight:700;font-size:14px;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.25);display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.maplegend{position:absolute;left:10px;bottom:10px;z-index:500;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.95);color:#18241b;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.2);line-height:1.8}
+.maplegend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.mapcard{position:absolute;left:10px;right:10px;bottom:10px;z-index:600;padding:14px;border-radius:14px;background:#fff;color:#18241b;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px}
+.mapcard b{font-size:17px}.mapcard small{color:#4d5b50}.mapcard .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mapcard a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;font-weight:700;text-decoration:none;border:1.5px solid #1f5a32;color:#1f5a32}.mapcard a.go{background:#e0462c;border-color:#e0462c;color:#fff}
+.mapcard .x{position:absolute;right:6px;top:4px;width:40px;height:40px;border:0;background:none;font-size:20px;color:#18241b}
+.campin{width:34px;height:34px;border-radius:50%;background:#e0462c;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
 .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pthumbs button{padding:0;border:0;background:none;cursor:zoom-in}.pthumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
 .lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;border:0;background:rgba(0,0,0,.88);cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:6px}
 .chip{display:inline-block;padding:2px 10px;border-radius:6px;font-size:12px;font-weight:700;background:var(--chip);color:var(--leaf)}
@@ -557,12 +570,83 @@ function listView() {
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `${noticeHtml()}
   ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
+  <a class="mapbtn" href="#map"><span>🗺</span><b>地図で直売所を探す</b><small>近くの直売所が、地図でひと目でわかります</small></a>
   <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
   ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml() : ''}
   <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
+}
+
+/* ===== 地図で探す：チョクバイGO！に登録のすべての直売所（本番・読み取りのみ）＋カメラのある店を目立たせる ===== */
+const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+let mapLib = null, allDS = null, theMap = null;
+function loadLeaflet() {
+  if (!mapLib) mapLib = new Promise((ok, ng) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = LEAFLET + 'leaflet.min.css'; document.head.appendChild(c);
+    const t = document.createElement('script'); t.src = LEAFLET + 'leaflet.min.js'; t.onload = ok; t.onerror = ng; document.head.appendChild(t); });
+  return mapLib;
+}
+async function loadAllDS() {
+  if (allDS) return allDS;
+  const base = 'https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/convenience/directSalesMinimized/directSales?pageSize=50';
+  const r = await fetch(base); if (!r.ok) throw new Error(r.status);
+  const out = [];
+  for (const d of (await r.json()).documents || []) for (const v of ((d.fields || {}).directSales || {}).arrayValue?.values || []) {
+    const o = val(v); if (o && o.location && o.location.latitude) out.push({ id: o.id, name: o.name || '', cat: o.category || '', pref: o.prefecture || '', city: o.city || '', addr: o.otherCityAddress || '', lat: o.location.latitude, lng: o.location.longitude });
+  }
+  return (allDS = out);
+}
+async function mapView() {
+  app.innerHTML = `<div class="mapwrap"><div id="mapbox" role="application" aria-label="直売所の地図"></div>
+    <div class="mapbar"><a href="#top">← 一覧へ</a><button type="button" id="mapHere">📍 現在地</button><span id="mapMsg" style="font-size:13px;font-weight:700;background:#fff;color:#18241b;padding:6px 10px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)">地図を読み込み中…</span></div>
+    <div class="maplegend" id="mapLegend"><span><i style="background:#e0462c"></i>今の売場が見られる直売所（見えベジ）</span><br><span><i style="background:#2f7d4a"></i>そのほかの直売所</span></div></div>`;
+  window.scrollTo(0, 0);
+  const msg = t => { const m = document.getElementById('mapMsg'); if (m) { m.textContent = t; m.style.display = t ? '' : 'none'; } };
+  try { await loadLeaflet(); } catch (e) { msg('地図を読み込めませんでした。電波のよいところで開き直してください。'); return; }
+  if (location.hash !== '#map') return;
+  const L = window.L, cams = state.stores.filter(s => s.location && s.location.latitude);
+  theMap = L.map('mapbox', { preferCanvas: true, zoomControl: false }).setView([35.70, 139.55], 11);
+  L.control.zoom({ position: 'bottomright' }).addTo(theMap);
+  L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(theMap);
+  const camIds = new Set(cams.map(s => s.id));
+  const show = html => { const old = document.querySelector('.mapcard'); if (old) old.remove(); const lg = document.getElementById('mapLegend');
+    if (!html) { if (lg) lg.style.display = ''; return; } if (lg) lg.style.display = 'none';
+    const c = document.createElement('div'); c.className = 'mapcard'; c.innerHTML = '<button type="button" class="x" aria-label="閉じる">✕</button>' + html; document.querySelector('.mapwrap').appendChild(c);
+    c.querySelector('.x').onclick = () => show(''); };
+  const dir = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  // カメラのある店（上に重ねる）
+  const camLayer = L.layerGroup();
+  for (const s of cams) {
+    const live = isLiveNow(s), open = checkIfOpen(s);
+    L.marker([s.location.latitude, s.location.longitude], { icon: L.divIcon({ className: '', html: `<div class="campin" style="${live ? '' : 'background:#9a4a3c'}">📷</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 1000, title: s.name })
+      .on('click', () => show(`<b>${esc(s.name)}</b><small>${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}　${live ? '<span style="color:#e0462c;font-weight:700">● 今の売場が見られます</span>' : open ? '営業中' : '営業時間外'}</small>${sayOf(s.id) ? `<small>💬 ${esc(sayOf(s.id).text)}</small>` : ''}
+        <div class="row"><a class="go" href="#store-${esc(s.id)}">今の売場を見る</a><a href="${dir(s.location.latitude, s.location.longitude)}" target="_blank" rel="noopener">道順</a></div>`))
+      .addTo(camLayer);
+  }
+  if (cams.length) { const b = L.latLngBounds(cams.map(s => [s.location.latitude, s.location.longitude])); theMap.fitBounds(b, { padding: [40, 40], maxZoom: 13 }); }
+  // すべての直売所
+  try {
+    const all = await loadAllDS(); if (!document.getElementById('mapbox')) return;
+    const dot = L.layerGroup();
+    for (const d of all) { if (camIds.has(d.id)) continue;
+      L.circleMarker([d.lat, d.lng], { radius: 6, color: '#fff', weight: 1.5, fillColor: '#2f7d4a', fillOpacity: .9 })
+        .on('click', () => show(`<b>${esc(d.name)}</b><small>${esc(d.pref)}${esc(d.city)}${esc(d.addr)}${d.cat ? '・' + esc(d.cat) : ''}</small><small>この直売所には、まだ見えベジのカメラがありません。</small>
+          <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod">お店の情報</a><a class="go" href="${dir(d.lat, d.lng)}" target="_blank" rel="noopener">道順</a></div>`))
+        .addTo(dot);
+    }
+    dot.addTo(theMap); camLayer.addTo(theMap);
+    msg(`直売所 ${all.length.toLocaleString()}か所（うち見えベジ ${cams.length}か所）`);
+    setTimeout(() => msg(''), 5000);
+  } catch (e) { camLayer.addTo(theMap); msg('ほかの直売所を読み込めませんでした。見えベジの直売所だけ表示しています。'); }
+  theMap.on('click', () => show(''));
+  document.getElementById('mapHere').onclick = () => {
+    if (!navigator.geolocation) { msg('この端末では現在地を使えません。'); return; }
+    msg('現在地を調べています…');
+    navigator.geolocation.getCurrentPosition(p => { msg(''); const ll = [p.coords.latitude, p.coords.longitude]; theMap.setView(ll, 13);
+      L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#2f80ed', fillOpacity: 1 }).addTo(theMap); },
+      () => msg('現在地を使えませんでした。スマホの設定で位置情報を許可してください。'), { enableHighAccuracy: true, timeout: 10000 });
+  };
 }
 
 function storeView(s) {
@@ -1000,13 +1084,14 @@ function route() {
   if (PAGE === 'chokubai' && !h.startsWith('store-')) return mievegiView();
   // 以前の住所（#mievegi・#apply）は、直売所の方へのページに移す
   if (PAGE === 'top' && (h === 'mievegi' || h === 'apply')) { location.replace('chokubai.html' + (h === 'apply' ? '#apply' : '')); return; }
+  if (h === 'map') return mapView();
   if (!state.stores.length) return;
   if (h.startsWith('store-')) { const s = state.stores.find(x => x.id === h.slice(6)); if (s) return storeView(s); }
   listView();
 }
 // 裏での更新（画像・営業時間の判定）：見ている場所を動かさずに描き直す。入力中・編集中は描き直さない
 function refresh() {
-  if (document.querySelector('form, .sheet, .lb')) return;
+  if (document.querySelector('form, .sheet, .lb') || location.hash === '#map') return;
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   const y = scrollY, sl = document.getElementById('sl'), x = sl ? sl.scrollLeft : 0;
   const duo = [...document.querySelectorAll('.duo')].map(d => d.scrollLeft);
