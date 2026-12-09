@@ -130,6 +130,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .mapcard b{font-size:17px}.mapcard small{color:#4d5b50}.mapcard .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mapcard a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;font-weight:700;text-decoration:none;border:1.5px solid #1f5a32;color:#1f5a32}.mapcard a.go{background:#e0462c;border-color:#e0462c;color:#fff}
 .mapcard .x{position:absolute;right:6px;top:4px;width:40px;height:40px;border:0;background:none;font-size:20px;color:#18241b}
+.mapcard .rep{min-height:40px;border:0;background:none;color:#4d5b50;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.repf{display:flex;flex-direction:column;gap:6px;font-size:14px}.repf label{display:flex;align-items:center;gap:8px;min-height:36px}.repf input{width:20px;height:20px;accent-color:#1f5a32}
+.repf textarea{min-height:60px;padding:8px;border:1px solid #b9b2a4;border-radius:8px;font:inherit;font-size:15px}
+.repf .send{min-height:44px;border:0;border-radius:10px;background:#1f5a32;color:#fff;font:inherit;font-weight:700}.rmsg{margin:0;font-size:13px;font-weight:700;color:#b8321b}.rmsg:empty{display:none}
+.mapcard{max-height:75%;overflow:auto}
 .campin{width:34px;height:34px;border-radius:50%;background:#e0462c;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
 .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pthumbs button{padding:0;border:0;background:none;cursor:zoom-in}.pthumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
 .lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;border:0;background:rgba(0,0,0,.88);cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:6px}
@@ -580,6 +585,27 @@ function listView() {
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
 }
 
+// 「閉店している・情報が違う」の知らせ：運営にメールが届く。運営は管理画面で「地図から消す」を押すだけ
+function reportForm(c, d) {
+  const rows = c.querySelector('.row'), btn = c.querySelector('[data-rep]'); if (btn) btn.remove();
+  const f = document.createElement('div'); f.className = 'repf';
+  f.innerHTML = `<p style="margin:0;font-weight:700">どう違いますか？</p>
+    ${['閉店している', '場所が違う', '営業時間や内容が違う', 'その他'].map((t, i) => `<label><input type="radio" name="rk" value="${t}" ${i ? '' : 'checked'}>${t}</label>`).join('')}
+    <textarea maxlength="300" placeholder="くわしく（なくてもOK）"></textarea><button type="button" class="send">知らせる</button><p class="rmsg" role="status"></p>`;
+  rows.after(f);
+  f.querySelector('.send').onclick = async () => {
+    const k = (f.querySelector('input[name=rk]:checked') || {}).value || '', t = f.querySelector('textarea').value.trim(), b = f.querySelector('.send');
+    b.disabled = true; b.textContent = '送っています…';
+    try {
+      const r = await fetch(NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
+        _subject: `【見えベジ】地図の直売所の知らせ：${d.name}（${k}）`, _template: 'table', _captcha: 'false',
+        直売所: d.name, 住所: `${d.pref}${d.city}${d.addr}`, 内容: k, くわしく: t, ID: d.id,
+        地図から消すとき: new URL(`reports.html#hide=${encodeURIComponent(d.id)}`, location.href).href }) });
+      if (!r.ok) throw 0;
+      f.innerHTML = '<p class="rmsg" style="color:#1f5a32">ありがとうございます。運営で確認します。</p>';
+    } catch (e) { b.disabled = false; b.textContent = '知らせる'; f.querySelector('.rmsg').textContent = '送れませんでした。もう一度お試しください。'; }
+  };
+}
 /* ===== 地図で探す：チョクバイGO！に登録のすべての直売所（本番・読み取りのみ）＋カメラのある店を目立たせる ===== */
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 let mapLib = null, allDS = null, theMap = null;
@@ -601,10 +627,14 @@ async function loadAllDS() {
   try { localStorage.setItem('mvAllDS', JSON.stringify({ t: Date.now(), d: out })); } catch (e) {}
   return (allDS = out);
 }
+// 運営が地図から消した直売所（閉店などの知らせを受けて）
+async function loadHidden() {
+  try { const r = await fetch(`${DEVDOCS}/mievegiHidden/map`); if (!r.ok) return new Set(); return new Set(val(((await r.json()).fields || {}).ids) || []); } catch (e) { return new Set(); }
+}
 async function mapView() {
   app.innerHTML = `<div class="mapwrap"><div id="mapbox" role="application" aria-label="直売所の地図"></div>
     <div class="mapbar"><a href="#top">← 一覧へ</a><button type="button" id="mapHere">📍 現在地</button><span id="mapMsg" style="font-size:13px;font-weight:700;background:#fff;color:#18241b;padding:6px 10px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)">地図を読み込み中…</span></div>
-    <div class="maplegend" id="mapLegend"><span><i style="background:#e0462c"></i>今の売場が見られる直売所（見えベジ）</span><br><span><i style="background:#2f7d4a"></i>そのほかの直売所</span></div></div>`;
+    <div class="maplegend" id="mapLegend"><span><i style="background:#e0462c"></i>今の売場が見られる直売所（見えベジ）</span><br><span><i style="background:#8a948c"></i>そのほかの直売所（登録情報）</span></div></div>`;
   window.scrollTo(0, 0);
   // 画面の下まで地図にする（上の帯やヘッダーの高さを引く）
   const fit = () => { const w = document.querySelector('.mapwrap'); if (w) w.style.height = Math.max(420, innerHeight - w.getBoundingClientRect().top - scrollY) + 'px'; if (theMap) theMap.invalidateSize(); };
@@ -634,12 +664,16 @@ async function mapView() {
   if (cams.length) { const b = L.latLngBounds(cams.map(s => [s.lat, s.lng])); theMap.fitBounds(b, { padding: [40, 40], maxZoom: 13 }); }
   // すべての直売所
   try {
-    const all = await loadAllDS(); if (!document.getElementById('mapbox')) return;
+    const [all, hidden] = await Promise.all([loadAllDS(), loadHidden()]); if (!document.getElementById('mapbox')) return;
     const dot = L.layerGroup();
-    for (const d of all) { if (camIds.has(d.id)) continue;
-      L.circleMarker([d.lat, d.lng], { radius: 6, color: '#fff', weight: 1.5, fillColor: '#2f7d4a', fillOpacity: .9 })
-        .on('click', () => show(`<b>${esc(d.name)}</b><small>${esc(d.pref)}${esc(d.city)}${esc(d.addr)}${d.cat ? '・' + esc(d.cat) : ''}</small><small>この直売所には、まだ見えベジのカメラがありません。</small>
-          <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod&from=map">お店の情報</a><a class="go" href="${dir(d.lat, d.lng)}" target="_blank" rel="noopener">道順</a></div>`))
+    for (const d of all) { if (camIds.has(d.id) || hidden.has(d.id)) continue;
+      L.circleMarker([d.lat, d.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#8a948c', fillOpacity: .9 })
+        .on('click', () => { show(`<b>${esc(d.name)}</b><small>${esc(d.pref)}${esc(d.city)}${esc(d.addr)}${d.cat ? '・' + esc(d.cat) : ''}</small>
+          <small>チョクバイGO！に登録された情報です。閉店などで、今と違う場合があります。見えベジのカメラはまだありません。</small>
+          <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod&from=map">お店の情報</a><a class="go" href="${dir(d.lat, d.lng)}" target="_blank" rel="noopener">道順</a></div>
+          <button type="button" class="rep" data-rep="1">閉店している・情報が違うときは知らせる</button>`);
+          const c = document.querySelector('.mapcard');
+          c.querySelector('[data-rep]').onclick = () => reportForm(c, d); })
         .addTo(dot);
     }
     dot.addTo(theMap); camLayer.addTo(theMap);

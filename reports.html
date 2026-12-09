@@ -49,7 +49,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 const ST = { new: ['未対応', 'var(--red)'], working: ['対応中', 'var(--orange)'], done: ['解決済み', 'var(--green)'] };
-const S = { notices: {}, noteMsg: '', user: null, admin: false, reports: [], maint: [], links: [], stores: [], msg: '', unsub: null };
+const S = { hidden: [], hideMsg: '', hideId: (location.hash.match(/hide=([^&]+)/) || [])[1] || '', notices: {}, noteMsg: '', user: null, admin: false, reports: [], maint: [], links: [], stores: [], msg: '', unsub: null };
 
 function render() {
   if (!S.user) {
@@ -87,6 +87,13 @@ function render() {
     <section><h2>「調整中」を表示している直売所（${S.maint.length}店）</h2>
       ${S.maint.length ? S.maint.map(d => `<div class="rep"><div><p style="margin:0;font-weight:700">${esc(d.name)}</p><p class="note">${d.since ? fmt(d.since) + 'から' : ''}</p></div>
         <div class="btns"><button class="btn line" data-off="${esc(d.id)}">表示を解除する</button></div></div>`).join('') : '<p class="note">ありません。</p>'}</section>
+    <section id="hideSec"><h2>地図から消した直売所</h2>
+      <p class="note" style="margin-bottom:8px">お客さんから「閉店している」などの知らせがメールで届いたら、メールの「地図から消すとき」のリンクを押すと、ここにIDが入ります。「地図から消す」を押すと、地図に出なくなります。</p>
+      <div class="addf"><label class="w">直売所のID（知らせのメールに書いてあります）<input id="hideId" value="${esc(decodeURIComponent(S.hideId))}" placeholder="例：03LCRrQ4O1Ac5bcnnozW"></label></div>
+      <div class="btns" style="margin-top:6px"><button class="btn solid" data-hide="add">地図から消す</button></div>
+      ${S.hidden.length ? `<p class="note" style="margin-top:10px">いま地図から消している直売所：${S.hidden.length}か所</p><ul style="margin:6px 0 0;padding-left:18px">${S.hidden.map(id => `<li style="margin:4px 0">${esc(id)} <button class="btn line" style="min-height:32px;padding:0 10px;margin-left:6px" data-hide="del" data-id="${esc(id)}">地図に戻す</button></li>`).join('')}</ul>` : ''}
+      ${S.hideMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.hideMsg)}</p>` : ''}
+    </section>
     <section><h2>お知らせを出す</h2>
       <p class="note" style="margin-bottom:8px">書いて「出す」を押すと、すぐに表示されます。消すときは「消す」を押します。</p>
       ${[['public', '一般のお客さんへ（見えベジのトップの一番上に出ます）', '例：12月から、練馬区の直売所が3か所増えました'], ['owners', '直売所の方へ（専用リンクの画面の一番上に出ます）', '例：年末年始もカメラは動いています。休むときは「臨時休業」ボタンを押してください']].map(([k, l, ph]) => { const n = S.notices[k] || {}; return `
@@ -134,6 +141,7 @@ async function loadMaint() {
 async function loadLinks() {
   const [ls, ds, nt] = await Promise.all([db.collection('ownerLinks').get(), db.collection('directSales').get(), db.collection('mievegiNotice').get().catch(() => null)]);
   if (nt) { S.notices = {}; nt.docs.forEach(d => { S.notices[d.id] = d.data(); }); }
+  try { const h = await db.doc('mievegiHidden/map').get(); S.hidden = h.exists ? (h.data().ids || []) : []; } catch (e) {}
   S.links = ls.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   if (ds) S.stores = ds.docs.map(d => ({ id: d.id, name: d.data().name || d.id, pub: d.data().mievegiPublished === true, mine: !!d.data().mievegiCreated, addr: `${d.data().city || ''}${d.data().otherCityAddress || ''}` })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
 }
@@ -152,6 +160,15 @@ function watch() {
 
 app.addEventListener('click', async e => {
   const t = e.target;
+  if (t.dataset && t.dataset.hide) {
+    const add = t.dataset.hide === 'add', id = add ? document.getElementById('hideId').value.trim() : t.dataset.id;
+    if (!id) { S.hideMsg = '直売所のIDを入れてください。'; render(); return; }
+    const next = add ? [...new Set([...S.hidden, id])] : S.hidden.filter(x => x !== id);
+    t.disabled = true;
+    try { await db.doc('mievegiHidden/map').set({ ids: next, updatedAt: DEV.now() }); S.hidden = next; S.hideId = '';
+      S.hideMsg = add ? '地図から消しました。（' + id + '）' : '地図に戻しました。（' + id + '）'; }
+    catch (err) { S.hideMsg = '保存できませんでした。（' + err.code + '）'; }
+    render(); return; }
   if (t.dataset && t.dataset.notice) { const k = t.dataset.notice, clear = !!t.dataset.clear;
     const text = clear ? '' : document.getElementById('nt_' + k).value.trim().slice(0, 200);
     let link = clear ? '' : document.getElementById('nl_' + k).value.trim().slice(0, 300); if (link && !/^https?:\/\//.test(link)) link = 'https://' + link;
