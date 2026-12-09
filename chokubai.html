@@ -590,12 +590,15 @@ function loadLeaflet() {
 }
 async function loadAllDS() {
   if (allDS) return allDS;
+  // 1日はこの端末に覚えておき、本番のデータベースを読む回数（費用）を減らす
+  try { const c = JSON.parse(localStorage.getItem('mvAllDS') || 'null'); if (c && Date.now() - c.t < 864e5 && Array.isArray(c.d)) return (allDS = c.d); } catch (e) {}
   const base = 'https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/convenience/directSalesMinimized/directSales?pageSize=50';
   const r = await fetch(base); if (!r.ok) throw new Error(r.status);
   const out = [];
   for (const d of (await r.json()).documents || []) for (const v of ((d.fields || {}).directSales || {}).arrayValue?.values || []) {
     const o = val(v); if (o && o.location && o.location.latitude) out.push({ id: o.id, name: o.name || '', cat: o.category || '', pref: o.prefecture || '', city: o.city || '', addr: o.otherCityAddress || '', lat: o.location.latitude, lng: o.location.longitude });
   }
+  try { localStorage.setItem('mvAllDS', JSON.stringify({ t: Date.now(), d: out })); } catch (e) {}
   return (allDS = out);
 }
 async function mapView() {
