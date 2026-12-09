@@ -660,7 +660,7 @@ async function mapView() {
         <div class="row"><a class="go" href="#store-${esc(s.id)}">今の売場を見る</a><a href="${dir(s.lat, s.lng)}" target="_blank" rel="noopener">道順</a></div>`))
       .addTo(camLayer);
   }
-  if (cams.length) { const b = L.latLngBounds(cams.map(s => [s.lat, s.lng])); theMap.fitBounds(b, { padding: [40, 40], maxZoom: 13 }); }
+  if (cams.length) { const b = L.latLngBounds(cams.map(s => [s.lat, s.lng])); theMap.fitBounds(b, { padding: [40, 40], maxZoom: 13, animate: false }); }
   // すべての直売所
   try {
     const [all, hidden] = await Promise.all([loadAllDS(), loadHidden()]); if (!document.getElementById('mapbox')) return;
