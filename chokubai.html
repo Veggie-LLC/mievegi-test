@@ -606,7 +606,7 @@ async function mapView() {
   const msg = t => { const m = document.getElementById('mapMsg'); if (m) { m.textContent = t; m.style.display = t ? '' : 'none'; } };
   try { await loadLeaflet(); } catch (e) { msg('地図を読み込めませんでした。電波のよいところで開き直してください。'); return; }
   if (location.hash !== '#map') return;
-  const L = window.L, cams = state.stores.filter(s => s.location && s.location.latitude);
+  const L = window.L, cams = state.stores.filter(s => s.lat != null && s.lng != null);
   theMap = L.map('mapbox', { preferCanvas: true, zoomControl: false }).setView([35.70, 139.55], 11);
   L.control.zoom({ position: 'bottomright' }).addTo(theMap);
   L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>' }).addTo(theMap);
@@ -620,12 +620,12 @@ async function mapView() {
   const camLayer = L.layerGroup();
   for (const s of cams) {
     const live = isLiveNow(s), open = checkIfOpen(s);
-    L.marker([s.location.latitude, s.location.longitude], { icon: L.divIcon({ className: '', html: `<div class="campin" style="${live ? '' : 'background:#9a4a3c'}">📷</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 1000, title: s.name })
+    L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', html: `<div class="campin" style="${live ? '' : 'background:#9a4a3c'}">📷</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 1000, title: s.name })
       .on('click', () => show(`<b>${esc(s.name)}</b><small>${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}　${live ? '<span style="color:#e0462c;font-weight:700">● 今の売場が見られます</span>' : open ? '営業中' : '営業時間外'}</small>${sayOf(s.id) ? `<small>💬 ${esc(sayOf(s.id).text)}</small>` : ''}
-        <div class="row"><a class="go" href="#store-${esc(s.id)}">今の売場を見る</a><a href="${dir(s.location.latitude, s.location.longitude)}" target="_blank" rel="noopener">道順</a></div>`))
+        <div class="row"><a class="go" href="#store-${esc(s.id)}">今の売場を見る</a><a href="${dir(s.lat, s.lng)}" target="_blank" rel="noopener">道順</a></div>`))
       .addTo(camLayer);
   }
-  if (cams.length) { const b = L.latLngBounds(cams.map(s => [s.location.latitude, s.location.longitude])); theMap.fitBounds(b, { padding: [40, 40], maxZoom: 13 }); }
+  if (cams.length) { const b = L.latLngBounds(cams.map(s => [s.lat, s.lng])); theMap.fitBounds(b, { padding: [40, 40], maxZoom: 13 }); }
   // すべての直売所
   try {
     const all = await loadAllDS(); if (!document.getElementById('mapbox')) return;
