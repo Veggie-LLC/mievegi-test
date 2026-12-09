@@ -602,6 +602,9 @@ async function mapView() {
     <div class="mapbar"><a href="#top">← 一覧へ</a><button type="button" id="mapHere">📍 現在地</button><span id="mapMsg" style="font-size:13px;font-weight:700;background:#fff;color:#18241b;padding:6px 10px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)">地図を読み込み中…</span></div>
     <div class="maplegend" id="mapLegend"><span><i style="background:#e0462c"></i>今の売場が見られる直売所（見えベジ）</span><br><span><i style="background:#2f7d4a"></i>そのほかの直売所</span></div></div>`;
   window.scrollTo(0, 0);
+  // 画面の下まで地図にする（上の帯やヘッダーの高さを引く）
+  const fit = () => { const w = document.querySelector('.mapwrap'); if (w) w.style.height = Math.max(420, innerHeight - w.getBoundingClientRect().top - scrollY) + 'px'; if (theMap) theMap.invalidateSize(); };
+  fit(); addEventListener('resize', fit);
   const msg = t => { const m = document.getElementById('mapMsg'); if (m) { m.textContent = t; m.style.display = t ? '' : 'none'; } };
   try { await loadLeaflet(); } catch (e) { msg('地図を読み込めませんでした。電波のよいところで開き直してください。'); return; }
   if (location.hash !== '#map') return;
