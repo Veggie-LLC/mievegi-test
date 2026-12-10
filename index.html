@@ -331,6 +331,7 @@ function checkIfOpen(ds) {
   return false;
 }
 function checkIfCameraIsOpen(ds) {
+  if (ds.test && /[?&]camopen\b/.test(location.search)) return true; // テスト店の確認用：時間外でもカメラ画像を出す
   if (!ds.businessHours) return true;
   const b = getTodayHour(ds);
   if (b.inputType === InputHourType.is_24hrs || b.inputType === InputHourType.not_set) return true;
