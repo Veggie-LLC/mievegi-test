@@ -3,12 +3,13 @@
 set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y python3-opencv opencv-data
+systemctl stop mievegi-process.timer 2>/dev/null || true
 
 mkdir -p /opt/mievegi /var/www/mievegi/cam
 cat > /opt/mievegi/process.py <<'PY'
 #!/usr/bin/env python3
 # /srv/cam/in に届いた写真を処理して /var/www/mievegi/cam/<カメラID>/latest.jpg に置く
-import os, re, time, json, glob
+import os, re, time, json, glob, fcntl, sys
 import cv2
 IN = '/srv/cam/in'
 OUT = '/var/www/mievegi/cam'
@@ -31,6 +32,11 @@ def mosaic(img):
     return n
 
 def main():
+    lk = open('/tmp/mievegi-process.lock', 'w')
+    try:
+        fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
     files = sorted(glob.glob(os.path.join(IN, '*.jpg')), key=os.path.getmtime)
     now = time.time()
     for f in files:
@@ -43,13 +49,13 @@ def main():
             faces = mosaic(img)
             d = os.path.join(OUT, cam)
             os.makedirs(d, exist_ok=True)
-            tmp = os.path.join(d, '.latest.jpg')
+            tmp = os.path.join(d, 'tmp-%d.jpg' % os.getpid())
             cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 82])
             os.replace(tmp, os.path.join(d, 'latest.jpg'))
             info = {'camera': cam, 'updated': time.strftime('%Y-%m-%dT%H:%M:%S+09:00', time.localtime(os.path.getmtime(f))), 'faces': faces}
-            with open(os.path.join(d, '.status.json'), 'w') as fp:
+            with open(os.path.join(d, 'tmp-%d.json' % os.getpid()), 'w') as fp:
                 json.dump(info, fp)
-            os.replace(os.path.join(d, '.status.json'), os.path.join(d, 'status.json'))
+            os.replace(os.path.join(d, 'tmp-%d.json' % os.getpid()), os.path.join(d, 'status.json'))
         os.remove(f)  # 元の写真は残さない（人が写っている可能性があるため）
 
 if __name__ == '__main__':
