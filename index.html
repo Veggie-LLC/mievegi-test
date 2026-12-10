@@ -294,6 +294,9 @@ const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(d
 const storageUrl = (path, bust) => `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(path)}?alt=media${bust ? '&t=' + bust : ''}`;
 const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json'; // 画像の更新時刻（サーバー側で定期確認）
 const LIVE_API = 'https://mievegi-api.pages.dev/'; // 開いた瞬間に画像の更新時刻を調べる（Cloudflare）
+// 自社カメラサーバー（ソリッドのSIMカメラ → KAGOYA VPS → 顔モザイク → latest.jpg）
+const OWN_CAM = 'https://133-18-185-156.sslip.io/cam/';
+const TEST_CAM = OWN_CAM + '014140132/latest.jpg'; // テスト店に貸出カメラの画像を出す
 const STALE_MS = 60 * 60 * 1000; // 1時間以上更新がない画像はLIVEにしない
 const CLOSED_IMG = 'cameras/latest.jpg'; // 今のサイトと同じ「本日は終了しました」画像
 
@@ -1168,7 +1171,7 @@ async function load(withStatus = true) {
       const o = {}; for (const [k, y] of Object.entries(doc.fields || {})) o[k] = val(y);
       state.stores.push({ id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
         address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
-        businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: [], photos: [], added: true, test: id === DEV_STORE }); }
+        businessHours: o.businessHours || null, realtimeview: (id === DEV_STORE && !((o.realtimeview || {}).imagePath)) ? { imagePath: TEST_CAM } : (o.realtimeview || null), cameras: [], photos: [], added: true, test: id === DEV_STORE }); }
   } catch (e) {}
   await storyP;
   if (withStatus) await loadStatus();
@@ -1183,9 +1186,21 @@ async function loadStatus() {
     if (!r.ok) throw 0;
     const j = await r.json(); const stores = {};
     for (const ds of state.stores) stores[ds.id] = { shots: urlsOf(ds).map(u => ({ url: u, updated: j.times[u] || null })) };
-    state.status = { checkedAt: j.checkedAt, stores }; return;
+    state.status = { checkedAt: j.checkedAt, stores }; await ownCamTimes(urlsOf); return;
   } catch (e) {}
   try { const r = await fetch(STATUS_URL + '?t=' + Date.now()); state.status = r.ok ? await r.json() : null; } catch (e) { state.status = null; }
+  await ownCamTimes(urlsOf);
+}
+/* 自社カメラサーバーの画像は、隣の status.json に撮影時刻がある */
+async function ownCamTimes(urlsOf) {
+  const own = [...new Set(state.stores.flatMap(urlsOf).filter(u => u.startsWith(OWN_CAM)))];
+  if (!own.length) return;
+  const times = {};
+  await Promise.all(own.map(async u => { try { const r = await fetch(u.replace(/latest\.jpg$/, 'status.json') + '?t=' + Date.now()); if (r.ok) times[u] = (await r.json()).updated; } catch (e) {} }));
+  if (!state.status || !state.status.stores) state.status = { checkedAt: new Date().toISOString(), stores: {} };
+  for (const ds of state.stores) { const us = urlsOf(ds); if (!us.some(u => times[u])) continue;
+    const cur = state.status.stores[ds.id] || { shots: [] };
+    state.status.stores[ds.id] = { shots: us.map(u => ({ url: u, updated: times[u] || ((cur.shots.find(x => x.url === u) || {}).updated) || null })) }; }
 }
 
 app.addEventListener('click', e => {
