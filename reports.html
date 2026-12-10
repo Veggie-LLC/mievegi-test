@@ -44,12 +44,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
+<script src="cams.js?v=1"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
 const app = document.getElementById('app');
 const ST = { new: ['未対応', 'var(--red)'], working: ['対応中', 'var(--orange)'], done: ['解決済み', 'var(--green)'] };
-const S = { hidden: [], hideMsg: '', hideId: (location.hash.match(/hide=([^&]+)/) || [])[1] || '', notices: {}, noteMsg: '', user: null, admin: false, reports: [], maint: [], links: [], stores: [], msg: '', unsub: null };
+const S = { cams: {}, camTimes: {}, camMsg: '', hidden: [], hideMsg: '', hideId: (location.hash.match(/hide=([^&]+)/) || [])[1] || '', notices: {}, noteMsg: '', user: null, admin: false, reports: [], maint: [], links: [], stores: [], msg: '', unsub: null };
 
 function render() {
   if (!S.user) {
@@ -93,6 +94,18 @@ function render() {
       <div class="btns" style="margin-top:6px"><button class="btn solid" data-hide="add">地図から消す</button></div>
       ${S.hidden.length ? `<p class="note" style="margin-top:10px">いま地図から消している直売所：${S.hidden.length}か所</p><ul style="margin:6px 0 0;padding-left:18px">${S.hidden.map(id => `<li style="margin:4px 0">${esc(id)} <button class="btn line" style="min-height:32px;padding:0 10px;margin-left:6px" data-hide="del" data-id="${esc(id)}">地図に戻す</button></li>`).join('')}</ul>` : ''}
       ${S.hideMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.hideMsg)}</p>` : ''}
+    </section>
+    <section id="camSec"><h2>カメラとお店の結びつけ</h2>
+      <p class="note" style="margin-bottom:8px">見えベジカムを設置したら、ここでお店とカメラ番号を結びつけます。結びつけると、そのお店のページにカメラの写真（顔はモザイク）が5分ごとに出ます。カメラ番号は、カメラ本体のシールやViewlaのアプリに出る9けたの番号です（例：014140132）。1つのお店に2台以上あるときは「,」で区切ります。</p>
+      <div class="addf">
+        <label>お店<select id="camStore" style="min-height:44px;width:100%;font:15px 'Zen Kaku Gothic New',sans-serif;border:1px solid #b9b2a4;border-radius:10px;padding:0 8px"><option value="">（一覧から選ぶ）</option>${S.stores.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></label>
+        <label>または お店のID（見えベジのお店のページのURLの最後）<input id="camStoreId" placeholder="例：03LCRrQ4O1Ac5bcnnozW"></label>
+        <label class="w">カメラ番号<input id="camNo" inputmode="numeric" placeholder="例：014140132"></label>
+      </div>
+      <div class="btns" style="margin-top:6px"><button class="btn solid" data-cam="add">結びつける</button></div>
+      ${Object.keys(S.cams).length ? `<p class="note" style="margin-top:10px">いま結びついているカメラ：${Object.keys(S.cams).length}店</p>` + Object.entries(S.cams).map(([id, no]) => { const nm = (S.stores.find(d => d.id === id) || {}).name || id; const tm = (no.split(',').map(n => S.camTimes[n.trim()]).filter(Boolean)[0]); return `<div class="rep"><div style="flex:1 1 320px;min-width:0"><p style="margin:0;font-weight:700">${esc(nm)}</p><p class="note">カメラ番号：${esc(no)}　${tm ? '最新の写真：' + esc(tm.replace('T', ' ').slice(0, 16)) : '<span style="color:var(--red)">まだ写真が届いていません</span>'}</p></div>
+        <div class="btns"><a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="./?camopen#store-${encodeURIComponent(id)}" target="_blank" rel="noopener">お店のページ</a><button class="btn line" data-cam="del" data-id="${esc(id)}">外す</button></div></div>`; }).join('') : '<p class="note" style="margin-top:8px">まだ結びついているカメラはありません。</p>'}
+      ${S.camMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.camMsg)}</p>` : ''}
     </section>
     <section><h2>お知らせを出す</h2>
       <p class="note" style="margin-bottom:8px">書いて「出す」を押すと、すぐに表示されます。消すときは「消す」を押します。</p>
@@ -142,8 +155,17 @@ async function loadLinks() {
   const [ls, ds, nt] = await Promise.all([db.collection('ownerLinks').get(), db.collection('directSales').get(), db.collection('mievegiNotice').get().catch(() => null)]);
   if (nt) { S.notices = {}; nt.docs.forEach(d => { S.notices[d.id] = d.data(); }); }
   try { const h = await db.doc('mievegiHidden/map').get(); S.hidden = h.exists ? (h.data().ids || []) : []; } catch (e) {}
+  try { const c = await db.doc('mievegiCams/map').get(); S.cams = c.exists ? (c.data().cams || {}) : {}; } catch (e) {}
+  camTimes();
   S.links = ls.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   if (ds) S.stores = ds.docs.map(d => ({ id: d.id, name: d.data().name || d.id, pub: d.data().mievegiPublished === true, mine: !!d.data().mievegiCreated, addr: `${d.data().city || ''}${d.data().otherCityAddress || ''}` })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+}
+// 自社カメラサーバーから各カメラの最新の撮影時刻を読む
+async function camTimes() {
+  const nos = [...new Set(Object.values(S.cams || {}).flatMap(v => String(v).split(',').map(x => x.trim()).filter(Boolean)))];
+  let changed = false;
+  await Promise.all(nos.map(async n => { try { const r = await fetch(MIEVEGI_CAMS.statusUrl(n) + '?t=' + Date.now()); if (r.ok) { const j = await r.json(); if (S.camTimes[n] !== j.updated) { S.camTimes[n] = j.updated; changed = true; } } } catch (e) {} }));
+  if (changed) render();
 }
 const linkUrl = key => new URL('owner.html#k=' + key, location.href).href;
 function newKey() { const a = new Uint8Array(24); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -160,6 +182,20 @@ function watch() {
 
 app.addEventListener('click', async e => {
   const t = e.target;
+  if (t.dataset && t.dataset.cam) {
+    const add = t.dataset.cam === 'add';
+    const id = add ? (document.getElementById('camStoreId').value.trim() || document.getElementById('camStore').value) : t.dataset.id;
+    const no = add ? MIEVEGI_CAMS.ids(document.getElementById('camNo').value).join(',') : '';
+    if (!id) { S.camMsg = 'お店を選ぶか、お店のIDを入れてください。'; render(); return; }
+    if (add && !no) { S.camMsg = 'カメラ番号（数字）を入れてください。'; render(); return; }
+    if (!add && !confirm('このお店からカメラを外しますか？')) return;
+    const next = { ...S.cams }; if (add) next[id] = no; else delete next[id];
+    t.disabled = true;
+    try { await db.doc('mievegiCams/map').set({ cams: next, updatedAt: DEV.now() }); S.cams = next;
+      const nm = (S.stores.find(d => d.id === id) || {}).name || id;
+      S.camMsg = add ? nm + ' にカメラ ' + no + ' を結びつけました。' : nm + ' からカメラを外しました。'; camTimes(); }
+    catch (err) { S.camMsg = '保存できませんでした。（' + err.code + '）'; }
+    render(); return; }
   if (t.dataset && t.dataset.hide) {
     const add = t.dataset.hide === 'add', id = add ? document.getElementById('hideId').value.trim() : t.dataset.id;
     if (!id) { S.hideMsg = '直売所のIDを入れてください。'; render(); return; }

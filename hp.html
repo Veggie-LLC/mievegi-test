@@ -99,6 +99,7 @@ footer p{margin:0;display:inline-flex;align-items:center;gap:6px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
+<script src="cams.js?v=1"></script>
 <script src="tags.js?v=6"></script>
 <script>
 {
@@ -302,6 +303,7 @@ async function load() {
   try {
     DATA = PROD ? await loadProd() : await loadDev();
     if (!DATA) { app.innerHTML = '<p class="note" style="padding:16px">お店が見つかりません。</p>'; return; }
+    try { MIEVEGI_CAMS.apply(DATA.ds, await MIEVEGI_CAMS.load()); } catch (e) {}
     render(DATA);
   } catch (e) { app.innerHTML = '<p class="note" style="padding:16px">読み込めませんでした。少し待ってから開き直してください。</p>'; return; }
   if (!PROD) {

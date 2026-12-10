@@ -271,6 +271,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
 <script src="tags.js?v=6"></script>
+<script src="cams.js?v=1"></script>
 </head>
 <body>
 <p class="test">テスト版です。本番のサイト（veggie.co.jp）とは別のページです。</p>
@@ -297,7 +298,6 @@ const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/st
 const LIVE_API = 'https://mievegi-api.pages.dev/'; // 開いた瞬間に画像の更新時刻を調べる（Cloudflare）
 // 自社カメラサーバー（ソリッドのSIMカメラ → KAGOYA VPS → 顔モザイク → latest.jpg）
 const OWN_CAM = 'https://133-18-185-156.sslip.io/cam/';
-const TEST_CAM = OWN_CAM + '014140132/latest.jpg'; // テスト店に貸出カメラの画像を出す
 const STALE_MS = 60 * 60 * 1000; // 1時間以上更新がない画像はLIVEにしない
 const CLOSED_IMG = 'cameras/latest.jpg'; // 今のサイトと同じ「本日は終了しました」画像
 
@@ -1147,11 +1147,14 @@ function refresh() {
 }
 
 async function load(withStatus = true) {
-  const ids = window.MIEVEGI_STORE_IDS || [];
+  let ids = window.MIEVEGI_STORE_IDS || [];
+  const camsP = window.MIEVEGI_CAMS ? MIEVEGI_CAMS.load() : Promise.resolve({});
   // 本番の店・追加した店・テスト用の店の読み込みを同時に始める（順番に待たない）
   const addedP = fetch('https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents:runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'directSales' }], where: { fieldFilter: { field: { fieldPath: 'mievegiPublished' }, op: 'EQUAL', value: { booleanValue: true } } }, limit: 200 } }) }).then(r => r.json()).catch(() => []);
   const storyP = Promise.all([loadDevStory(), loadSays(), loadNotice(), loadTags()]).catch(() => {});
+  // カメラを結びつけた本番のお店も一覧に入れる（新しく見えベジカムを付けたお店）
+  try { ids = [...new Set([...ids, ...Object.keys(await camsP)])]; } catch (e) {}
   const res = await fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
   const rows = await res.json();
@@ -1173,9 +1176,11 @@ async function load(withStatus = true) {
       const o = {}; for (const [k, y] of Object.entries(doc.fields || {})) o[k] = val(y);
       state.stores.push({ id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
         address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
-        businessHours: o.businessHours || null, realtimeview: (id === DEV_STORE && !((o.realtimeview || {}).imagePath)) ? { imagePath: TEST_CAM } : (o.realtimeview || null), cameras: [], photos: [], added: true, test: id === DEV_STORE }); }
+        businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: [], photos: [], added: true, test: id === DEV_STORE }); }
   } catch (e) {}
   await storyP;
+  // 運営が管理画面で結びつけた自社カメラの画像を出す
+  try { const cams = await camsP; state.stores.forEach(ds => MIEVEGI_CAMS.apply(ds, cams)); } catch (e) {}
   if (withStatus) await loadStatus();
   state.loadedAt = new Date();
 }

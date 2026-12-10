@@ -59,6 +59,7 @@ main{padding-bottom:96px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
 <script src="tags.js?v=6"></script>
+<script src="cams.js?v=1"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -460,6 +461,7 @@ async function start() {
     S.claim.catch(() => {});
     const [d] = await Promise.all([db.doc('directSales/' + S.link.directSaleId).get(), loadState()]);
     S.ds = d.exists ? { id: d.id, ...d.data() } : { id: S.link.directSaleId, name: S.link.storeName };
+    try { MIEVEGI_CAMS.apply(S.ds, await MIEVEGI_CAMS.load()); } catch (e) {}
     // 写真は重いので後から（「発信」タブで使う）
     loadPhotos().then(() => { if (S.mode === 'view') { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
     loadViews().then(() => { if (S.mode === 'view') { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
