@@ -996,8 +996,8 @@ function mievegiView() {
   <section class="sec"><h2 class="lp-h">はじめるまで 3ステップ</h2>
     <div class="lp-steps">
       <div><span class="lp-num">1</span><span class="lp-ic">${ico('box', 40)}</span><b>届く</b><span>設定済み・SIM入り</span></div>
-      <div><span class="lp-num">2</span><span class="lp-ic">${ico('plug', 40)}</span><b>電源を挿す</b><span>売場の上の方に置く</span></div>
-      <div><span class="lp-num">3</span><span class="lp-ic">${ico('phone', 40)}</span><b>すぐ見える</b><span>専用リンクを送ります</span></div>
+      <div><span class="lp-num">2</span><span class="lp-ic">${ico('plug', 40)}</span><b>電源を挿す</b><span>棚に向けて置くだけ</span></div>
+      <div><span class="lp-num">3</span><span class="lp-ic">${ico('phone', 40)}</span><b>すぐ見える</b><span>向きはお電話で一緒に確認</span></div>
     </div></section>
 
   <section class="sec"><h2 class="lp-h">できること</h2>
@@ -1033,7 +1033,9 @@ function mievegiView() {
     <p class="note" style="margin:8px 0 0">カメラ代は、下のフォームかLINEからご相談いただいた方に、機種ごとにお送りします。毎月の料金はどの機種も同じです（通信・一覧への掲載・お店のページ・店頭QR看板込み）。</p></section>
 
   <section class="sec"><h2 class="lp-h">よくある質問</h2><div class="qa">
-    <details><summary>設置に来てもらえますか？</summary><p>設定済みで届くので、置いて電源を挿すだけです。置き場所は写真を見ながら電話やLINEでご案内します。</p></details>
+    <details><summary>設置に来てもらえますか？</summary><p>来なくても大丈夫です。SIMの差し込み、設定、お店のページの登録まで、こちらで済ませてからお届けします。お客様は、コンセントに挿して棚に向けて置くだけです。置いた日に、こちらで映り方を見ながら、向きを電話やLINEでご案内します。</p></details>
+    <details><summary>パソコンやWi-Fi、むずかしい設定は必要ですか？</summary><p>いりません。カメラにSIMが入っていて、携帯電話の電波で写真を送ります。必要なのはコンセントだけです。</p></details>
+    <details><summary>電波の弱い場所でも使えますか？</summary><p>売場でスマホの電波（4G）が入れば、ほぼ使えます。心配なときは、お申し込みのときに「電波が弱い」と選んでください。事前に確認します。</p></details>
     <details><summary>お客さんの顔は映りませんか？</summary><p>棚を上から写します。人が映っても、顔にモザイクをかけてから公開します。</p></details>
     <details><summary>営業時間の外は？</summary><p>営業時間に合わせて自動で切り替わります。開店前から見せることもできます。</p></details></div></section>
 
@@ -1048,6 +1050,7 @@ function mievegiView() {
       <label>メールアドレス<input id="ml" type="email" autocomplete="email" maxlength="80"></label>
       <details class="lp-more"><summary>もっと伝える（なくてもOK）</summary>
         <label>都道府県・市区町村<input id="ad" maxlength="60" placeholder="例：東京都西東京市"></label>
+        <label>売場でスマホの電波は入りますか？<select class="f" id="sig"><option selected>わからない</option><option>よく入る</option><option>弱い・入りにくい</option></select></label>
         <label>カメラの台数<select class="f" id="qty"><option>1台</option><option>2台</option><option>3台以上</option><option>まだわからない</option></select></label>
         <label>聞きたいこと<textarea id="msg" rows="3" maxlength="600"></textarea></label></details>
       <p class="err" id="er" role="alert"></p>
@@ -1076,7 +1079,7 @@ function mievegiView() {
     if (v('ml') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('ml'))) { er.textContent = 'メールアドレスの形を確かめてください。'; return; }
     er.textContent = ''; bt.disabled = true; bt.textContent = '送っています…';
     const S = x => ({ stringValue: x });
-    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), model: S(v('mdl')), tel: S(v('tel')), mail: S(v('ml')), message: S((WHO ? '【' + WHO + '】' : '') + v('msg')),
+    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), model: S(v('mdl')), tel: S(v('tel')), mail: S(v('ml')), message: S((WHO ? '【' + WHO + '】' : '') + '【電波:' + v('sig') + '】' + v('msg')),
       status: S('new'), createdAt: { timestampValue: new Date().toISOString() } };
     try {
       const r = await fetch(`${DEV_FS}/cameraApplications?key=${DEV_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
@@ -1084,7 +1087,7 @@ function mievegiView() {
       // 運営へメールで知らせる（FormSubmit）。届かなくても申し込み自体は保存済み
       fetch(NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
         _subject: `【見えベジ】カメラの申し込み：${v('sh')}`, _template: 'table', _captcha: 'false',
-        お名前: v('nm'), 直売所: v('sh'), 種別: WHO || '', 地域: v('ad'), 台数: v('qty'), 機種: v('mdl'), 電話: v('tel'), メール: v('ml'), ご相談: v('msg') }) }).catch(() => {});
+        お名前: v('nm'), 直売所: v('sh'), 種別: WHO || '', 地域: v('ad'), 台数: v('qty'), 機種: v('mdl'), 電話: v('tel'), メール: v('ml'), 電波: v('sig'), ご相談: v('msg') }) }).catch(() => {});
       form.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true);
       bt.textContent = '送りました';
       ok.innerHTML = '<b>ありがとうございます。受け付けました。</b><br>2営業日以内に、Veggie株式会社からご連絡します。';
