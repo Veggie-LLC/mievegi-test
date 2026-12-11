@@ -8,7 +8,7 @@
   function load() {
     if (!p) p = fetch(DOC).then(r => r.ok ? r.json() : null).then(j => {
       const m = (j && j.fields && j.fields.cams && j.fields.cams.mapValue && j.fields.cams.mapValue.fields) || {};
-      const out = {}; for (const [k, v] of Object.entries(m)) { const s = (v.stringValue || '').trim(); if (s) out[k] = s; }
+      const out = {}; for (const [k, v] of Object.entries(m)) { const s = (v.stringValue || '').trim(); if (s && /^[A-Za-z0-9]{15,40}$/.test(k)) out[k] = s; }
       return out;
     }).catch(() => ({}));
     return p;

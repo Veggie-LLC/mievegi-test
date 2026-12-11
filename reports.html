@@ -44,7 +44,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
-<script src="cams.js?v=1"></script>
+<script src="cams.js?v=2"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -184,12 +184,16 @@ app.addEventListener('click', async e => {
   const t = e.target;
   if (t.dataset && t.dataset.cam) {
     const add = t.dataset.cam === 'add';
-    const id = add ? (document.getElementById('camStoreId').value.trim() || document.getElementById('camStore').value) : t.dataset.id;
+    let id = add ? (document.getElementById('camStoreId').value.trim() || document.getElementById('camStore').value) : t.dataset.id;
+    if (add && id) { const m = id.match(/store-([A-Za-z0-9]+)/); if (m) id = m[1];
+      const norm = x => String(x || '').replace(/[\s（）()]|テスト店/g, '');
+      if (!/^[A-Za-z0-9]{15,40}$/.test(id)) { const hit = S.stores.find(d => norm(d.name) === norm(id)); if (hit) id = hit.id; }
+      if (!/^[A-Za-z0-9]{15,40}$/.test(id)) { S.camMsg = 'お店が見つかりません。一覧から選ぶか、お店のページのURLの最後の英数字（IDといいます）を入れてください。'; render(); return; } }
     const no = add ? MIEVEGI_CAMS.ids(document.getElementById('camNo').value).join(',') : '';
     if (!id) { S.camMsg = 'お店を選ぶか、お店のIDを入れてください。'; render(); return; }
     if (add && !no) { S.camMsg = 'カメラ番号（数字）を入れてください。'; render(); return; }
     if (!add && !confirm('このお店からカメラを外しますか？')) return;
-    const next = { ...S.cams }; if (add) next[id] = no; else delete next[id];
+    const next = {}; for (const [k, v] of Object.entries(S.cams)) if (/^[A-Za-z0-9]{15,40}$/.test(k)) next[k] = v; if (add) next[id] = no; else delete next[id];
     t.disabled = true;
     try { await db.doc('mievegiCams/map').set({ cams: next, updatedAt: DEV.now() }); S.cams = next;
       const nm = (S.stores.find(d => d.id === id) || {}).name || id;
