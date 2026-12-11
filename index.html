@@ -443,6 +443,16 @@ const DAYS = ['日','月','火','水','木','金','土'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const app = document.getElementById('app');
 const state = { stores: [], filter: 'all', city: '', here: null, msg: '', bust: Date.now(), loadedAt: new Date() };
+// 近い順：前に使った現在地を覚えておき、初めての方には一覧を開いたときに一度だけ現在地を聞く
+try { const h = JSON.parse(localStorage.getItem('mvHere') || 'null'); if (h && h.lat) state.here = { lat: h.lat, lng: h.lng }; } catch (e) {}
+function setHere(p) { state.here = { lat: p.coords.latitude, lng: p.coords.longitude }; try { localStorage.setItem('mvHere', JSON.stringify(state.here)); localStorage.removeItem('mvGeoNo'); } catch (e) {} }
+let geoAsked = false;
+function autoNear() {
+  if (geoAsked || !navigator.geolocation) return; geoAsked = true;
+  try { if (localStorage.getItem('mvGeoNo')) return; } catch (e) {}
+  try { navigator.geolocation.getCurrentPosition(p => { setHere(p); if (!location.hash.startsWith('#store-') && location.hash !== '#map') refresh(); },
+    err => { if (err && err.code === 1) try { localStorage.setItem('mvGeoNo', '1'); } catch (e) {} }, { timeout: 10000, maximumAge: 6e5 }); } catch (e) {}
+}
 
 const hourText = b => !b ? '未設定' : b.inputType === InputHourType.is_open ? `${b.dayHour.start}〜${b.dayHour.end}`
   : b.inputType === InputHourType.is_24hrs ? '24時間' : b.inputType === InputHourType.is_closed ? '休業' : '未設定';
@@ -574,7 +584,7 @@ function listView() {
   const cities = [...new Set(S.map(s => s.city).filter(Boolean))];
   let rows = S.filter(s => (!state.city || s.city === state.city)
     && (state.filter !== 'live' || isLiveNow(s)) && (state.filter !== 'open' || checkIfOpen(s)));
-  if (state.here) rows = rows.slice().sort((a, b) => km(state.here, a) - km(state.here, b));
+  if (state.here) { const d = x => (x.lat && x.lng) ? km(state.here, x) : 1e9; rows = rows.slice().sort((a, b) => d(a) - d(b)); }
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `${noticeHtml()}
@@ -586,6 +596,7 @@ function listView() {
   ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml() : ''}
   <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
+  autoNear();
 }
 
 // 「閉店している・情報が違う」の知らせ：運営にメールが届く。運営は管理画面で「地図から消す」を押すだけ
@@ -1233,7 +1244,7 @@ app.addEventListener('click', e => {
   if (d) { const sl = document.getElementById('sl'); sl.children[+d.dataset.shot].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' }); return; }
   if (e.target.id === 'near') {
     try {
-      navigator.geolocation.getCurrentPosition(p => { state.here = { lat: p.coords.latitude, lng: p.coords.longitude }; state.msg = ''; listView(); },
+      navigator.geolocation.getCurrentPosition(p => { setHere(p); state.msg = ''; listView(); },
         () => { state.msg = '現在地を使えませんでした。地域で選んでください。'; listView(); }, { timeout: 8000 });
     } catch (err) { state.msg = '現在地を使えませんでした。地域で選んでください。'; listView(); }
   }
