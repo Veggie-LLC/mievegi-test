@@ -7,6 +7,7 @@ import re, shutil, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 out = pathlib.Path(sys.argv[1]).resolve()
 TEST = 'https://veggie-llc.github.io/mievegi-test/'
+PRIVACY = 'https://docs.google.com/document/d/1-iEbkh0vGpKU9Lza1iSMR4xVcvpbLMOvKLxCqj1vnbk/edit?usp=sharing'
 s = (root / 'index.html').read_text()
 
 
@@ -24,11 +25,14 @@ s = re.sub(r'<meta name="description" content="[^"]*">',
            '<meta property="og:title" content="見えベジカム｜置くだけで、売場がスマホに">\n'
            '<meta property="og:description" content="工事なし・Wi-Fiなし。届いたら電源を挿すだけの売場カメラ。">\n'
            '<meta property="og:url" content="https://mievegi.com/camera.html">\n'
-           '<meta property="og:type" content="website">', s, count=1)
+           '<meta property="og:type" content="website">\n'
+           '<meta property="og:image" content="https://mievegi.com/ogp.png">\n'
+           '<meta name="twitter:card" content="summary_large_image">', s, count=1)
 s = re.sub(r'<p class="test">[^<]*</p>\n', '', s, count=1)
 # いつもカメラ販売ページとして動かす
 rep("const PAGE = /chokubai\\.html$/.test(location.pathname) ? 'chokubai' : 'top';", "const PAGE = 'chokubai';")
 rep('<a class="pill" href="chokubai.html">直売所の方へ</a>', '<a class="pill" href="#apply">申し込む</a>')
+rep('  <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>', '  <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>\n  <div style="margin-top:8px;font-size:12px"><a href="https://www.veggiejapan.com/tokushoho.html">特定商取引法に基づく表記</a>　<a href="' + PRIVACY + '">プライバシーポリシー</a></div>')
 rep('<nav><a href="./">売場をみる</a><a href="chokubai.html">直売所の方へ</a></nav>',
     '<nav><a href="./">見えベジ（近日公開）</a><a href="camera.html">見えベジカム</a><a href="https://www.veggiejapan.com/">運営会社</a></nav>')
 s = re.sub(r'\n  <div style="margin-top:10px;font-size:12px"><a href="reports.html"[^\n]*</div>', '', s, count=1)
