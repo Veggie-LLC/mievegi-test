@@ -89,10 +89,10 @@ ExecStart=/usr/bin/python3 /opt/mievegi/mirror.py
 X
 cat > /etc/systemd/system/mievegi-mirror.timer <<'X'
 [Unit]
-Description=run mievegi mirror every 60s
+Description=run mievegi mirror every 120s
 [Timer]
 OnBootSec=40
-OnUnitActiveSec=60
+OnUnitActiveSec=120
 AccuracySec=5
 [Install]
 WantedBy=timers.target
