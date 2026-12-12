@@ -33,6 +33,7 @@ rep('<nav><a href="./">売場をみる</a><a href="chokubai.html">直売所の�
     '<nav><a href="./">見えベジ（近日公開）</a><a href="camera.html">見えベジカム</a><a href="https://www.veggiejapan.com/">運営会社</a></nav>')
 s = re.sub(r'\n  <div style="margin-top:10px;font-size:12px"><a href="reports.html"[^\n]*</div>', '', s, count=1)
 rep('href="./#store-${live.id}"', 'href="#store-${live.id}"')
+rep("if (pl) { pl.href = './'; pl.textContent = '売場をみる'; }", "if (pl) { pl.href = '#apply'; pl.textContent = '申し込む'; }")
 # お店のページ・店主ページはテスト版のものを使う（見本表示）
 s = s.replace('href="hp.html?id=', 'href="' + TEST + 'hp.html?sample=1&id=')
 s = s.replace('href="owner.html#', 'href="' + TEST + 'owner.html#')
