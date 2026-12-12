@@ -272,6 +272,15 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 <script src="stores.js"></script>
 <script src="tags.js?v=6"></script>
 <script src="cams.js?v=3"></script>
+<style>
+html.embed body{background:transparent;margin:0}
+html.embed .test,html.embed header,html.embed footer{display:none!important}
+html.embed main#app{max-width:none;padding:0;margin:0}
+html.embed .hero{display:block;padding:0;background:none;min-height:0}
+html.embed .peek{display:block!important}
+html.embed .peek .cap,html.embed .peek .cap b{color:#16201a!important}
+</style>
+<script>if(new URLSearchParams(location.search).get('embed')==='peek')document.documentElement.classList.add('embed');</script>
 </head>
 <body>
 <p class="test">テスト版です。本番のサイト（veggie.co.jp）とは別のページです。</p>
@@ -1139,6 +1148,13 @@ const PAGE = /chokubai\.html$/.test(location.pathname) ? 'chokubai' : 'top';
 if (PAGE === 'chokubai') { const pl = document.querySelector('header a.pill'), lg = document.querySelector('header a.logo');
   if (pl) { pl.href = './'; pl.textContent = '売場をみる'; } if (lg) lg.href = './'; }
 function route() {
+  // 本社ホームページなどに「今の売場」だけを埋め込む（見えベジのトップの右側と同じもの）
+  if (document.documentElement.classList.contains('embed')) {
+    if (!state.stores.length) return;
+    app.innerHTML = `<section class="hero">${peekHtml()}</section>`;
+    app.querySelectorAll('a.peek').forEach(a => { a.href = location.origin + location.pathname + a.getAttribute('href'); a.target = '_top'; });
+    return;
+  }
   const h = location.hash.replace('#', '');
   // 直売所の方へ：売場の情報を待たずにすぐ出す
   if (PAGE === 'chokubai' && !h.startsWith('store-')) return mievegiView();
@@ -1280,7 +1296,7 @@ setInterval(() => {
   const live = state.stores.filter(isLiveNow).length;
   if (live === 1 || (live === 0 && storyStores().length < 2)) return;
   state.peek = (state.peek || 0) + 1;
-  const el = document.querySelector('.hero .peek'); if (el) el.outerHTML = peekHtml();
+  const el = document.querySelector('.hero .peek'); if (el) { if (document.documentElement.classList.contains('embed')) route(); else el.outerHTML = peekHtml(); }
 }, 6000);
 
 if (PAGE === 'chokubai') route();

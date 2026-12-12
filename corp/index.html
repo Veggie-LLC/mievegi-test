@@ -35,6 +35,7 @@ h3{font-size:20px;margin:0 0 8px}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:999px;font-weight:700;text-decoration:none;border:2px solid #111}
 .btn.solid{background:#111;color:#fff}.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.peekbox iframe{display:block;width:100%;aspect-ratio:4/3.55;border:0;background:transparent}
 .live{position:relative;border-radius:20px;overflow:hidden;background:#222;aspect-ratio:16/10;box-shadow:0 20px 50px rgba(0,0,0,.18)}
 .live img{width:100%;height:100%;object-fit:cover;display:block}
 .live .lv{position:absolute;top:12px;left:12px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
@@ -107,7 +108,7 @@ footer .cp{width:100%;color:#888;font-size:12px}
     <p class="lead">売場が見えるカメラ「見えベジ」と、毎日新しくなる農家さんのホームページ。スマホの向こうのお客さんに、今日の畑と売場を届けます。</p>
     <div class="btns"><a class="btn solid" href="#hp">ホームページ制作を見る</a><a class="btn" href="#mievegi">見えベジを見る</a></div>
   </div>
-  <div class="live"><img id="liveImg" src="https://agricam-dev.s3.ap-northeast-1.amazonaws.com/26031602V1%E3%81%86%E3%81%A1%E3%81%A7%E8%BE%B2%E5%9C%92LTE/latest.jpg" alt="見えベジのカメラが写した、うちで農園直売所の売場"><span class="lv">● LIVE</span><p class="cap" id="liveCap">府中市「うちで農園直売所」の、いまの売場（見えベジのカメラ）</p></div>
+  <div class="peekbox"><iframe src="../?embed=peek" title="見えベジ いまの売場" loading="eager"></iframe></div>
 </div></section>
 
 <section id="service" style="padding-top:24px"><div class="in">
@@ -211,11 +212,6 @@ footer .cp{width:100%;color:#888;font-size:12px}
 </div></footer>
 
 <script>
-// 売場の写真を5分ごとに新しくする
-(function(){ const img=document.getElementById('liveImg'), src=img.src.split('?')[0];
-  const tick=()=>{ img.src=src+'?t='+Date.now(); };
-  tick(); setInterval(tick,300000); img.onerror=()=>{ img.parentNode.style.display='none'; };
-})();
 // お問い合わせ：info@veggiejapan.com にメールで届く
 document.getElementById('f').addEventListener('submit', async e=>{ e.preventDefault();
   const v=id=>document.getElementById(id).value.trim(), er=document.getElementById('er'), ok=document.getElementById('ok'), b=document.getElementById('send');
