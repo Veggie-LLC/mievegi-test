@@ -112,6 +112,7 @@ const BUCKET = PROD ? 'veggielcc-production.appspot.com' : 'veggielcc-developmen
 document.getElementById('testNote').textContent = PROD
   ? 'テスト版の見本です。本番のお店の情報と写真を読み取って表示しているだけで、何も書き換えません。'
   : 'テスト版です。テスト用のデータベースの内容を表示しています。';
+if (q.get('sample') === '1') document.getElementById('testNote').remove(); // 会社サイトに埋め込む見本
 if (['soil', 'sky'].includes(q.get('theme'))) document.documentElement.dataset.theme = q.get('theme');
 const esc = DEV.esc;
 const storageUrl = p => /^(https?:|data:)/.test(p) ? p : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media`;
@@ -173,6 +174,7 @@ async function loadDev() {
 
 // 左上の「戻る」：直売所の方のページから来たときはそこへ、それ以外は見えベジの一覧へ
 function backLink() {
+  if (new URLSearchParams(location.search).get('sample') === '1') return '';
   const fromOwner = new URLSearchParams(location.search).get('from') === 'owner';
   const st = 'display:inline-flex;align-items:center;gap:2px;flex:none;min-height:44px;padding:0 10px 0 4px;margin-left:-4px;border-radius:999px;color:var(--green);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap';
   const arrow = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
