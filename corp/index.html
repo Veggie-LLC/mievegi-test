@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veggie株式会社｜直売所と農家を、見える化で元気に</title>
+<meta name="description" content="Veggie株式会社は、売場が見えるカメラ「見えベジ」と、毎日新しくなる農家さんのホームページ制作で、直売所と農家を応援しています。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16201a;--sub:#5b665e;--line:#e3e0d8;--bg:#faf8f3;--card:#fff;--green:#1f5a32;--leaf:#cfe5c6;--red:#e0462c;--soil:#8a5a2b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:'Zen Kaku Gothic New',system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.8;font-size:16px}
+a{color:inherit}
+.test{background:#fff3c4;text-align:center;font-size:13px;padding:6px 12px}
+header{position:sticky;top:0;z-index:10;background:rgba(250,248,243,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hin{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:12px 20px}
+.word{font-weight:900;font-size:24px;letter-spacing:.02em;text-decoration:none;color:#111}
+.word small{font-size:12px;font-weight:700;color:var(--sub);margin-left:8px;letter-spacing:0}
+nav{margin-left:auto;display:flex;gap:18px;font-size:14px;font-weight:700}
+nav a{text-decoration:none;color:var(--sub)}nav a:hover{color:var(--ink)}
+.navcta{background:#111;color:#fff!important;padding:8px 16px;border-radius:999px}
+@media(max-width:760px){nav a:not(.navcta){display:none}}
+section{padding:72px 20px}
+.in{max-width:1080px;margin:0 auto}
+.kick{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--green);margin:0 0 8px}
+h1{font-size:clamp(30px,5.4vw,54px);line-height:1.3;margin:0 0 18px;font-weight:900}
+h2{font-size:clamp(24px,3.6vw,34px);line-height:1.4;margin:0 0 14px;font-weight:900}
+h3{font-size:20px;margin:0 0 8px}
+.lead{font-size:clamp(16px,2vw,19px);color:var(--sub);margin:0 0 28px;max-width:640px}
+.hero{padding-top:56px;padding-bottom:40px}
+.hero .in{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+@media(max-width:860px){.hero .in{grid-template-columns:1fr}}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:999px;font-weight:700;text-decoration:none;border:2px solid #111}
+.btn.solid{background:#111;color:#fff}.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.live{position:relative;border-radius:20px;overflow:hidden;background:#222;aspect-ratio:16/10;box-shadow:0 20px 50px rgba(0,0,0,.18)}
+.live img{width:100%;height:100%;object-fit:cover;display:block}
+.live .lv{position:absolute;top:12px;left:12px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.live .cap{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font-size:13px;padding:24px 14px 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.svc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:10px}
+.svc .tag{align-self:flex-start;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--leaf);color:var(--green)}
+.svc.hp .tag{background:#f3e3cf;color:var(--soil)}
+.svc p{margin:0;color:var(--sub)}
+.svc .more{margin-top:auto;padding-top:10px;font-weight:700;text-decoration:none;color:var(--green)}
+.svc.hp .more{color:var(--soil)}
+.band{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.hpgrid{display:grid;grid-template-columns:1fr 340px;gap:48px;align-items:start}
+@media(max-width:900px){.hpgrid{grid-template-columns:1fr}}
+.pts{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:14px}
+.pts li{display:flex;gap:14px;align-items:flex-start}
+.pts b{display:block}
+.pts span.n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--soil);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+.pts p{margin:2px 0 0;color:var(--sub);font-size:15px}
+.phone{width:320px;max-width:100%;margin:0 auto;border:10px solid #111;border-radius:40px;overflow:hidden;background:#111;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.phone iframe{display:block;width:100%;height:600px;border:0;background:#fff}
+.phcap{text-align:center;font-size:13px;color:var(--sub);margin:12px 0 0}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+@media(max-width:860px){.plans{grid-template-columns:1fr}}
+.plan{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px}
+.plan.rec{border:2px solid var(--soil);background:#fff}
+.plan .pt{font-size:12px;font-weight:700;color:var(--soil)}
+.plan h3{font-size:18px}
+.plan ul{margin:8px 0 0;padding-left:1.2em;color:var(--sub);font-size:14px}
+.plan .pr{font-weight:900;font-size:18px;margin-top:10px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:28px;counter-reset:f}
+@media(max-width:760px){.flow{grid-template-columns:1fr 1fr}}
+.flow div{background:var(--bg);border-radius:14px;padding:16px;font-size:14px}
+.flow div::before{counter-increment:f;content:counter(f);display:inline-flex;width:26px;height:26px;border-radius:50%;background:#111;color:#fff;font-weight:900;align-items:center;justify-content:center;margin-bottom:6px}
+.flow b{display:block}
+.proof{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;background:var(--green);color:#fff;border-radius:24px;padding:36px}
+@media(max-width:700px){.proof{grid-template-columns:1fr}}
+.proof .big{font-size:64px;font-weight:900;line-height:1}
+.proof .big small{font-size:24px}
+.proof p{margin:0}.proof .src{font-size:12px;opacity:.75;margin-top:10px}
+.proof a{color:#fff}
+table.co{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+table.co th,table.co td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+table.co th{width:30%;background:#f4f1ea;font-weight:700}
+@media(max-width:600px){table.co th,table.co td{display:block;width:auto}table.co th{border-bottom:0;padding-bottom:4px}}
+form{background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;display:grid;gap:14px;max-width:720px}
+label{display:grid;gap:6px;font-weight:700;font-size:14px}
+input,select,textarea{font:inherit;font-weight:400;border:1px solid #c9c3b6;border-radius:10px;padding:12px;min-height:48px;background:#fff}
+textarea{min-height:140px}
+.msg{font-weight:700;margin:0}.msg.err{color:#b3261e}.msg.ok{color:var(--green)}
+footer{background:#111;color:#ddd;padding:40px 20px;font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+footer a{color:#ddd}footer .word{color:#fff;font-size:20px}
+footer .cp{width:100%;color:#888;font-size:12px}
+</style>
+</head>
+<body>
+<div class="test">テスト版です。公開前の確認用ページです。</div>
+<header><div class="hin">
+  <a class="word" href="#top">Veggie<small>Veggie株式会社</small></a>
+  <nav><a href="#service">事業</a><a href="#hp">ホームページ制作</a><a href="#mievegi">見えベジ</a><a href="#company">会社概要</a><a class="navcta" href="#contact">お問い合わせ</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="in">
+  <div>
+    <p class="kick">FOR FARMERS &amp; DIRECT SALES</p>
+    <h1>直売所と農家を、<br>見える化で元気に。</h1>
+    <p class="lead">売場が見えるカメラ「見えベジ」と、毎日新しくなる農家さんのホームページ。スマホの向こうのお客さんに、今日の畑と売場を届けます。</p>
+    <div class="btns"><a class="btn solid" href="#hp">ホームページ制作を見る</a><a class="btn" href="#mievegi">見えベジを見る</a></div>
+  </div>
+  <div class="live"><img id="liveImg" src="https://cam.mievegi.com/cam/014140132/latest.jpg" alt="見えベジのカメラが写した売場の様子"><span class="lv">● LIVE</span><p class="cap" id="liveCap">見えベジのカメラが、いま写している売場です（人の顔には自動でモザイク）。</p></div>
+</div></section>
+
+<section id="service" style="padding-top:24px"><div class="in">
+  <p class="kick">SERVICE</p>
+  <h2>2つの事業で、直売所と農家を応援します</h2>
+  <div class="two" style="margin-top:24px">
+    <div class="svc"><span class="tag">売場カメラ</span><h3>見えベジ</h3>
+      <p>直売所の売場をカメラで写し、スマホでいつでも見られるようにするサービスです。お客さんは「今なにがあるか」を見てから来店でき、生産者さんは補充のタイミングがわかります。</p>
+      <a class="more" href="#mievegi">くわしく →</a></div>
+    <div class="svc hp"><span class="tag">ホームページ制作</span><h3>農家さんのホームページ</h3>
+      <p>作って終わりにならない、毎日新しくなるホームページです。売場の写真や「新入荷」の札が自動で反映され、更新は農家さんがスマホからすぐにできます。</p>
+      <a class="more" href="#hp">くわしく →</a></div>
+  </div>
+</div></section>
+
+<section id="hp" class="band"><div class="in">
+  <p class="kick" style="color:var(--soil)">HOMEPAGE</p>
+  <h2>売場が動いて見える、<br>農家さんのホームページ</h2>
+  <p class="lead">ふつうのホームページは、作ったときのまま止まってしまいがちです。Veggieのホームページは、見えベジと同じ仕組みで、毎日勝手に新しくなります。</p>
+  <div class="hpgrid">
+    <div>
+      <ul class="pts">
+        <li><span class="n">1</span><div><b>売場の今が、そのまま載る</b><p>見えベジのカメラをつなぐと、売場の写真が数分ごとに新しくなります。営業時間の外は「本日は終了しました」に自動で切り替わります。</p></div></li>
+        <li><span class="n">2</span><div><b>「新入荷」「おすすめ」がすぐ伝わる</b><p>スマホでボタンを押すだけで、売場の写真に札が立ちます。今日いちばん届けたいものが、すぐお客さんに伝わります。</p></div></li>
+        <li><span class="n">3</span><div><b>更新は、スマホで1分</b><p>農家さんの話、写真、営業時間、SNSのリンクは、専用のページからいつでも直せます。パソコンも、むずかしい操作もいりません。</p></div></li>
+        <li><span class="n">4</span><div><b>自分の名前のアドレスで</b><p>「〇〇農園.jp」のような、お店だけのアドレス（ドメイン）で公開できます。チラシや袋にのせるQRコードもお作りします。</p></div></li>
+      </ul>
+      <div class="plans">
+        <div class="plan"><span class="pt">はじめやすい</span><h3>ホームページプラン</h3><ul><li>お店のトップ・こだわり・アクセス</li><li>農家さんの話・写真・SNS</li><li>スマホで更新</li></ul><p class="pr">料金はお問い合わせください</p></div>
+        <div class="plan rec"><span class="pt">いちばん人気にしたい</span><h3>ホームページ＋見えベジ</h3><ul><li>ホームページプランの内容すべて</li><li>売場カメラ（設定済みで届きます）</li><li>売場の写真・新入荷の札が自動で載る</li></ul><p class="pr">料金はお問い合わせください</p></div>
+        <div class="plan"><span class="pt">カメラから</span><h3>見えベジ（カメラ）</h3><ul><li>売場カメラ＋見えベジへの掲載</li><li>お店のページつき</li><li>あとからホームページに広げられます</li></ul><p class="pr">月2,980円（税込）＋カメラ代</p></div>
+      </div>
+      <div class="flow">
+        <div><b>ご相談</b>フォームかLINEで、お店のことを教えてください。</div>
+        <div><b>素材をいただく</b>写真や紹介文は、スマホで送っていただくだけです。</div>
+        <div><b>型に合わせて制作</b>決まった型に流し込むので、早くお届けできます。</div>
+        <div><b>公開・更新</b>公開後は、スマホからいつでも直せます。</div>
+      </div>
+    </div>
+    <div>
+      <div class="phone"><iframe src="../hp.html?id=2a9rnQ2yOG6uypxIOwax" title="お店のページの見本" loading="lazy"></iframe></div>
+      <p class="phcap">実際に動いている見本です（テスト用の直売所）。<br><a href="../hp.html?id=2a9rnQ2yOG6uypxIOwax" target="_blank" rel="noopener">大きな画面で見る</a></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="mievegi"><div class="in">
+  <p class="kick">MIEVEGI</p>
+  <h2>見えベジ ― スマホが「直売所の窓」になる</h2>
+  <p class="lead">直売所や道の駅の売場にカメラを置くだけ。工事もWi-Fiもいりません。届いたらコンセントに挿して、棚に向けるだけで始められます。</p>
+  <div class="proof">
+    <div class="big">約9<small>割</small></div>
+    <div><p>直売所のお客さんが「買い物に役立つ」と回答しました。<br>「売り場の空きを確認してから補充に行けるようになった」「若年層の来客が増えた」といった声もいただいています。</p>
+      <p class="src">東京都農林総合研究センターとの共同研究で、都内10か所の直売所で実施。出典：JATAFFジャーナル 11(1) 2023「直売所リアルタイム配信システム『見えベジ』の開発」　<a href="https://www.tokyo-aff.or.jp/site/smartagri/32628.html" target="_blank" rel="noopener">共同研究について</a></p></div>
+  </div>
+  <div class="btns" style="margin-top:28px"><a class="btn green" href="../" target="_blank" rel="noopener">見えベジで売場を見る</a><a class="btn" href="../chokubai.html" target="_blank" rel="noopener">直売所の方へ（カメラのご案内）</a></div>
+</div></section>
+
+<section id="company" class="band"><div class="in">
+  <p class="kick">COMPANY</p>
+  <h2>会社概要</h2>
+  <table class="co" style="margin-top:20px">
+    <tr><th>社名</th><td>Veggie株式会社</td></tr>
+    <tr><th>代表者</th><td>代表取締役社長　阿部 慶一</td></tr>
+    <tr><th>設立</th><td>2020年</td></tr>
+    <tr><th>所在地</th><td>〒174-0072　東京都板橋区南常盤台1-11-6</td></tr>
+    <tr><th>事業内容</th><td>直売所の売場公開サービス「見えベジ」の運営・開発<br>売場カメラ「見えベジカム」の販売<br>農家・直売所向けホームページの制作</td></tr>
+    <tr><th>親会社</th><td>YACYBER株式会社</td></tr>
+    <tr><th>取引銀行</th><td>PayPay銀行、飯能信用金庫</td></tr>
+    <tr><th>お問い合わせ</th><td><a href="mailto:info@veggiejapan.com">info@veggiejapan.com</a></td></tr>
+  </table>
+  <p style="color:var(--sub);margin-top:20px">私たちは、地域の人が主役になる、循環する社会を目指しています。</p>
+</div></section>
+
+<section id="contact"><div class="in">
+  <p class="kick">CONTACT</p>
+  <h2>お問い合わせ</h2>
+  <p class="lead">ホームページ制作、見えベジ、そのほかのご相談はこちらから。2営業日以内にご連絡します。</p>
+  <form id="f" novalidate>
+    <label>ご用件<select id="kind"><option>ホームページ制作について</option><option>見えベジ（売場カメラ）について</option><option>そのほか</option></select></label>
+    <label>お名前<input id="nm" autocomplete="name" maxlength="40"></label>
+    <label>お店・会社の名前（なくてもOK）<input id="sh" maxlength="60"></label>
+    <label>メールアドレス<input id="ml" type="email" autocomplete="email" maxlength="80"></label>
+    <label>電話番号（なくてもOK）<input id="tel" type="tel" autocomplete="tel" maxlength="20"></label>
+    <label>ご相談内容<textarea id="msg" maxlength="1500"></textarea></label>
+    <p class="msg err" id="er" role="alert"></p>
+    <button class="btn solid" type="submit" id="send" style="cursor:pointer;font:inherit;font-weight:700">この内容で送る</button>
+    <p class="msg ok" id="ok" role="status"></p>
+  </form>
+</div></section>
+</main>
+
+<footer><div class="in">
+  <span class="word">Veggie</span>
+  <a href="tokushoho.html">特定商取引法に基づく表記</a>
+  <a href="https://docs.google.com/document/d/1-iEbkh0vGpKU9Lza1iSMR4xVcvpbLMOvKLxCqj1vnbk/edit?usp=sharing" target="_blank" rel="noopener">プライバシーポリシー</a>
+  <a href="https://www.instagram.com/veggie_llc/" target="_blank" rel="noopener">Instagram</a>
+  <a href="https://www.facebook.com/veggie2020" target="_blank" rel="noopener">Facebook</a>
+  <a href="https://twitter.com/veggie2020" target="_blank" rel="noopener">X</a>
+  <p class="cp">© Veggie Inc.</p>
+</div></footer>
+
+<script>
+// 売場の写真を5分ごとに新しくする
+(function(){ const img=document.getElementById('liveImg'), cap=document.getElementById('liveCap'), base='https://cam.mievegi.com/cam/014140132/';
+  const tick=()=>{ img.src=base+'latest.jpg?t='+Date.now();
+    fetch(base+'status.json?t='+Date.now()).then(r=>r.json()).then(s=>{ const d=new Date(s.updated); if(!isNaN(d)) cap.textContent=`見えベジのカメラが写した売場（${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} の写真・人の顔には自動でモザイク）`; }).catch(()=>{}); };
+  tick(); setInterval(tick,300000); img.onerror=()=>{ img.parentNode.style.display='none'; };
+})();
+// お問い合わせ：info@veggiejapan.com にメールで届く
+document.getElementById('f').addEventListener('submit', async e=>{ e.preventDefault();
+  const v=id=>document.getElementById(id).value.trim(), er=document.getElementById('er'), ok=document.getElementById('ok'), b=document.getElementById('send');
+  er.textContent=''; ok.textContent='';
+  if(!v('nm')) { er.textContent='お名前を入れてください。'; return; }
+  if(!/^\S+@\S+\.\S+$/.test(v('ml'))) { er.textContent='メールアドレスを正しく入れてください。'; return; }
+  if(!v('msg')) { er.textContent='ご相談内容を入れてください。'; return; }
+  b.disabled=true; b.textContent='送っています…';
+  try { const r=await fetch('https://formsubmit.co/ajax/info@veggiejapan.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({_subject:'【Veggieホームページ】'+v('kind'), _template:'table', ご用件:v('kind'), お名前:v('nm'), お店:v('sh'), メール:v('ml'), 電話:v('tel'), ご相談:v('msg')})});
+    if(!r.ok) throw new Error(r.status);
+    e.target.reset(); ok.textContent='送信しました。ありがとうございます。2営業日以内にご連絡します。';
+  } catch(x){ er.textContent='送れませんでした。お手数ですが info@veggiejapan.com までメールでご連絡ください。'; }
+  b.disabled=false; b.textContent='この内容で送る';
+});
+</script>
+</body>
+</html>
