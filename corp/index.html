@@ -17,6 +17,8 @@ a{color:inherit}
 header{position:sticky;top:0;z-index:10;background:rgba(250,248,243,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .hin{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:12px 20px}
 .word{font-weight:900;font-size:24px;letter-spacing:.02em;text-decoration:none;color:#111}
+.word{display:inline-flex;align-items:center}.word img{display:block;height:34px;width:auto}
+.mvlogo{display:inline-flex;align-items:center;gap:8px;font-weight:900;color:var(--green)}.mvlogo b{color:var(--green)}
 .word small{font-size:12px;font-weight:700;color:var(--sub);margin-left:8px;letter-spacing:0}
 nav{margin-left:auto;display:flex;gap:18px;font-size:14px;font-weight:700}
 nav a{text-decoration:none;color:var(--sub)}nav a:hover{color:var(--ink)}
@@ -96,7 +98,7 @@ footer .cp{width:100%;color:#888;font-size:12px}
 <body>
 <div class="test">テスト版です。公開前の確認用ページです。</div>
 <header><div class="hin">
-  <a class="word" href="#top">Veggie<small>Veggie株式会社</small></a>
+  <a class="word" href="#top"><img src="https://static.wixstatic.com/media/9eea25_5a475f23f46349a1baf2e863d422a501~mv2.png/v1/fit/w_480,h_200,q_90/veggie_logo_B.png" alt="Veggie" height="34"><small>Veggie株式会社</small></a>
   <nav><a href="#service">事業</a><a href="#hp">ホームページ制作</a><a href="#mievegi">見えベジ</a><a href="#company">会社概要</a><a class="navcta" href="#contact">お問い合わせ</a></nav>
 </div></header>
 
@@ -115,7 +117,7 @@ footer .cp{width:100%;color:#888;font-size:12px}
   <p class="kick">SERVICE</p>
   <h2>2つの事業で、直売所と農家を応援します</h2>
   <div class="two" style="margin-top:24px">
-    <div class="svc"><span class="tag">売場カメラ</span><h3>見えベジ</h3>
+    <div class="svc"><span class="tag">売場カメラ</span><h3><span class="mvlogo"><svg width="34" height="34" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg><span style="font-size:24px">見え<b>ベジ</b></span></span></h3>
       <p>直売所の売場をカメラで写し、スマホでいつでも見られるようにするサービスです。お客さんは「今なにがあるか」を見てから来店でき、生産者さんは補充のタイミングがわかります。</p>
       <a class="more" href="#mievegi">くわしく →</a></div>
     <div class="svc hp"><span class="tag">ホームページ制作</span><h3>農家さんのホームページ</h3>
@@ -157,7 +159,8 @@ footer .cp{width:100%;color:#888;font-size:12px}
 
 <section id="mievegi"><div class="in">
   <p class="kick">MIEVEGI</p>
-  <h2>見えベジ ― スマホが「直売所の窓」になる</h2>
+  <div style="margin-bottom:10px"><span class="mvlogo"><svg width="48" height="48" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#1f5a32"/><path d="M38 58 V36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#fff"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#cfe5c6"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg><span style="font-size:30px">見え<b>ベジ</b></span></span></div>
+  <h2>スマホが「直売所の窓」になる</h2>
   <p class="lead">直売所や道の駅の売場にカメラを置くだけ。工事もWi-Fiもいりません。届いたらコンセントに挿して、棚に向けるだけで始められます。</p>
   <div class="proof">
     <div class="big">約9<small>割</small></div>
@@ -202,7 +205,7 @@ footer .cp{width:100%;color:#888;font-size:12px}
 </main>
 
 <footer><div class="in">
-  <span class="word">Veggie</span>
+  <img src="https://static.wixstatic.com/media/9eea25_5a475f23f46349a1baf2e863d422a501~mv2.png/v1/fit/w_480,h_200,q_90/veggie_logo_B.png" alt="Veggie" height="30" style="filter:invert(1);height:30px;width:auto">
   <a href="tokushoho.html">特定商取引法に基づく表記</a>
   <a href="https://docs.google.com/document/d/1-iEbkh0vGpKU9Lza1iSMR4xVcvpbLMOvKLxCqj1vnbk/edit?usp=sharing" target="_blank" rel="noopener">プライバシーポリシー</a>
   <a href="https://www.instagram.com/veggie_llc/" target="_blank" rel="noopener">Instagram</a>
