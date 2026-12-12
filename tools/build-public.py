@@ -32,7 +32,7 @@ s = re.sub(r'<p class="test">[^<]*</p>\n', '', s, count=1)
 # いつもカメラ販売ページとして動かす
 rep("const PAGE = /chokubai\\.html$/.test(location.pathname) ? 'chokubai' : 'top';", "const PAGE = 'chokubai';")
 rep('<a class="pill" href="chokubai.html">直売所の方へ</a>', '<a class="pill" href="#apply">申し込む</a>')
-rep('  <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>', '  <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>\n  <div style="margin-top:8px;font-size:12px"><a href="https://www.veggiejapan.com/tokushoho.html">特定商取引法に基づく表記</a>　<a href="' + PRIVACY + '">プライバシーポリシー</a></div>')
+rep('  <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>', '  <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>\n  <div style="margin-top:8px;font-size:12px"><a href="https://www.veggiejapan.com/tokushoho.html">特定商取引法に基づく表記</a>　<a href="' + PRIVACY + '">プライバシーポリシー</a>　<a href="https://www.instagram.com/mievegi/" target="_blank" rel="noopener">Instagram</a></div>')
 rep('<nav><a href="./">売場をみる</a><a href="chokubai.html">直売所の方へ</a></nav>',
     '<nav><a href="./">見えベジ（近日公開）</a><a href="camera.html">見えベジカム</a><a href="https://www.veggiejapan.com/">運営会社</a></nav>')
 s = re.sub(r'\n  <div style="margin-top:10px;font-size:12px"><a href="reports.html"[^\n]*</div>', '', s, count=1)
