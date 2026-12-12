@@ -45,12 +45,14 @@ h1 em{font-style:normal;color:var(--green)}
   <p class="lead">家を出る前に、並んでいる野菜をチェック。</p>
   <div class="qr" id="qr"></div>
   <p class="read">スマホのカメラで読み取ってください</p>
-  <p class="url">mievegi.com</p>
+  <p class="url">mievegi.com<span id="shop"></span></p>
   <p class="can">・新入荷・おすすめ・売り切れの札<br>・臨時休業もすぐお知らせ</p>
   <div class="foot">撮影についてのお知らせ：売場の様子をお伝えするために撮影しています。顔には自動でモザイク、録画はしていません。<br>お問い合わせ：Veggie株式会社（見えベジ）　info@veggiejapan.com</div>
 </div></div>
 <script>
 const id = (new URLSearchParams(location.search).get('id') || '').replace(/[^A-Za-z0-9]/g, '');
+const nm = (new URLSearchParams(location.search).get('n') || '').slice(0, 40);
+if (nm) document.getElementById('shop').textContent = '　｜　' + nm + ' 専用';
 const url = id ? 'https://mievegi.com/#store-' + id : 'https://mievegi.com/';
 if (!id) document.getElementById('msg').textContent = 'お店が指定されていないため、見えベジのトップにつながる看板です。';
 const q = qrcode(0, 'M'); q.addData(url); q.make();
