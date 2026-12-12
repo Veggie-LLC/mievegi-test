@@ -59,7 +59,7 @@ main{padding-bottom:96px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
 <script src="tags.js?v=6"></script>
-<script src="cams.js?v=3"></script>
+<script src="cams.js?v=4"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -86,13 +86,13 @@ const maintBox = '<div class="maint">' + CAM_SVG + '<b>ただいまカメラの�
 function camImages(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
-  if (u.length) return u.map(x => x + (x.includes('?') ? '&' : '?') + 't=' + t);
+  if (u.length) return u.map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
   return (ds.cameras || []).filter(c => c && c.mac).map(c => `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + c.mac + '/latest.png')}?alt=media&t=${t}`);
 }
 function camImage(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
-  if (u) return u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+  if (u) return (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
   const cam = (ds.cameras || []).find(c => c && c.mac);
   if (cam) return `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + cam.mac + '/latest.png')}?alt=media&t=${Date.now()}`;
   return null;

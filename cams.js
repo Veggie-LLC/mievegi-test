@@ -5,8 +5,16 @@
   const OWN_CAM = 'https://cam.mievegi.com/cam/';
   const DOC = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiCams/map';
   let p = null;
+  // ラプラス（AWS）のカメラ写真は、サーバーで顔にモザイクをかけた写しを使う（写しがあるものだけ）
+  const AWS = 'https://agricam-dev.s3.ap-northeast-1.amazonaws.com/';
+  let mirrored = null, mp = null;
+  function loadMirror() { if (!mp) mp = fetch(OWN_CAM + 'aws/index.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null).then(j => { mirrored = new Set((j && j.folders) || []); }).catch(() => { mirrored = new Set(); }); return mp; }
+  function mirror(u) { if (!u || !u.startsWith(AWS)) return u; const rest = u.slice(AWS.length), q = rest.indexOf('?'), path = q < 0 ? rest : rest.slice(0, q);
+    const folder = path.slice(0, path.lastIndexOf('/')); if (!mirrored || !mirrored.has(folder)) return u; return OWN_CAM + 'aws/' + path + (q < 0 ? '' : rest.slice(q)); }
   function load() {
-    if (!p) p = fetch(DOC).then(r => r.ok ? r.json() : null).then(j => {
+    loadMirror();
+    if (!p) p = Promise.all([loadMirror(), fetch(DOC)]).then(a => a[1]).then(r => r.ok ? r.json() : null).then(j => {
       const m = (j && j.fields && j.fields.cams && j.fields.cams.mapValue && j.fields.cams.mapValue.fields) || {};
       const out = {}; for (const [k, v] of Object.entries(m)) { const s = (v.stringValue || '').trim(); if (s && /^[A-Za-z0-9]{15,40}$/.test(k)) out[k] = s; }
       return out;
@@ -24,5 +32,5 @@
     ds.ownCams = list;
     return ds;
   }
-  window.MIEVEGI_CAMS = { OWN_CAM, load, apply, ids, url, statusUrl: id => OWN_CAM + id + '/status.json' };
+  window.MIEVEGI_CAMS = { OWN_CAM, load, apply, ids, url, mirror, loadMirror, statusUrl: id => OWN_CAM + id + '/status.json' };
 })();

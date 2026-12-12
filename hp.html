@@ -99,7 +99,7 @@ footer p{margin:0;display:inline-flex;align-items:center;gap:6px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="dev-firebase.js"></script>
-<script src="cams.js?v=3"></script>
+<script src="cams.js?v=4"></script>
 <script src="tags.js?v=6"></script>
 <script>
 {
@@ -186,13 +186,13 @@ function backLink() {
 function camUrls(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
-  if (u.length) return u.map(x => x + (x.includes('?') ? '&' : '?') + 't=' + t);
+  if (u.length) return u.map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
   return (ds.cameras || []).filter(c => c && c.mac).map(c => storageUrl('cameras/' + c.mac + '/latest.png') + '&t=' + t);
 }
 function camUrl(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
-  if (u) return u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+  if (u) return (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
   const cam = (ds.cameras || []).find(c => c && c.mac);
   return cam ? storageUrl('cameras/' + cam.mac + '/latest.png') + '&t=' + Date.now() : null;
 }

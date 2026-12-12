@@ -271,7 +271,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
 <script src="tags.js?v=6"></script>
-<script src="cams.js?v=3"></script>
+<script src="cams.js?v=4"></script>
 <style>
 html.embed,html.embed body{background:transparent!important;margin:0}
 html.embed .test,html.embed header,html.embed footer{display:none!important}
@@ -423,7 +423,7 @@ function cameraShots(ds, bust) {
     const rec = st && st.shots.find(x => x.url === u);
     const updated = rec && rec.updated ? Date.parse(rec.updated) : null;
     const live = updated ? (Date.now() - updated) <= STALE_MS : (state.status === undefined ? false : !state.status);
-    shots.push({ live, updated, src: u + (u.includes('?') ? '&' : '?') + 't=' + bust });
+    shots.push({ live, updated, src: (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + bust });
   }
   return { kind: '見えベジ', shots };
 }
@@ -863,7 +863,7 @@ function openPhoto(s, id) {
 // 札：画像をタップして置く（ページの上の操作とぶつからないよう、画面いっぱいの編集画面で）
 function tagImages(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
-  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean).map(x => x + (x.includes('?') ? '&' : '?') + 't=' + t);
+  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean).map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
   if (u.length) return u;
   const c = (ds.cameras || []).filter(x => x && x.mac).map(x => storageUrl(`cameras/${x.mac}/latest.png`, t));
   return c.length ? c : [SAMPLE_SHELF];
