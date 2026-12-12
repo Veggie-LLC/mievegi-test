@@ -82,14 +82,22 @@ footer{margin-top:36px;font-size:13px;color:var(--sub)}
         <label><input type="checkbox" name="use" value="売場が見られた回数"><span>売場が見られた回数<small>曜日ごとに何回見られたか</small></span></label>
       </div></section>
 
-    <section class="q"><h2>4. わかりにくかった所、困りそうな所は？</h2>
+    <section class="q"><h2>4. お店専用のホームページがあったら使いたいですか？<small>「〇〇農園.com」のような自分のアドレスで、売場の写真も自動で載るもの</small></h2>
+      <div class="opts">
+        <label><input type="radio" name="hp" value="使いたい（月1,980円なら）">使いたい（月1,980円なら）</label>
+        <label><input type="radio" name="hp" value="もっと安ければ使いたい">もっと安ければ使いたい</label>
+        <label><input type="radio" name="hp" value="もう持っている">もう持っている</label>
+        <label><input type="radio" name="hp" value="いらない（インスタなどで十分）">いらない（インスタなどで十分）</label>
+      </div></section>
+
+    <section class="q"><h2>5. わかりにくかった所、困りそうな所は？</h2>
       <p class="hint">「どこを押せばいいかわからなかった」「字が小さい」など、何でもどうぞ。</p>
       <textarea name="hard" maxlength="1000"></textarea></section>
 
-    <section class="q"><h2>5. あったらうれしい機能は？</h2>
+    <section class="q"><h2>6. あったらうれしい機能は？</h2>
       <textarea name="want" maxlength="1000" placeholder="例：売り切れたら自動でお知らせしてほしい"></textarea></section>
 
-    <section class="q"><h2>6. お名前・直売所名<small>なくてもOK</small></h2>
+    <section class="q"><h2>7. お名前・直売所名<small>なくてもOK</small></h2>
       <label class="f">直売所名<input type="text" name="shop" maxlength="60"></label>
       <label class="f">お名前<input type="text" name="name" maxlength="40"></label>
       <label class="f">電話またはメール<small style="font-weight:400;color:var(--sub)">くわしくお話を聞かせていただけそうな場合だけ</small><input type="text" name="contact" maxlength="80" inputmode="email"></label>
@@ -111,12 +119,12 @@ f.addEventListener('submit', async e => {
   e.preventDefault(); err.textContent = '';
   const fd = new FormData(f), v = k => (fd.get(k) || '').toString().trim();
   const use = fd.getAll('use').join('、');
-  if (!v('who') && !v('feel') && !use && !v('hard') && !v('want')) { err.textContent = 'どれか1つでも答えてから送ってください。'; return; }
+  if (!v('who') && !v('feel') && !use && !v('hp') && !v('hard') && !v('want')) { err.textContent = 'どれか1つでも答えてから送ってください。'; return; }
   const btn = f.querySelector('.send'); btn.disabled = true; btn.textContent = '送っています…';
   try {
     const r = await fetch(NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
       _subject: `【見えベジ】リニューアルのご意見${v('shop') ? '：' + v('shop') : ''}`, _template: 'table', _captcha: 'false',
-      立場: v('who'), 全体の印象: v('feel'), 使ってみたい機能: use, わかりにくい所: v('hard'), ほしい機能: v('want'), 直売所名: v('shop'), お名前: v('name'), 連絡先: v('contact') }) });
+      立場: v('who'), 全体の印象: v('feel'), 使ってみたい機能: use, ホームページ: v('hp'), わかりにくい所: v('hard'), ほしい機能: v('want'), 直売所名: v('shop'), お名前: v('name'), 連絡先: v('contact') }) });
     if (!r.ok) throw new Error(r.status);
     f.outerHTML = '<div class="done" role="status"><h2>ありがとうございました。</h2><p style="margin:0">いただいたご意見は、見えベジの改善に役立てます。</p></div>';
     window.scrollTo(0, document.querySelector('.done').getBoundingClientRect().top + scrollY - 20);
