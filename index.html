@@ -270,7 +270,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
 <script src="tags.js?v=6"></script>
-<script src="cams.js?v=2"></script>
+<script src="cams.js?v=3"></script>
 </head>
 <body>
 <p class="test">テスト版です。本番のサイト（veggie.co.jp）とは別のページです。</p>
@@ -296,7 +296,7 @@ const storageUrl = (path, bust) => `https://firebasestorage.googleapis.com/v0/b/
 const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json'; // 画像の更新時刻（サーバー側で定期確認）
 const LIVE_API = 'https://mievegi-api.pages.dev/'; // 開いた瞬間に画像の更新時刻を調べる（Cloudflare）
 // 自社カメラサーバー（ソリッドのSIMカメラ → KAGOYA VPS → 顔モザイク → latest.jpg）
-const OWN_CAM = 'https://133-18-185-156.sslip.io/cam/';
+const OWN_CAM = 'https://cam.mievegi.com/cam/';
 const STALE_MS = 60 * 60 * 1000; // 1時間以上更新がない画像はLIVEにしない
 const CLOSED_IMG = 'cameras/latest.jpg'; // 今のサイトと同じ「本日は終了しました」画像
 

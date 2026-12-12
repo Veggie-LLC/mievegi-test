@@ -2,7 +2,7 @@
    運営が管理画面（reports.html）で「お店ID → カメラ番号」を登録する。
    テスト用データベース mievegiCams/map { cams: { お店ID: 'カメラ番号' または '番号1,番号2' } } */
 (function () {
-  const OWN_CAM = 'https://133-18-185-156.sslip.io/cam/';
+  const OWN_CAM = 'https://cam.mievegi.com/cam/';
   const DOC = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiCams/map';
   let p = null;
   function load() {
