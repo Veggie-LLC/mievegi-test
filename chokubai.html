@@ -471,7 +471,7 @@ const TABEKATA = {
     { v: 'ほうれん草', t: 'ごま和えに', b: 'ゆでてしぼったほうれん草を食べやすく切り、すりごま・しょうゆ・少しの砂糖で和えます。しぼってから和えると、水っぽくならずに仕上がります。' } ]
 };
 const tabekataHtml = () => { const m = new Date().getMonth() + 1, list = TABEKATA[m]; if (!list) return '';
-  return `<section class="tabekata"><h2>${m}月の旬の野菜、おすすめの食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '見えベジのおすすめ'}</p><a class="tk-more" href="https://cookpad.com/jp/search/${encodeURIComponent(x.v)}" target="_blank" rel="noopener">${esc(x.v)}の人気レシピをもっと見る →</a></article>`).join('')}</div></section>`; };
+  return `<section class="tabekata"><h2>${m}月の旬の野菜、おすすめの食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '見えベジのおすすめ'}</p><a class="tk-more" href="https://www.kurashiru.com/search?query=${encodeURIComponent(x.v)}" target="_blank" rel="noopener">${esc(x.v)}の人気レシピをもっと見る →</a></article>`).join('')}</div></section>`; };
 
 /* ===== 画面 ===== */
 const DAYS = ['日','月','火','水','木','金','土'];
