@@ -58,6 +58,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .peek .cap{margin:10px 2px 0;font-size:14px;color:#dcebd8}.peek .cap b{color:#fff;font-size:16px}.hero h1{font-size:30px;margin:6px 0 8px}
 .tools{display:flex;gap:8px;padding:14px 16px 4px;overflow-x:auto}
 .tools button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.tools .mapchip{flex:none;display:flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--leaf);background:var(--card);color:var(--leaf);font:700 13px "Zen Kaku Gothic New",sans-serif;text-decoration:none;white-space:nowrap}
 .tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .area{display:flex;gap:8px;align-items:center;padding:8px 16px 0}
 .area select{flex:1;min-height:44px;font:16px "Zen Kaku Gothic New",sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
@@ -555,10 +556,11 @@ function devStoryHtml() {
   return `<a class="story" href="hp.html?id=${DEV_STORE}">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : ''}
     <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || 'テスト用の直売所')}</b><p>${esc(o.story)}</p><span class="when">テスト用の直売所</span></div></a>`;
 }
-function nightHtml() {
-  // 夜（18時〜翌7時）か、ライブ中の売場が少ないときに出す
-  const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length;
-  if (!(h >= 18 || h < 7 || live < 3)) return '';
+// 夜（18時〜翌7時）か、ライブ中の売場が少ないときは一覧の上、昼は一覧の下に出す
+function isStoryTime() { const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length; return h >= 18 || h < 7 || live < 3; }
+function nightHtml(where) {
+  const night = isStoryTime();
+  if ((where === 'top') !== night) return '';
   const st = storyStores().filter(x => !(state.stories || {})[x.id]);
   // 直売所の方が書いた「農家さんの話」（新しい順）。テスト店は写真つきの別の枠で出す
   const fs = Object.entries(state.stories || {}).filter(([id]) => id !== DEV_STORE && state.stores.some(x => x.id === id))
@@ -567,7 +569,7 @@ function nightHtml() {
   const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
     return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
       <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
-  return `<section class="night"><h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>
+  return `<section class="night">${night ? '<h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>' : '<h2>農家さんの話</h2><p class="lead">売場の向こうにいる、農家さんのこと。</p>'}
     <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
@@ -599,12 +601,12 @@ function listView() {
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `${noticeHtml()}
   ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
-  <a class="mapbtn" href="#map"><span>🗺</span><b>地図で直売所を探す</b><small>近くの直売所が、地図でひと目でわかります</small></a>
-  <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
+  <div class="tools"><a class="mapchip" href="#map">🗺 地図で探す</a>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
-  ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml() : ''}
+  ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml('top') : ''}
   <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
+  ${state.filter === 'all' && !state.city ? nightHtml('bottom') : ''}
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
   autoNear();
 }
