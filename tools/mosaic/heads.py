@@ -10,8 +10,19 @@ _net = {}
 
 
 def _load(path):
+    """onnxruntime があればそれを使う（古いOpenCVではこのモデルを読めないため）。なければOpenCVで読む。"""
     if path not in _net:
-        _net[path] = cv2.dnn.readNetFromONNX(path)
+        try:
+            import onnxruntime as ort
+            so = ort.SessionOptions(); so.intra_op_num_threads = 2
+            sess = ort.InferenceSession(path, so, providers=['CPUExecutionProvider'])
+            name = sess.get_inputs()[0].name
+            _net[path] = lambda blob: sess.run(None, {name: blob})[0]
+        except ImportError:
+            net = cv2.dnn.readNetFromONNX(path)
+            def run(blob):
+                net.setInput(blob); return net.forward()
+            _net[path] = run
     return _net[path]
 
 
@@ -22,8 +33,7 @@ def heads(img, model, conf=0.30):
     pad = np.full((SZ, SZ, 3), 114, np.uint8)
     pad[:nh, :nw] = cv2.resize(img, (nw, nh))
     blob = cv2.dnn.blobFromImage(pad, 1 / 255.0, (SZ, SZ), swapRB=True)
-    net = _load(model); net.setInput(blob)
-    out = net.forward()[0].T  # (N, 56): cx,cy,w,h,score, 17*(x,y,c)
+    out = _load(model)(blob)[0].T  # (N, 56): cx,cy,w,h,score, 17*(x,y,c)
     out = out[out[:, 4] >= conf]
     if not len(out):
         return []

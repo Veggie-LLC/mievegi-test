@@ -12,6 +12,12 @@ curl -fsSL -o /opt/mievegi/heads.py $R/heads.py
 curl -fsSL -o /opt/mievegi/pose.onnx $R/pose.onnx
 curl -fsSL -o /tmp/test-people.jpg $R/test-people.jpg
 ls -la /opt/mievegi/heads.py /opt/mievegi/pose.onnx
+# このサーバーのOpenCV(4.6)はこのモデルを読めないので、onnxruntime を入れる（numpyは今のまま使うので --no-deps）
+python3 -c 'import onnxruntime' 2>/dev/null || {
+  python3 -m pip --version >/dev/null 2>&1 || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-pip; }
+  python3 -m pip install -q --break-system-packages --no-deps onnxruntime
+}
+python3 -c 'import onnxruntime,numpy;print("onnxruntime",onnxruntime.__version__,"numpy",numpy.__version__)'
 # 頭検出がこのサーバーで動くか先に確かめる（人が4人写った見本で4つ前後見つかればOK）
 cd /opt/mievegi && python3 -c "
 import time,cv2,heads
