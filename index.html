@@ -724,7 +724,7 @@ function storeView(s) {
   <div class="bar" style="padding:8px 16px"><a href="#top" style="min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:none">← 一覧へ</a></div>
   <div class="slides" id="sl" style="position:relative">${(sayOf(s.id) || {}).kind === 'sold' ? '<span class="stamp">完売御礼</span>' : ''}${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
   ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
-  <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}録画は保存していません。</p>
+  <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}配信映像は保存していません。</p>
   ${ownerKey(s.id) ? (() => { const n = (state.tags && state.tags[s.id] || []).length, K = MIEVEGI_TAGS.KINDS;
     return `<div class="tagpanel"><p class="tp-h">🏷 売場の札${n ? `<span>今日 ${n}枚 立てています</span>` : '<span>まだ立てていません</span>'}</p>
       <p class="tp-l">売場の画像の上に、お客さんに見える札を立てられます。日付が変わると自動で消えます。</p>
@@ -1023,7 +1023,7 @@ function mievegiView() {
 
   <section class="sec"><h2 class="lp-h">できること</h2>
     <div class="lp-feat">
-      ${[['refill', '補充のタイミングがわかる'], ['people', '見てから来てくれる'], ['tag', '「新入荷」の札を立てる'], ['home', 'お店のページ付き'], ['chart', '見られた回数がわかる'], ['shield', '顔はモザイク・録画なし']]
+      ${[['refill', '補充のタイミングがわかる'], ['people', '見てから来てくれる'], ['tag', '「新入荷」の札を立てる'], ['home', 'お店のページ付き'], ['chart', '見られた回数がわかる'], ['shield', '顔はモザイクで配信・SDで防犯録画も']]
         .map(([k, t]) => `<div><span class="lp-ic">${ico(k, 30)}</span><b>${t}</b></div>`).join('')}
     </div>
     ${live ? `<a class="lp-livelink" href="./#store-${live.id}">いま映っている、実際の売場を見る →</a>` : ''}</section>

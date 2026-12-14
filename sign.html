@@ -35,7 +35,7 @@ h1 em{font-style:normal;color:var(--green)}
 </style>
 </head>
 <body>
-<div class="bar"><span id="msg">A4でそのまま印刷できます。</span><button onclick="print()">印刷する／PDFで保存</button></div>
+<div class="bar"><span id="msg">A4でそのまま印刷できます。</span><label style="margin-left:12px;font-size:14px;white-space:nowrap"><input type="checkbox" id="rec"> SDカードで防犯録画している</label><button onclick="print()">印刷する／PDFで保存</button></div>
 <div class="wrap"><div class="sheet" id="sheet">
   <div class="top">
     <div class="logo"><svg width="64" height="64" viewBox="0 0 76 76" aria-hidden="true"><rect x="4" y="4" width="68" height="68" rx="18" fill="#fff"/><path d="M38 58 V36" stroke="#1f5a32" stroke-width="5" stroke-linecap="round"/><path d="M38 40 C38 28 28 22 18 24 C18 34 26 41 38 40 Z" fill="#1f5a32"/><path d="M38 36 C38 26 46 20 56 22 C56 31 49 37 38 36 Z" fill="#7fb56e"/><circle cx="60" cy="16" r="10" fill="#e0462c" stroke="#fff" stroke-width="4"/></svg>見え<span>ベジ</span></div>
@@ -47,7 +47,7 @@ h1 em{font-style:normal;color:var(--green)}
   <p class="read">スマホのカメラで読み取ってください</p>
   <p class="url">mievegi.com<span id="shop"></span></p>
   <p class="can">・新入荷・おすすめ・売り切れの札<br>・臨時休業もすぐお知らせ</p>
-  <div class="foot">撮影についてのお知らせ：売場の様子をお伝えするために撮影しています。顔には自動でモザイク、録画はしていません。<br>お問い合わせ：Veggie株式会社（見えベジ）　info@veggiejapan.com</div>
+  <div class="foot">撮影についてのお知らせ：<span id="recnote">売場の様子をお伝えするために撮影しています。配信する映像の顔には自動でモザイクをかけ、映像は保存していません。</span><br>お問い合わせ：Veggie株式会社（見えベジ）　info@veggiejapan.com</div>
 </div></div>
 <script>
 const id = (new URLSearchParams(location.search).get('id') || '').replace(/[^A-Za-z0-9]/g, '');
@@ -55,6 +55,12 @@ const nm = (new URLSearchParams(location.search).get('n') || '').slice(0, 40);
 if (nm) document.getElementById('shop').textContent = '　｜　' + nm + ' 専用';
 const url = id ? 'https://mievegi.com/#store-' + id : 'https://mievegi.com/';
 if (!id) document.getElementById('msg').textContent = 'お店が指定されていないため、見えベジのトップにつながる看板です。';
+const RN = { off: '売場の様子をお伝えするために撮影しています。配信する映像の顔には自動でモザイクをかけ、映像は保存していません。',
+  on: '売場の様子をお伝えするため、また防犯のために撮影・録画しています。インターネットで配信する映像の顔には自動でモザイクをかけています。' };
+const rc = document.getElementById('rec');
+rc.checked = new URLSearchParams(location.search).get('rec') === '1';
+const setRec = () => { document.getElementById('recnote').textContent = rc.checked ? RN.on : RN.off; };
+rc.addEventListener('change', setRec); setRec();
 const q = qrcode(0, 'M'); q.addData(url); q.make();
 document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
 // 画面の幅に合わせて縮小表示（印刷はA4そのまま）
