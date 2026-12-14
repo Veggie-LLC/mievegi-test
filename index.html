@@ -82,7 +82,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .tabekata{padding:18px 16px 4px}.tabekata h2{margin:0 0 4px;font-size:20px}.tabekata .lead{margin:0 0 10px;color:#5d655f;font-size:14px}
 .tk-list{display:grid;gap:10px}.tk{background:#fff;border:1px solid #e4ded2;border-radius:14px;padding:14px 16px}
 .tk-v{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#1f5a32;color:#fff;font-size:12px;font-weight:700}
-.tk h3{margin:0 0 6px;font-size:17px}.tk p{margin:0;font-size:14px;line-height:1.75}.tk .tk-who{margin-top:8px;font-size:12px;color:#8a8f88}
+.tk h3{margin:0 0 6px;font-size:17px}.tk p{margin:0;font-size:14px;line-height:1.75}.tk .tk-who{margin-top:8px;font-size:12px;color:#8a8f88}.tk-more{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#1f5a32}
 @media (min-width:900px){.tabekata{padding-left:24px;padding-right:24px}.tk-list{grid-template-columns:repeat(3,1fr)}}
 .night h2{padding:0 16px;margin:0 0 4px;font-size:20px}
 .night .lead{padding:0 16px;margin:0 0 12px;color:var(--sub);font-size:14px}
@@ -470,7 +470,7 @@ const TABEKATA = {
     { v: 'ほうれん草', t: 'ごま和えに', b: 'ゆでてしぼったほうれん草を食べやすく切り、すりごま・しょうゆ・少しの砂糖で和えます。しぼってから和えると、水っぽくならずに仕上がります。' } ]
 };
 const tabekataHtml = () => { const m = new Date().getMonth() + 1, list = TABEKATA[m]; if (!list) return '';
-  return `<section class="tabekata"><h2>${m}月の旬の食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '定番の食べ方'}</p></article>`).join('')}</div></section>`; };
+  return `<section class="tabekata"><h2>${m}月の旬の野菜、おすすめの食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '見えベジのおすすめ'}</p><a class="tk-more" href="https://cookpad.com/jp/search/${encodeURIComponent(x.v)}" target="_blank" rel="noopener">${esc(x.v)}の人気レシピをもっと見る →</a></article>`).join('')}</div></section>`; };
 
 /* ===== 画面 ===== */
 const DAYS = ['日','月','火','水','木','金','土'];
