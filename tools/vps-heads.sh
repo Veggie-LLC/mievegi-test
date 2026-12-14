@@ -3,10 +3,22 @@
 #  ・真上からだと目・鼻・口が見えず、顔検出では頭を見逃すため
 #  ・人と体の目印（鼻・目・耳・肩）をYOLOv8 poseで探し、頭1つ分だけ隠す（広げない：野菜が隠れない・混んでもモザイクだらけにならない）
 #  ・OpenCVだけで動く。torch不要
-#  ・事前に /opt/mievegi/pose.onnx（yolov8s-pose, 1280）と /opt/mievegi/heads.py を置いておく
+#  ・使うファイル（heads.py・pose.onnx＝yolov8s-pose 1280）はGitHubから取ってくる
+#  ・実行：curl -fsSL https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/main/tools/vps-heads.sh | bash
 #  ・頭の検出が失敗しても、顔検出の結果だけで今まで通り動く
 set -e
-test -s /opt/mievegi/pose.onnx && test -s /opt/mievegi/heads.py
+R=https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/main/tools/mosaic
+curl -fsSL -o /opt/mievegi/heads.py $R/heads.py
+curl -fsSL -o /opt/mievegi/pose.onnx $R/pose.onnx
+curl -fsSL -o /tmp/test-people.jpg $R/test-people.jpg
+ls -la /opt/mievegi/heads.py /opt/mievegi/pose.onnx
+# 頭検出がこのサーバーで動くか先に確かめる（人が4人写った見本で4つ前後見つかればOK）
+cd /opt/mievegi && python3 -c "
+import time,cv2,heads
+im=cv2.imread('/tmp/test-people.jpg'); t=time.time(); n=heads.mosaic_heads(im,'/opt/mievegi/pose.onnx')
+print('cv2',cv2.__version__,'heads',n,'sec',round(time.time()-t,2)); assert n>=3
+"
+cd /
 cp /opt/mievegi/process.py /opt/mievegi/process.py.bak-heads
 trap 'cp /opt/mievegi/process.py.bak-heads /opt/mievegi/process.py; echo RESTORED' ERR
 python3 - <<'PY'
@@ -27,7 +39,7 @@ def mosaic(img):
 s=s.replace('def main():', add + 'def main():', 1)
 open(p,'w').write(s)
 PY
-python3 -c "import sys;sys.path.insert(0,'/opt/mievegi');import cv2,heads;im=cv2.imread('/dev/null');print('cv2',cv2.__version__)"
+python3 -c "import sys;sys.path.insert(0,'/opt/mievegi');import process;print('import ok')"
 rm -f /var/lib/mievegi/mirror.json
 python3 /opt/mievegi/mirror.py >/dev/null 2>&1 || true
 echo OK-HEADS
