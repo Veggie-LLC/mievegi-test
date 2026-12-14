@@ -37,8 +37,13 @@ def heads(img, model, conf=0.30):
         face = [p for p in kp[:5] if p[2] > 0.25]           # 鼻・目・耳
         sh = [p for p in kp[5:7] if p[2] > 0.4]             # 両肩
         shw = abs(sh[0][0] - sh[1][0]) + abs(sh[0][1] - sh[1][1]) if len(sh) == 2 else 0
-        size = max(shw * 1.0, min(w, h) * 0.45, 24)
-        if face:
+        size = max(shw * 0.85, min(w, h) * 0.36, 16)  # 頭1つ分。野菜が隠れないよう小さめ
+        ears = [p for p in kp[3:5] if p[2] > 0.25]
+        if ears:  # 頭の中心は耳のあたり（鼻・目は顔の前の端）
+            pts = ears + [p for p in kp[:3] if p[2] > 0.25]
+            cx = float(np.mean([p[0] for p in ears]) * 0.7 + np.mean([p[0] for p in pts]) * 0.3)
+            cy = float(np.mean([p[1] for p in ears]) * 0.7 + np.mean([p[1] for p in pts]) * 0.3)
+        elif face:
             cx = float(np.mean([p[0] for p in face])); cy = float(np.mean([p[1] for p in face]))
         elif len(sh) == 2:
             # 顔の目印が無い：肩の中心から、写真の中心と反対側（上から見ると頭は外側）へ少しずらす
@@ -50,19 +55,26 @@ def heads(img, model, conf=0.30):
             ccx, ccy = x + w / 2, y + h / 2
             vx, vy = ccx - W / 2, ccy - H / 2; n = max(1.0, (vx * vx + vy * vy) ** 0.5)
             cx = ccx + vx / n * (w / 2 - size / 2); cy = ccy + vy / n * (h / 2 - size / 2)
-        s = size * 1.25  # 大きめに隠す
+        s = size * 1.0   # 頭ぴったり（広げない）
         res.append((max(0, int(cx - s / 2)), max(0, int(cy - s / 2)), min(W, int(cx + s / 2)) - max(0, int(cx - s / 2)),
                     min(H, int(cy + s / 2)) - max(0, int(cy - s / 2))))
     return res
 
 
+def mosaic_heads(img, model):
+    """頭にだけモザイク（広げない）。かけた数を返す。"""
+    n = 0
+    for (x, y, w, h) in heads(img, model):
+        if w < 4 or h < 4:
+            continue
+        cell = max(3, w // 4)  # 頭を約4×4マスに（小さく映っても誰かわからない粗さ）
+        roi = img[y:y + h, x:x + w]
+        s = cv2.resize(roi, (max(1, w // cell), max(1, h // cell)), interpolation=cv2.INTER_AREA)
+        img[y:y + h, x:x + w] = cv2.resize(s, (w, h), interpolation=cv2.INTER_NEAREST)
+        n += 1
+    return n
+
+
 if __name__ == '__main__':
     import sys
-    im = cv2.imread(sys.argv[1]); hs = heads(im, sys.argv[2])
-    print(hs)
-    cell = max(8, im.shape[1] // 64)
-    for (x, y, w, h) in hs:
-        roi = im[y:y + h, x:x + w]
-        s = cv2.resize(roi, (max(1, w // cell), max(1, h // cell)), interpolation=cv2.INTER_AREA)
-        im[y:y + h, x:x + w] = cv2.resize(s, (w, h), interpolation=cv2.INTER_NEAREST)
-    cv2.imwrite(sys.argv[3], im)
+    im = cv2.imread(sys.argv[1]); print(mosaic_heads(im, sys.argv[2])); cv2.imwrite(sys.argv[3], im)
