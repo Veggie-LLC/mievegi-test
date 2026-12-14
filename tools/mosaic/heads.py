@@ -1,0 +1,68 @@
+"""上から撮った売場写真で「人の頭」を探す（OpenCVだけで動く。torch不要）。
+
+YOLOv8 pose（ONNX）で人と体の目印（鼻・目・耳・肩）を見つけ、頭のまわりの四角を返す。
+真上から撮ると顔の並び（目・鼻・口）が見えないので、顔検出では頭を見逃す。その穴を埋める。
+"""
+import cv2, numpy as np
+
+SZ = 1280
+_net = {}
+
+
+def _load(path):
+    if path not in _net:
+        _net[path] = cv2.dnn.readNetFromONNX(path)
+    return _net[path]
+
+
+def heads(img, model, conf=0.30):
+    H, W = img.shape[:2]
+    r = SZ / max(H, W)
+    nw, nh = int(round(W * r)), int(round(H * r))
+    pad = np.full((SZ, SZ, 3), 114, np.uint8)
+    pad[:nh, :nw] = cv2.resize(img, (nw, nh))
+    blob = cv2.dnn.blobFromImage(pad, 1 / 255.0, (SZ, SZ), swapRB=True)
+    net = _load(model); net.setInput(blob)
+    out = net.forward()[0].T  # (N, 56): cx,cy,w,h,score, 17*(x,y,c)
+    out = out[out[:, 4] >= conf]
+    if not len(out):
+        return []
+    bx = np.stack([out[:, 0] - out[:, 2] / 2, out[:, 1] - out[:, 3] / 2, out[:, 2], out[:, 3]], 1)
+    keep = cv2.dnn.NMSBoxes(bx.tolist(), out[:, 4].tolist(), conf, 0.5)
+    res = []
+    for i in np.array(keep).flatten():
+        o = out[i]
+        x, y, w, h = bx[i] / r
+        kp = o[5:].reshape(17, 3).copy(); kp[:, :2] /= r
+        face = [p for p in kp[:5] if p[2] > 0.25]           # 鼻・目・耳
+        sh = [p for p in kp[5:7] if p[2] > 0.4]             # 両肩
+        shw = abs(sh[0][0] - sh[1][0]) + abs(sh[0][1] - sh[1][1]) if len(sh) == 2 else 0
+        size = max(shw * 1.0, min(w, h) * 0.45, 24)
+        if face:
+            cx = float(np.mean([p[0] for p in face])); cy = float(np.mean([p[1] for p in face]))
+        elif len(sh) == 2:
+            # 顔の目印が無い：肩の中心から、写真の中心と反対側（上から見ると頭は外側）へ少しずらす
+            mx, my = (sh[0][0] + sh[1][0]) / 2, (sh[0][1] + sh[1][1]) / 2
+            vx, vy = mx - W / 2, my - H / 2; n = max(1.0, (vx * vx + vy * vy) ** 0.5)
+            cx, cy = mx + vx / n * size * 0.35, my + vy / n * size * 0.35
+        else:
+            # 目印なし：体の四角の、写真の中心から遠い側の端を頭とみなす
+            ccx, ccy = x + w / 2, y + h / 2
+            vx, vy = ccx - W / 2, ccy - H / 2; n = max(1.0, (vx * vx + vy * vy) ** 0.5)
+            cx = ccx + vx / n * (w / 2 - size / 2); cy = ccy + vy / n * (h / 2 - size / 2)
+        s = size * 1.25  # 大きめに隠す
+        res.append((max(0, int(cx - s / 2)), max(0, int(cy - s / 2)), min(W, int(cx + s / 2)) - max(0, int(cx - s / 2)),
+                    min(H, int(cy + s / 2)) - max(0, int(cy - s / 2))))
+    return res
+
+
+if __name__ == '__main__':
+    import sys
+    im = cv2.imread(sys.argv[1]); hs = heads(im, sys.argv[2])
+    print(hs)
+    cell = max(8, im.shape[1] // 64)
+    for (x, y, w, h) in hs:
+        roi = im[y:y + h, x:x + w]
+        s = cv2.resize(roi, (max(1, w // cell), max(1, h // cell)), interpolation=cv2.INTER_AREA)
+        im[y:y + h, x:x + w] = cv2.resize(s, (w, h), interpolation=cv2.INTER_NEAREST)
+    cv2.imwrite(sys.argv[3], im)
