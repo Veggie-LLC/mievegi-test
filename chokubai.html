@@ -59,6 +59,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .peek .cap{margin:10px 2px 0;font-size:14px;color:#dcebd8}.peek .cap b{color:#fff;font-size:16px}.hero h1{font-size:30px;margin:6px 0 8px}
 .tools{display:flex;gap:8px;padding:14px 16px 4px;overflow-x:auto}
 .tools button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.tools .mapchip{flex:none;display:flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:2px solid var(--leaf);background:var(--card);color:var(--leaf);font:700 13px "Zen Kaku Gothic New",sans-serif;text-decoration:none;white-space:nowrap}
 .tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .area{display:flex;gap:8px;align-items:center;padding:8px 16px 0}
 .area select{flex:1;min-height:44px;font:16px "Zen Kaku Gothic New",sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
@@ -79,6 +80,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .one-wide .shot{aspect-ratio:8/3}
 @media (max-width:899px){.one-wide .shot{aspect-ratio:4/3}}
 .night{padding:18px 0 4px}
+.tabekata{padding:18px 16px 4px}.tabekata h2{margin:0 0 4px;font-size:20px}.tabekata .lead{margin:0 0 10px;color:#5d655f;font-size:14px}
+.tk-list{display:grid;gap:10px}.tk{background:#fff;border:1px solid #e4ded2;border-radius:14px;padding:14px 16px}
+.tk-v{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#1f5a32;color:#fff;font-size:12px;font-weight:700}
+.tk h3{margin:0 0 6px;font-size:17px}.tk p{margin:0;font-size:14px;line-height:1.75}.tk .tk-who{margin-top:8px;font-size:12px;color:#8a8f88}
+@media (min-width:900px){.tabekata{padding-left:24px;padding-right:24px}.tk-list{grid-template-columns:repeat(3,1fr)}}
 .night h2{padding:0 16px;margin:0 0 4px;font-size:20px}
 .night .lead{padding:0 16px;margin:0 0 12px;color:var(--sub);font-size:14px}
 .stories{display:flex;gap:12px;overflow-x:auto;padding:0 16px 8px;scroll-snap-type:x mandatory}
@@ -449,6 +455,24 @@ const SHUN = ['', '白菜・大根・小松菜', 'ほうれん草・ブロッコ
 const shunHtml = () => { const m = new Date().getMonth() + 1;
   return `<p class="shun"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11 M12 13c0-5-4-8-9-8 0 5 4 8 9 8z M12 11c0-4 3-7 8-7 0 4-3 7-8 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>${m}月の旬</b>${SHUN[m]}</p>`; };
 
+// 旬の食べ方（月ごと）。Claudeが毎月書き足す。農家さんから聞いた話は who に農園名を入れて載せる（聞いていない話を農家さんの言葉にしない）
+const TABEKATA = {
+  12: [
+    { v: '大根', t: '部位で使い分ける', b: '首に近い上のほうは甘いので、サラダや大根おろしに。真ん中はやわらかく煮えるので、ふろふきやおでんに。先のほうは辛みが強いので、みそ汁や漬物に。葉は刻んでごま油で炒めれば、ごはんのおともになります。' },
+    { v: '白菜', t: '外から芯まで、無駄なく', b: '外側の葉は鍋やスープに。中のやわらかい葉は、生のままサラダに。芯は薄くそぎ切りにすると火が通りやすく、炒め物に向きます。ざく切りを塩もみして、レモンをしぼれば簡単な浅漬けに。' },
+    { v: 'ほうれん草', t: '寒い時期ほど甘い', b: 'たっぷりのお湯に根元から入れ、30秒〜1分ほどゆでて冷水にとり、しっかりしぼります。おひたしや、バターでさっと炒めるのがおすすめ。根元の赤いところも甘いので、切り落とさずに使ってください。' } ],
+  1: [
+    { v: '白菜', t: '豚肉と重ねて蒸し煮に', b: '白菜と豚の薄切りを交互に重ね、鍋の高さに切りそろえて立てて並べます。少しの水と酒を入れてふたをし、くたっとするまで煮るだけ。白菜から出る水分で、うま味たっぷりの鍋になります。' },
+    { v: '大根', t: '皮はきんぴらに', b: '煮物にするときは皮を厚めにむき、その皮を細く切ってごま油で炒め、しょうゆとみりんで味をつければ、きんぴらがもう一品できます。歯ごたえがあって、お弁当にも向きます。' },
+    { v: '小松菜', t: '下ゆでいらず', b: 'アクが少ないので、ゆでずにそのまま炒め物やみそ汁に入れられます。油揚げと一緒にだしでさっと煮る煮びたしは、冷めてもおいしい定番です。' } ],
+  2: [
+    { v: 'ブロッコリー', t: '茎まで甘い', b: '茎はかたい皮を厚めにむき、薄切りにして房と一緒にゆでます。ゆですぎず少しかために上げると、甘みと食感が残ります。マヨネーズのほか、オリーブ油と塩だけでもおいしいです。' },
+    { v: '菜の花', t: 'さっとゆでて、ほろ苦さを', b: '塩を入れたお湯で茎から入れ、1分ほどで上げて冷水へ。からし和えやおひたしにすると、春らしいほろ苦さが楽しめます。ゆですぎると色と香りが抜けるので短めに。' },
+    { v: 'ほうれん草', t: 'ごま和えに', b: 'ゆでてしぼったほうれん草を食べやすく切り、すりごま・しょうゆ・少しの砂糖で和えます。しぼってから和えると、水っぽくならずに仕上がります。' } ]
+};
+const tabekataHtml = () => { const m = new Date().getMonth() + 1, list = TABEKATA[m]; if (!list) return '';
+  return `<section class="tabekata"><h2>${m}月の旬の食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '定番の食べ方'}</p></article>`).join('')}</div></section>`; };
+
 /* ===== 画面 ===== */
 const DAYS = ['日','月','火','水','木','金','土'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -556,10 +580,11 @@ function devStoryHtml() {
   return `<a class="story" href="hp.html?id=${DEV_STORE}">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : ''}
     <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || 'テスト用の直売所')}</b><p>${esc(o.story)}</p><span class="when">テスト用の直売所</span></div></a>`;
 }
-function nightHtml() {
-  // 夜（18時〜翌7時）か、ライブ中の売場が少ないときに出す
-  const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length;
-  if (!(h >= 18 || h < 7 || live < 3)) return '';
+// 夜（18時〜翌7時）か、ライブ中の売場が少ないときは一覧の上、昼は一覧の下に出す
+function isStoryTime() { const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length; return h >= 18 || h < 7 || live < 3; }
+function nightHtml(where) {
+  const night = isStoryTime();
+  if ((where === 'top') !== night) return '';
   const st = storyStores().filter(x => !(state.stories || {})[x.id]);
   // 直売所の方が書いた「農家さんの話」（新しい順）。テスト店は写真つきの別の枠で出す
   const fs = Object.entries(state.stories || {}).filter(([id]) => id !== DEV_STORE && state.stores.some(x => x.id === id))
@@ -568,7 +593,7 @@ function nightHtml() {
   const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
     return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
       <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
-  return `<section class="night"><h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>
+  return `<section class="night">${night ? '<h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>' : '<h2>農家さんの話</h2><p class="lead">売場の向こうにいる、農家さんのこと。</p>'}
     <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
@@ -600,12 +625,13 @@ function listView() {
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `${noticeHtml()}
   ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
-  <a class="mapbtn" href="#map"><span>🗺</span><b>地図で直売所を探す</b><small>近くの直売所が、地図でひと目でわかります</small></a>
-  <div class="tools">${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
+  <div class="tools"><a class="mapchip" href="#map">🗺 地図で探す</a>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
-  ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml() : ''}
+  ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml('top') : ''}
   <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
+  ${state.filter === 'all' && !state.city ? tabekataHtml() : ''}
+  ${state.filter === 'all' && !state.city ? nightHtml('bottom') : ''}
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
   autoNear();
 }
