@@ -1019,7 +1019,7 @@ function mievegiView() {
     <div class="lp-steps">
       <div><span class="lp-num">1</span><span class="lp-ic">${ico('box', 40)}</span><b>届く</b><span>設定済み・SIM入り</span></div>
       <div><span class="lp-num">2</span><span class="lp-ic">${ico('plug', 40)}</span><b>電源を挿す</b><span>棚に向けて置くだけ</span></div>
-      <div><span class="lp-num">3</span><span class="lp-ic">${ico('phone', 40)}</span><b>すぐ見える</b><span>向きはお電話で一緒に確認</span></div>
+      <div><span class="lp-num">3</span><span class="lp-ic">${ico('phone', 40)}</span><b>すぐ見える</b><span>向きはLINEでご案内</span></div>
     </div></section>
 
   <section class="sec"><h2 class="lp-h">できること</h2>
@@ -1057,7 +1057,7 @@ function mievegiView() {
     <div class="lp-hpset" style="margin-top:12px;padding:12px 14px;border-radius:12px;background:light-dark(#fff4e6,#2e2618);color:light-dark(#8a5a2b,#f0c98f);font-weight:700;line-height:1.7">オプション<br>・2台目からのカメラ：月1,980円／台<br>・入荷のLINEお知らせ：基本料金に込み（準備中・1日1回まで）<br>カメラはお届けから1年間の保証つき（故障したら無償で交換）</div></section>
 
   <section class="sec"><h2 class="lp-h">よくある質問</h2><div class="qa">
-    <details><summary>設置に来てもらえますか？</summary><p>来なくても大丈夫です。SIMの差し込み、設定、お店のページの登録まで、こちらで済ませてからお届けします。お客様は、コンセントに挿して棚に向けて置くだけです。置いた日に、こちらで映り方を見ながら、向きを電話やLINEでご案内します。</p></details>
+    <details><summary>設置に来てもらえますか？</summary><p>来なくても大丈夫です。SIMの差し込み、設定、お店のページの登録まで、こちらで済ませてからお届けします。お客様は、コンセントに挿して棚に向けて置くだけです。置いた日に、こちらで映り方を見ながら、向きをLINEでご案内します。</p></details>
     <details><summary>パソコンやWi-Fi、むずかしい設定は必要ですか？</summary><p>いりません。カメラにSIMが入っていて、携帯電話の電波で写真を送ります。必要なのはコンセントだけです。</p></details>
     <details><summary>電波の弱い場所でも使えますか？</summary><p>売場でスマホの電波（4G）が入れば、ほぼ使えます。心配なときは、お申し込みのときに「電波が弱い」と選んでください。事前に確認します。</p></details>
     <details><summary>お客さんの顔は映りませんか？</summary><p>棚を上から写します。人が映っても、顔にモザイクをかけてから公開します。</p></details>
@@ -1071,7 +1071,7 @@ function mievegiView() {
       <label>ご希望のカメラ<select class="f" id="mdl">${CAM_MODELS.map(m => `<option>${esc(m.name)}</option>`).join('')}<option selected>相談して決めたい</option></select></label>
       <label>お名前<input id="nm" autocomplete="name" maxlength="40"></label>
       <label>直売所の名前<input id="sh" maxlength="60"></label>
-      <label>電話番号<input id="tel" type="tel" autocomplete="tel" maxlength="20"></label>
+      <label>電話番号（なくてもOK）<input id="tel" type="tel" autocomplete="tel" maxlength="20"></label>
       <label>メールアドレス<input id="ml" type="email" autocomplete="email" maxlength="80"></label>
       <details class="lp-more"><summary>もっと伝える（なくてもOK）</summary>
         <label>都道府県・市区町村<input id="ad" maxlength="60" placeholder="例：東京都西東京市"></label>
@@ -1082,7 +1082,7 @@ function mievegiView() {
       <button class="btn" type="submit" id="send">この内容で送る</button>
       <div class="ok" id="ok" role="status"></div>
     </form>
-    <p class="note" style="margin:10px 0 0">電話かメールのどちらかで大丈夫です。2営業日以内にご連絡します。</p></section>
+    <p class="note" style="margin:10px 0 0">2営業日以内に、メールでご連絡します。</p></section>
   <a class="lp-sticky hide" href="#apply" id="sticky">申し込む・相談する</a>`;
 
   const WHOS = {
@@ -1100,7 +1100,7 @@ function mievegiView() {
     const v = id => document.getElementById(id).value.trim();
     const er = document.getElementById('er'), ok = document.getElementById('ok'), bt = document.getElementById('send');
     if (!v('nm') || !v('sh')) { er.textContent = 'お名前と直売所の名前を入れてください。'; return; }
-    if (!v('tel') && !v('ml')) { er.textContent = '電話番号かメールアドレスを入れてください。'; return; }
+    if (!v('ml')) { er.textContent = 'メールアドレスを入れてください。'; return; }
     if (v('ml') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('ml'))) { er.textContent = 'メールアドレスの形を確かめてください。'; return; }
     er.textContent = ''; bt.disabled = true; bt.textContent = '送っています…';
     const S = x => ({ stringValue: x });
