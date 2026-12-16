@@ -35,7 +35,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .hero{background:var(--green);color:#fff;padding:26px 20px 22px;transition:background .6s}
 .hero .shun{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;color:inherit}
-.hero .shun b{font-weight:700;margin-right:4px}.hero button.shun{border:1px solid currentColor;font:inherit;font-size:13px;cursor:pointer;text-align:left;line-height:1.5}.hero .shun .shun-go{margin-left:6px;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.tabekata{scroll-margin-top:72px}.hero.t-morning .shun{background:rgba(31,90,50,.1);color:#1f5a32}
+.hero .shun b{font-weight:700;margin-right:4px}.hero button.shun{border:1px solid currentColor;font:inherit;font-size:13px;cursor:pointer;text-align:left;line-height:1.5}.hero .shun .shun-go{margin-left:6px;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.tabekata{scroll-margin-top:72px}.fav{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;margin-right:4px;font-size:22px;line-height:1;color:#f2b51d;cursor:pointer;vertical-align:-3px}.fav.big{min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:999px;font-size:15px;font-weight:700}.fav[aria-pressed="false"]{color:#9aa59c}.fav.big[aria-pressed="true"]{background:#f2b51d;color:#2a2000;border-color:#f2b51d}.favs{padding:8px 0 0}.favs h2{margin:0 16px 8px;font-size:18px}@media (min-width:900px){.favs h2{margin-left:24px}}.hero.t-morning .shun{background:rgba(31,90,50,.1);color:#1f5a32}
 .hero.t-morning{background:linear-gradient(160deg,#fff1c2 0%,#e9f1c9 55%,#cfe6bd 100%);color:#18241b}
 .hero.t-morning p,.hero.t-morning .peek .cap{color:#3d5243}.hero.t-morning .peek .cap b{color:#18241b}.hero.t-morning h1{color:#1f5a32}
 .hero.t-evening{background:linear-gradient(160deg,#f6b25a 0%,#e07a3c 55%,#b8452f 100%)}
@@ -503,6 +503,22 @@ const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.lengt
   : `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">${sh.live ? tagsHtml(s.id, i) : ''}
   ${sh.sample ? '<p class="tag live" style="background:#5d655f">売場の見本（テスト）</p>' : sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
 
+// お気に入りの直売所（この端末だけに保存）
+const favs = () => { try { const a = JSON.parse(localStorage.getItem('mvFav') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const isFav = id => favs().includes(id);
+function toggleFav(id) { const a = favs(), i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.unshift(id); try { localStorage.setItem('mvFav', JSON.stringify(a.slice(0, 30))); } catch (e) {} return i < 0; }
+const favBtn = (id, big) => `<span class="fav${big ? ' big' : ''}" role="button" tabindex="0" data-fav="${esc(id)}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? 'お気に入りから外す' : 'お気に入りに追加'}">${isFav(id) ? '★' : '☆'}${big ? (isFav(id) ? ' お気に入り' : ' お気に入りに追加') : ''}</span>`;
+function favHtml() { const ids = favs(), list = ids.map(id => state.stores.find(x => x.id === id)).filter(Boolean);
+  if (!list.length) return '';
+  return `<section class="favs"><h2>★ お気に入りの直売所</h2><div class="list">${list.map(card).join('')}</div></section>`; }
+function onFav(b) { const id = b.dataset.fav, on = toggleFav(id);
+  // 直売所のページ：その場で表示だけ変える。一覧：お気に入り欄に移すので描き直す
+  if (location.hash.startsWith('#store-')) document.querySelectorAll('[data-fav]').forEach(x => { if (x.dataset.fav !== id) return; const big = x.classList.contains('big');
+    x.setAttribute('aria-pressed', on); x.setAttribute('aria-label', on ? 'お気に入りから外す' : 'お気に入りに追加'); x.textContent = (on ? '★' : '☆') + (big ? (on ? ' お気に入り' : ' お気に入りに追加') : ''); });
+  else { const y = scrollY; route(); window.scrollTo(0, y); } }
+document.addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (!b) return; e.preventDefault(); e.stopPropagation(); onFav(b); }, true);
+document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-fav]'); if (!b || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); onFav(b); }, true);
+
 function card(s) {
   const dist = state.here && s.lat ? `・約${km(state.here, s).toFixed(1)}km` : '';
   const cs = cameraShots(s, state.bust);
@@ -515,7 +531,7 @@ function card(s) {
         <div class="pager" aria-hidden="true">${cs.shots.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>` : shotHtml(s, cs.shots[0], cs.kind);
   const sold = (sayOf(s.id) || {}).kind === 'sold' ? '<span class="stamp">完売御礼</span>' : '';
   return `<a class="card${multi ? ' wide' : ''}" href="#store-${esc(s.id)}">${sold}${top}
-    <div class="body"><p class="name">${esc(s.name)}${s.test ? '<span class="multi" style="background:#5d655f;color:#fff">テスト</span>' : ''}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</div></a>`;
+    <div class="body"><p class="name">${favBtn(s.id)}${esc(s.name)}${s.test ? '<span class="multi" style="background:#5d655f;color:#fff">テスト</span>' : ''}${multi ? `<span class="multi">カメラ${cs.shots.length}台</span>` : ''}</p><p class="meta">${esc(s.city)}${dist}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</div></a>`;
 }
 
 /* PCのヒーロー右側：いま見られる売場（ライブ中の店を順番に）。なければ売場の見本に札 */
@@ -627,8 +643,8 @@ function listView() {
   <div class="tools"><a class="mapchip" href="#map">🗺 地図で探す</a>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
-  ${state.filter === 'all' && !state.city ? newsHtml() + nightHtml('top') : ''}
-  <div class="list">${rows.length ? rows.map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
+  ${state.filter === 'all' && !state.city ? favHtml() + newsHtml() + nightHtml('top') : ''}
+  <div class="list">${rows.length ? (state.filter === 'all' && !state.city ? rows.filter(r => !isFav(r.id)) : rows).map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
   ${state.filter === 'all' && !state.city ? tabekataHtml() : ''}
   ${state.filter === 'all' && !state.city ? nightHtml('bottom') : ''}
   <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
@@ -756,7 +772,7 @@ function storeView(s) {
       <p class="tp-l">売場の画像の上に、お客さんに見える札を立てられます。日付が変わると自動で消えます。</p>
       <div class="tp-k">${Object.values(K).map(k => `<span style="background:${k.bg};color:${k.fg}">${k.label}</span>`).join('')}</div>
       <button type="button" class="edbtn" data-ed="tags">${n ? '札を直す・増やす' : '札を立ててみる'}</button></div>`; })() : ''}
-  <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p>${todayChip(s)}${sayHtml(s.id)}</section>
+  <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p><p style="margin:0 0 10px">${favBtn(s.id, true)}</p>${todayChip(s)}${sayHtml(s.id)}</section>
   ${ownerKey(s.id) ? `<div class="ownbar"><b>✏️ お店の方モード</b><span>「✏️ 直す」を押すと、このページのままその場で直せます。お客さんには出ていません。</span>
     <button type="button" class="edbtn" data-ed="say">💬 今日のひとことを出す</button>
     <a href="owner.html#k=${encodeURIComponent(ownerKey(s.id))}&tab=shop">営業時間を変える →</a>
