@@ -35,7 +35,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .hero{background:var(--green);color:#fff;padding:26px 20px 22px;transition:background .6s}
 .hero .shun{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;color:inherit}
-.hero .shun b{font-weight:700;margin-right:4px}.hero.t-morning .shun{background:rgba(31,90,50,.1);color:#1f5a32}
+.hero .shun b{font-weight:700;margin-right:4px}.hero button.shun{border:1px solid currentColor;font:inherit;font-size:13px;cursor:pointer;text-align:left;line-height:1.5}.hero .shun .shun-go{margin-left:6px;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.tabekata{scroll-margin-top:12px}.hero.t-morning .shun{background:rgba(31,90,50,.1);color:#1f5a32}
 .hero.t-morning{background:linear-gradient(160deg,#fff1c2 0%,#e9f1c9 55%,#cfe6bd 100%);color:#18241b}
 .hero.t-morning p,.hero.t-morning .peek .cap{color:#3d5243}.hero.t-morning .peek .cap b{color:#18241b}.hero.t-morning h1{color:#1f5a32}
 .hero.t-evening{background:linear-gradient(160deg,#f6b25a 0%,#e07a3c 55%,#b8452f 100%)}
@@ -452,7 +452,7 @@ const TIME_COPY = {
 const SHUN = ['', '白菜・大根・小松菜', 'ほうれん草・ブロッコリー・菜の花', '菜の花・春キャベツ・新玉ねぎ', 'たけのこ・春キャベツ・アスパラ', 'アスパラ・そら豆・新じゃが', 'きゅうり・ズッキーニ・梅',
   'トマト・なす・とうもろこし', '枝豆・ピーマン・オクラ', 'さつまいも・梨・ぶどう', '栗・さつまいも・里いも', '白菜・春菊・ブロッコリー', '大根・白菜・ほうれん草'];
 const shunHtml = () => { const m = new Date().getMonth() + 1;
-  return `<p class="shun"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11 M12 13c0-5-4-8-9-8 0 5 4 8 9 8z M12 11c0-4 3-7 8-7 0 4-3 7-8 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>${m}月の旬</b>${SHUN[m]}</p>`; };
+  return `<button type="button" class="shun" onclick="(document.getElementById('tabekata')||{}).scrollIntoView&&document.getElementById('tabekata').scrollIntoView({behavior:'smooth',block:'start'})" aria-label="今月の旬の野菜の食べ方を見る"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11 M12 13c0-5-4-8-9-8 0 5 4 8 9 8z M12 11c0-4 3-7 8-7 0 4-3 7-8 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>${m}月の旬</b>${SHUN[m]}<span class="shun-go">食べ方を見る ›</span></button>`; };
 
 // 旬の食べ方（月ごと）。Claudeが毎月書き足す。農家さんから聞いた話は who に農園名を入れて載せる（聞いていない話を農家さんの言葉にしない）
 const TABEKATA = {
@@ -470,7 +470,7 @@ const TABEKATA = {
     { v: 'ほうれん草', t: 'ごま和えに', b: 'ゆでてしぼったほうれん草を食べやすく切り、すりごま・しょうゆ・少しの砂糖で和えます。しぼってから和えると、水っぽくならずに仕上がります。' } ]
 };
 const tabekataHtml = () => { const m = new Date().getMonth() + 1, list = TABEKATA[m]; if (!list) return '';
-  return `<section class="tabekata"><h2>${m}月の旬の野菜、おすすめの食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '見えベジのおすすめ'}</p><a class="tk-more" href="https://www.kurashiru.com/search?query=${encodeURIComponent(x.v)}" target="_blank" rel="noopener">${esc(x.v)}の人気レシピをもっと見る →</a></article>`).join('')}</div></section>`; };
+  return `<section class="tabekata" id="tabekata"><h2>${m}月の旬の野菜、おすすめの食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '見えベジのおすすめ'}</p><a class="tk-more" href="https://www.kurashiru.com/search?query=${encodeURIComponent(x.v)}" target="_blank" rel="noopener">${esc(x.v)}の人気レシピをもっと見る →</a></article>`).join('')}</div></section>`; };
 
 /* ===== 画面 ===== */
 const DAYS = ['日','月','火','水','木','金','土'];
