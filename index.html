@@ -40,7 +40,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .hero.t-morning p,.hero.t-morning .peek .cap{color:#3d5243}.hero.t-morning .peek .cap b{color:#18241b}.hero.t-morning h1{color:#1f5a32}
 .hero.t-evening{background:linear-gradient(160deg,#f6b25a 0%,#e07a3c 55%,#b8452f 100%)}
 .hero.t-evening p,.hero.t-evening .peek .cap{color:#fff1e0}
-.hero.t-night{position:relative;background:linear-gradient(180deg,#14213d 0%,#1b2f4a 60%,#22344a 100%)}
+.hero.t-night{position:relative;background:linear-gradient(180deg,#16233a 0%,#142a2a 55%,light-dark(#1f3326,#0f1a12) 100%)}
 .hero.t-night>*{position:relative;z-index:1}
 .hero.t-night::before{content:"";position:absolute;inset:0;pointer-events:none;background:
  radial-gradient(1.6px 1.6px at 12% 18%,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 27% 34%,#ffffffcc 50%,transparent 52%),
@@ -618,7 +618,7 @@ function nightHtml(where) {
   const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
     return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
       <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
-  return `<section class="night">${night && timeSlot() === 'night' ? '<h2>今夜読みたい、農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>' : '<h2>農家さんの話</h2><p class="lead">売場の向こうにいる、農家さんのこと。</p>'}
+  return `<section class="night">${night && timeSlot() === 'night' ? `<h2>農家さんの話</h2><p class="lead">${state.stores.some(isLiveNow) ? '売場をのぞいたあとに。売場の向こうにいる、農家さんのこと。' : '売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。'}</p>` : '<h2>農家さんの話</h2><p class="lead">売場の向こうにいる、農家さんのこと。</p>'}
     <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
@@ -649,7 +649,7 @@ function listView() {
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   app.innerHTML = `${noticeHtml()}
-  ${(() => { const t = TIME_COPY[timeSlot()]; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
+  ${(() => { const t = { ...TIME_COPY[timeSlot()] }; const nl = timeSlot() === 'night' ? state.stores.filter(isLiveNow).length : 0; if (nl) t.lead = `まだ${nl}か所の直売所で、今の売場が見られます。`; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
   <div class="tools"><a class="mapchip" href="#map">🗺 地図で探す</a>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
