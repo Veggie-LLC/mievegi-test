@@ -22,7 +22,9 @@ window.MIEVEGI_TAGS = (() => {
   .mvtag.sold .n{text-decoration:line-through}
   .mvtag .s{width:2px;height:10px}
   .mvtag .d{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-  @media (min-width:900px){.mvtag .b{font-size:14px;max-width:180px}.mvtag .n{max-width:162px}}`;
+  @media (min-width:900px){.mvtag .b{font-size:14px;max-width:180px}.mvtag .n{max-width:162px}}
+  .mvtag-tg{position:absolute;top:8px;right:8px;z-index:3;pointer-events:auto;min-height:36px;padding:0 12px;border:0;border-radius:18px;background:rgba(0,0,0,.6);color:#fff;font:700 13px/1 "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+  .mv-notags .mvtag{display:none}`;
   function injectCss() { if (document.getElementById('mvtags-css')) return; const s = document.createElement('style'); s.id = 'mvtags-css'; s.textContent = css; document.head.appendChild(s); }
   // 札のHTML（editable のときは各札に data-tag 番号を付ける）
   function html(tags, editable, ids) {
@@ -31,7 +33,16 @@ window.MIEVEGI_TAGS = (() => {
       return `<${editable ? 'button type="button"' : 'div'} class="mvtag ${t.kind === 'sold' ? 'sold' : ''}" ${editable ? `data-tag="${i}" aria-label="${esc(k.label)} ${esc(t.name)}の札を直す"` : ''}
         data-x="${clamp(t.x)}" data-y="${clamp(t.y)}" style="left:${clamp(t.x)}%;top:${clamp(t.y)}%;${editable ? 'border:0;background:none;padding:0;cursor:grab;touch-action:none;' : ''}">
         <span class="b" style="background:${k.bg};color:${k.fg}"><span class="k">${esc(k.label)}</span>${t.name ? `<span class="n">${esc(t.name)}</span>` : ''}${t.price ? `<span class="p">${esc(t.price)}</span>` : ''}</span>
-        <span class="s" style="background:${k.bg}"></span><span class="d" style="background:${k.bg}"></span></${editable ? 'button' : 'div'}>`; }).join('')}</div>`;
+        <span class="s" style="background:${k.bg}"></span><span class="d" style="background:${k.bg}"></span></${editable ? 'button' : 'div'}>`; }).join('')}${!editable && (tags || []).length ? toggleBtn() : ''}</div>`;
+  }
+  // お客さん側：札で野菜が隠れて見えないときに、札をまとめて隠す／出す（この画面だけ。お店の札は消えない）
+  let hidden = false;
+  const toggleBtn = () => `<button type="button" class="mvtag-tg" data-tagtoggle aria-pressed="${hidden}">${hidden ? '🏷 札を出す' : '🏷 札を隠す'}</button>`;
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tagtoggle]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation(); hidden = !hidden;
+      document.documentElement.classList.toggle('mv-notags', hidden);
+      document.querySelectorAll('[data-tagtoggle]').forEach(x => { x.setAttribute('aria-pressed', hidden); x.textContent = hidden ? '🏷 札を出す' : '🏷 札を隠す'; }); }, true);
   }
   // 画像が枠に合わせて切り取られて（object-fit:cover）表示されていても、
   // 札が画像の同じ場所に立つように、実際に映っている範囲から位置を計算し直す。
