@@ -459,7 +459,7 @@ const TIME_COPY = {
 const SHUN = ['', '白菜・大根・小松菜', 'ほうれん草・ブロッコリー・菜の花', '菜の花・春キャベツ・新玉ねぎ', 'たけのこ・春キャベツ・アスパラ', 'アスパラ・そら豆・新じゃが', 'きゅうり・ズッキーニ・梅',
   'トマト・なす・とうもろこし', '枝豆・ピーマン・オクラ', 'さつまいも・梨・ぶどう', '栗・さつまいも・里いも', '白菜・春菊・ブロッコリー', '大根・白菜・ほうれん草'];
 const shunHtml = () => { const m = new Date().getMonth() + 1;
-  return `<button type="button" class="shun" onclick="(document.getElementById('tabekata')||{}).scrollIntoView&&document.getElementById('tabekata').scrollIntoView({behavior:'smooth',block:'start'})" aria-label="今月の旬の野菜の食べ方を見る"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11 M12 13c0-5-4-8-9-8 0 5 4 8 9 8z M12 11c0-4 3-7 8-7 0 4-3 7-8 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>${m}月の旬</b>${SHUN[m]}<span class="shun-go">食べ方を見る ›</span></button>`; };
+  return `<button type="button" class="shun" onclick="(document.getElementById('tabekata')||{}).scrollIntoView&&document.getElementById('tabekata').scrollIntoView({behavior:'smooth',block:'start'})" aria-label="今月の旬の野菜のレシピを見る"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11 M12 13c0-5-4-8-9-8 0 5 4 8 9 8z M12 11c0-4 3-7 8-7 0 4-3 7-8 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>${m}月の旬</b>${SHUN[m]}<span class="shun-go">レシピを見る ›</span></button>`; };
 
 // 旬の食べ方（月ごと）。Claudeが毎月書き足す。農家さんから聞いた話は who に農園名を入れて載せる（聞いていない話を農家さんの言葉にしない）
 const TABEKATA = {
