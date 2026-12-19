@@ -32,3 +32,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node tools/alert.mjs
+      - name: 止まったカメラをお店にメールで知らせる（設定があるときだけ）
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
+        run: |
+          if [ -n "$MAIL_PASS" ]; then npm i --no-save --no-audit --no-fund nodemailer@6 >/dev/null; fi
+          node tools/notify-owner.mjs
