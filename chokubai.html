@@ -658,7 +658,7 @@ function listView() {
   <div class="list">${rows.length ? (state.filter === 'all' && !state.city ? rows.filter(r => !isFav(r.id)) : rows).map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
   ${state.filter === 'all' && !state.city ? tabekataHtml() : ''}
   ${state.filter === 'all' && !state.city ? nightHtml('bottom') : ''}
-  <section class="cta"><h2>あなたの直売所も、売場を見せませんか。</h2><p>見えベジのカメラを置いた直売所を、ここに掲載します。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
+  <section class="cta"><h2>あなたの直売所も、<br>売場を見せませんか。</h2><p>カメラを置くと、ここに載ります。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
   autoNear();
 }
 
