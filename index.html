@@ -653,7 +653,7 @@ function listView() {
   <div class="tools"><a class="mapchip" href="#map">🗺 地図で探す</a>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
-  ${state.filter === 'all' && !state.city ? favHtml() + newsHtml() + nightHtml('top') : ''}
+  ${state.filter === 'all' && !state.city ? favHtml() + nightHtml('top') : ''}
   <div class="list">${rows.length ? (state.filter === 'all' && !state.city ? rows.filter(r => !isFav(r.id)) : rows).map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
   ${state.filter === 'all' && !state.city ? tabekataHtml() : ''}
   ${state.filter === 'all' && !state.city ? nightHtml('bottom') : ''}
