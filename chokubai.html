@@ -619,7 +619,7 @@ function nightHtml(where) {
   const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
     return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
       <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
-  return `<section class="night">${night && timeSlot() === 'night' ? `<h2>農家さんの話</h2><p class="lead">${state.stores.some(isLiveNow) ? '売場をのぞいたあとに。売場の向こうにいる、農家さんのこと。' : '売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。'}</p>` : '<h2>農家さんの話</h2><p class="lead">売場の向こうにいる、農家さんのこと。</p>'}
+  return `<section class="night">${night && timeSlot() === 'night' ? `<h2>農家さんの話</h2><p class="lead">${state.stores.some(isLiveNow) ? '売場の向こうにいる、農家さんのこと。' : '売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。'}</p>` : '<h2>農家さんの話</h2><p class="lead">売場の向こうにいる、農家さんのこと。</p>'}
     <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
