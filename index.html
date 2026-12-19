@@ -772,6 +772,7 @@ function storeView(s) {
   ${ownerKey(s.id) ? (() => { const n = (state.tags && state.tags[s.id] || []).length, K = MIEVEGI_TAGS.KINDS;
     return `<div class="tagpanel"><p class="tp-h">🏷 売場の札${n ? `<span>今日 ${n}枚 立てています</span>` : '<span>まだ立てていません</span>'}</p>
       <p class="tp-l">売場の画像の上に、お客さんに見える札を立てられます。日付が変わると自動で消えます。</p>
+      ${n && !cs.shots.some(x => x.live) ? '<p class="tp-l" style="color:#c0392b;font-weight:700">今はカメラから新しい画像が届いていないので、札はお客さんに見えていません。カメラの電源プラグを挿し直すと直ることが多いです。画像が届けば、札もそのまま出ます。</p>' : ''}
       <div class="tp-k">${Object.values(K).map(k => `<span style="background:${k.bg};color:${k.fg}">${k.label}</span>`).join('')}</div>
       <button type="button" class="edbtn" data-ed="tags">${n ? '札を直す・増やす' : '札を立ててみる'}</button></div>`; })() : ''}
   <section class="sec"><h1 style="font-size:26px">${esc(s.name)}</h1><p class="meta" style="margin:4px 0 10px">${esc(s.city)}${s.category ? '・' + esc(s.category) : ''}</p><p style="margin:0 0 10px">${favBtn(s.id, true)}</p>${todayChip(s)}${sayHtml(s.id)}</section>
