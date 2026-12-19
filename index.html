@@ -84,7 +84,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .tk-v{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#1f5a32;color:#fff;font-size:12px;font-weight:700}
 .tk h3{margin:0 0 6px;font-size:17px}.tk p{margin:0;font-size:14px;line-height:1.75}.tk .tk-who{margin-top:8px;font-size:12px;color:#8a8f88}.tk-more{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#1f5a32}
 @media (min-width:900px){.tabekata{padding-left:24px;padding-right:24px}.tk-list{grid-template-columns:repeat(3,1fr)}}
-.night h2{padding:0 16px;margin:0 0 4px;font-size:20px}
+.night h2{padding:0 16px;margin:0 0 4px;font-size:20px}.night h2 small{margin-left:10px;font-size:13px;font-weight:400;color:var(--sub);letter-spacing:0}.night h2:has(small){margin-bottom:12px}
 .night .lead{padding:0 16px;margin:0 0 12px;color:var(--sub);font-size:14px}
 .stories{display:flex;gap:12px;overflow-x:auto;padding:0 16px 8px;scroll-snap-type:x mandatory}
 .story{flex:0 0 260px;scroll-snap-align:start;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);color:var(--ink);text-decoration:none}
@@ -618,7 +618,7 @@ function nightHtml(where) {
   const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
     return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
       <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
-  return `<section class="night">${night && timeSlot() === 'night' ? `<h2>農家さんの話</h2><p class="lead">${state.stores.some(isLiveNow) ? '売場の向こうにいる、農家さんのこと。' : '売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。'}</p>` : '<h2>農家さんの話</h2><p class="lead">売場の向こうにいる、農家さんのこと。</p>'}
+  return `<section class="night">${night && timeSlot() === 'night' ? (state.stores.some(isLiveNow) ? '<h2>農家さんの話<small>売場の向こうにいる人たち</small></h2>' : '<h2>農家さんの話</h2><p class="lead">売場が開くまでのあいだに。どの直売所も、朝になると今の売場が見られます。</p>') : '<h2>農家さんの話<small>売場の向こうにいる人たち</small></h2>'}
     <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
