@@ -1,0 +1,16 @@
+name: メール通知のテスト（運営宛てだけ）
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund nodemailer@6 >/dev/null
+      - run: node tools/mail-test.mjs
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
