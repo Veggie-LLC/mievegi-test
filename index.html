@@ -225,7 +225,7 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .lp-badges{display:flex;flex-direction:column;gap:3px;width:100%}.lp-badges span{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);justify-content:center}.lp-badges svg{color:var(--leaf);flex:none}
 .lp-pick{margin-top:auto;min-height:40px;width:100%;border-radius:999px;border:1.5px solid var(--red);background:none;color:var(--red);font:700 12px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
 .lp-fig{margin:14px 0 0}.lp-fig img{width:100%;border-radius:10px;background:#fff;display:block}.lp-fig figcaption{font-size:12px;color:var(--sub);margin-top:4px}
-.lp-price{display:flex;align-items:center;gap:8px;border:2px solid var(--red);border-radius:14px;padding:14px}
+.hj{margin:0 0 10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--kraft)}.hj b{display:block;font-size:16px;margin-top:6px}.hj small{display:block;color:var(--sub);font-size:12px}.hj ul{margin:8px 0 0;padding-left:1.2em;font-size:14px;line-height:1.8}.hj-tag{display:inline-block;padding:2px 10px;border-radius:999px;background:light-dark(#e8f2ea,#20372a);color:var(--leaf);font-size:12px;font-weight:700}.lp-price{display:flex;align-items:center;gap:8px;border:2px solid var(--red);border-radius:14px;padding:14px}
 .lp-price>div:not(.lp-plus){flex:1;text-align:center}.lp-price span{display:block;font-size:13px;color:var(--sub)}.lp-price b{display:block;font-size:26px;color:var(--leaf);line-height:1.2}.lp-price b small{font-size:14px;margin-left:2px}.lp-price em{display:block;font-style:normal;font-size:11px;color:var(--sub)}.lp-plus{font-size:22px;font-weight:700;color:var(--sub)}
 .lp-mprice{font-weight:700;color:var(--red);font-size:15px}.lp-mprice small{font-size:10px;color:var(--sub);font-weight:400}
 .lp-ptable{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.lp-ptable div{text-align:center;padding:8px 4px;border-radius:10px;background:var(--kraft)}.lp-ptable span{display:block;font-size:12px;color:var(--sub)}.lp-ptable b{font-size:15px}
@@ -1109,6 +1109,15 @@ function mievegiView() {
     <a href="https://line.me/R/ti/p/@351cyebe" target="_blank" rel="noopener" style="display:block;margin-top:12px;padding:14px;border-radius:999px;background:#06c755;color:#fff;font-weight:700;font-size:16px;text-align:center;text-decoration:none">LINEで価格を見る（「価格」と送るだけ）</a>
     <p class="note" style="margin:8px 0 0">LINEで友だち追加して「価格」と送ると、機種ごとの価格表と、その場で申し込めるページがすぐに届きます。補助金やJA・道の駅でのまとめての導入は、下のフォームからお見積もりをご依頼ください。毎月の料金はどの機種も同じです（通信・一覧への掲載・お店のページ・店頭QR看板込み）。</p>
     <div class="lp-hpset" style="margin-top:12px;padding:12px 14px;border-radius:12px;background:light-dark(#fff4e6,#2e2618);color:light-dark(#8a5a2b,#f0c98f);font-weight:700;line-height:1.7">オプション<br>・2台目からのカメラ：月1,980円／台<br>カメラはお届けから1年間の保証つき（故障したら無償で交換）</div></section>
+
+  <section class="sec" id="hojo"><h2 class="lp-h">補助金で、負担を3分の1に</h2>
+    <p style="margin:0 0 12px">見えベジカムは、東京都の農業者向け補助金の対象メニュー「<b>販売所監視システム</b>」にあてはまります。条件が合えば、カメラ代などの<b>3分の2</b>が補助されます。</p>
+    <div class="hj"><span class="hj-tag">農業者の方</span><b>東京型スマート農業実装化促進事業</b><small>東京都／窓口：JA東京中央会・お近くのJA</small>
+      <ul><li>補助率：3分の2（対象経費20万円以上）</li><li>対象：認定農業者・認定新規就農者 など</li><li>受付：例年5月〜9月ごろ（令和8年度は5/1〜9/14）</li><li>買う前に「実装相談票」の提出が必要です</li></ul></div>
+    <div class="hj"><span class="hj-tag">お店・会社の方</span><b>小規模事業者持続化補助金</b><small>国／窓口：地域の商工会・商工会議所</small>
+      <ul><li>補助率：3分の2（上限50万円〜）</li><li>お客さんを増やす取り組み（販路開拓）に使えます</li><li>商工会・商工会議所の確認を受けてから申請します</li></ul></div>
+    <p class="note" style="margin:10px 0 0">どちらも<b>買う前の申請</b>が基本です。申請に使う<b>お見積書・カタログ</b>はすぐお出しします。対象になるかどうかや受付の時期は、毎年変わることがあるので、窓口でご確認ください（申請書類の作成代行はしていません）。</p>
+    <a class="btn" href="#apply" style="display:block;margin-top:12px;text-align:center">補助金用のお見積もりを頼む</a></section>
 
   <section class="sec"><h2 class="lp-h">よくある質問</h2><div class="qa">
     <details><summary>設置に来てもらえますか？</summary><p>来なくても大丈夫です。SIMの差し込み、設定、お店のページの登録まで、こちらで済ませてからお届けします。お客様は、コンセントに挿して棚に向けて置くだけです。置いた日に、こちらで映り方を見ながら、向きをLINEでご案内します。</p></details>
