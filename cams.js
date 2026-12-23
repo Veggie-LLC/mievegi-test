@@ -12,9 +12,17 @@
       .then(r => r.ok ? r.json() : null).then(j => { mirrored = new Set((j && j.folders) || []); }).catch(() => { mirrored = new Set(); }); return mp; }
   function mirror(u) { if (!u || !u.startsWith(AWS)) return u; const rest = u.slice(AWS.length), q = rest.indexOf('?'), path = q < 0 ? rest : rest.slice(0, q);
     const folder = path.slice(0, path.lastIndexOf('/')); if (!mirrored || !mirrored.has(folder)) return u; return OWN_CAM + 'aws/' + path + (q < 0 ? '' : rest.slice(q)); }
+  // 一覧用の小さい写真（サーバーで作った latest_s.jpg）。作ってあるカメラだけ使う
+  let thumbs = null, tp = null;
+  function loadThumbs() { if (!tp) tp = fetch(OWN_CAM + 'thumbs.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null).then(j => { thumbs = new Set((j && j.dirs) || []); }).catch(() => { thumbs = new Set(); }); return tp; }
+  function thumb(u) { if (!u || !thumbs || !u.startsWith(OWN_CAM)) return u; const q = u.indexOf('?'), path = q < 0 ? u : u.slice(0, q);
+    if (!path.endsWith('/latest.jpg')) return u; let dir = path.slice(OWN_CAM.length, -'/latest.jpg'.length);
+    try { dir = decodeURIComponent(dir); } catch (e) {}
+    return thumbs.has(dir) ? path.slice(0, -'latest.jpg'.length) + 'latest_s.jpg' + (q < 0 ? '' : u.slice(q)) : u; }
   function load() {
-    loadMirror();
-    if (!p) p = Promise.all([loadMirror(), fetch(DOC)]).then(a => a[1]).then(r => r.ok ? r.json() : null).then(j => {
+    loadMirror(); loadThumbs();
+    if (!p) p = Promise.all([loadMirror(), fetch(DOC), loadThumbs()]).then(a => a[1]).then(r => r.ok ? r.json() : null).then(j => {
       const m = (j && j.fields && j.fields.cams && j.fields.cams.mapValue && j.fields.cams.mapValue.fields) || {};
       const out = {}; for (const [k, v] of Object.entries(m)) { const s = (v.stringValue || '').trim(); if (s && /^[A-Za-z0-9]{15,40}$/.test(k)) out[k] = s; }
       return out;
@@ -32,5 +40,5 @@
     ds.ownCams = list;
     return ds;
   }
-  window.MIEVEGI_CAMS = { OWN_CAM, load, apply, ids, url, mirror, loadMirror, statusUrl: id => OWN_CAM + id + '/status.json' };
+  window.MIEVEGI_CAMS = { OWN_CAM, load, apply, ids, url, mirror, thumb, loadMirror, statusUrl: id => OWN_CAM + id + '/status.json' };
 })();

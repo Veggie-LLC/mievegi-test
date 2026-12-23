@@ -309,7 +309,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
 <script src="tags.js?v=7"></script>
-<script src="cams.js?v=4"></script>
+<script src="cams.js?v=5"></script>
 <style>
 html.embed,html.embed body{background:transparent!important;margin:0}
 html.embed .test,html.embed header,html.embed footer{display:none!important}
@@ -537,10 +537,11 @@ const imgTime = t => { const d = new Date(t), now = new Date(); const hm = `${d.
 const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
+const small = u => window.MIEVEGI_CAMS && MIEVEGI_CAMS.thumb ? MIEVEGI_CAMS.thumb(u) : u;
 const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.length
   ? `<div class="shot"><img src="${esc(storageUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" loading="lazy"><p class="tag closed">${(() => { const n = nextOpen(s); return n ? `次は${n.label}` : '本日の営業は終了'; })()}</p><p class="tag kind">${kind}</p></div>`
   : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは${sh.prep ? '準備中' : '調整中'}です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>${sh.prep ? 'カメラは準備中です' : 'ただいまカメラの調整中です'}</b><span>${sh.prep ? 'まもなく売場が見られるようになります' : '売場は通常どおり営業しています'}</span></div><p class="tag kind">${kind}</p></div>`
-  : `<div class="shot"><img src="${esc(sh.src)}" alt="${esc(s.name)}の売場" loading="lazy">${sh.live ? tagsHtml(s.id, i) : ''}
+  : `<div class="shot"><img src="${esc(small(sh.src))}" alt="${esc(s.name)}の売場" loading="lazy" decoding="async">${sh.live ? tagsHtml(s.id, i) : ''}
   ${sh.sample ? '<p class="tag live" style="background:#5d655f">売場の見本（テスト）</p>' : sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
 
 // お気に入りの直売所（この端末だけに保存）
@@ -664,14 +665,14 @@ function peekSrc(n) {
   return '';
 }
 const peekCache = {};
-function preloadPeek(n) { const u = peekSrc(n); if (!u) return Promise.resolve();
+function preloadPeek(n) { let u = peekSrc(n); if (!u) return Promise.resolve(); u = small(u);
   if (!peekCache[u]) peekCache[u] = new Promise(r => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = u; });
   return peekCache[u]; }
 function peekHtml() {
   const live = state.stores.filter(isLiveNow);
   if (live.length) {
     const s = live[(state.peek || 0) % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live);
-    return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(sh.src)}" alt="${esc(s.name)}の今の売場"><p class="lv">● LIVE 今の売場</p></div>
+    return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(small(sh.src))}" alt="${esc(s.name)}の今の売場"><p class="lv">● LIVE 今の売場</p></div>
       <p class="cap"><b>${esc(s.name)}</b>　${esc(s.city)}${live.length > 1 ? `　（ライブ中 ${live.length}か所）` : ''}</p></a>`;
   }
   const st = storyStores();
