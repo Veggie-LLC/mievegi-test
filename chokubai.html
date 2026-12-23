@@ -281,6 +281,13 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .btn,.lp-sticky{position:relative}
 .btn::before,.lp-sticky::before{content:"";position:absolute;left:14px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--bg)}
 .pill::before{margin-left:2px}
+/* かわいさ：値札が少し傾いて、ふれると揺れる */
+.pill{transform:rotate(-2deg);transform-origin:12px 50%;transition:transform .2s}
+@keyframes yure{0%,100%{transform:rotate(-2deg)}30%{transform:rotate(3deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(1deg)}}
+.pill:hover,.pill:focus-visible{animation:yure .6s ease}
+.btn:active,.lp-sticky:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.pill:hover{animation:none}}
+
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
