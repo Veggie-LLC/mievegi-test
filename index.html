@@ -210,8 +210,8 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .lp-steps>div{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:16px 6px 12px;border:1.5px solid var(--line);border-radius:14px}
 .lp-steps b{font-size:15px}.lp-steps span:last-child{font-size:12px;color:var(--sub);line-height:1.4}
 .lp-num{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
-.lp-feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.lp-feat>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 6px;border-radius:12px;background:var(--kraft)}.lp-feat b{font-size:13px;line-height:1.35}
+.lp-feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:760px){.lp-feat{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.lp-feat>div{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:12px;background:var(--kraft)}.lp-feat .lp-ic{flex:none}.lp-feat b{font-size:13px;line-height:1.35}
 .lp-livelink{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--leaf);font-weight:700;text-decoration:none}
 .lp-q{margin-bottom:10px}.lp-q p{margin:0 0 6px;font-weight:700}
 .lp-qbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1131,7 +1131,7 @@ function mievegiView() {
 
   <section class="sec"><h2 class="lp-h">できること</h2>
     <div class="lp-feat">
-      ${[['refill', '補充のタイミングがわかる'], ['people', '見てから来てくれる'], ['home', 'お店のページ付き'], ['clock', '営業時間で自動切替']]
+      ${[['refill', '補充どきがわかる'], ['people', '見てから来てくれる'], ['home', 'お店のページ付き'], ['clock', '営業時間で自動切替']]
         .map(([k, t]) => `<div><span class="lp-ic">${ico(k, 30)}</span><b>${t}</b></div>`).join('')}
     </div>
     ${live ? `<a class="lp-livelink" href="./#store-${live.id}">いま映っている、実際の売場を見る →</a>` : ''}</section>
