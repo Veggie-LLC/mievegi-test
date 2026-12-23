@@ -296,6 +296,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .lp-hero,.hero{position:relative;overflow:hidden}
 .lp-hero::after,.hero::after{content:"";position:absolute;right:10px;bottom:8px;width:120px;height:44px;pointer-events:none;opacity:.95;
   background:var(--v1) 0 100%/40px no-repeat,var(--v2) 50% 0/36px no-repeat,var(--v3) 100% 100%/40px no-repeat;animation:poko 3.6s ease-in-out infinite}
+.hero::after{bottom:auto;top:14px;right:14px}
 @keyframes poko{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){.lp-hero::after,.hero::after{animation:none}}
 </style>
