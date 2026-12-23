@@ -211,6 +211,12 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 .lp-steps>div{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:16px 6px 12px;border:1.5px solid var(--line);border-radius:14px}
 .lp-steps b{font-size:15px}.lp-steps span:last-child{font-size:12px;color:var(--sub);line-height:1.4}
 .lp-num{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.lp-seen{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:end;padding:16px;border-radius:14px;background:var(--kraft);border:1px solid var(--line)}
+.lp-seen-n p{margin:0;font-size:13px;font-weight:700}.lp-seen-n b{display:block;font-size:50px;line-height:1.1;font-weight:900;color:var(--red);white-space:nowrap}.lp-seen-n b small{font-size:22px}
+.lp-seen-g .bars{display:flex;align-items:flex-end;gap:3px;height:92px}.lp-seen-g i{flex:1;background:var(--green);opacity:.45;border-radius:2px 2px 0 0}.lp-seen-g i.mx{opacity:1}
+.lp-seen-g .labs{display:flex;gap:3px;margin-top:4px}.lp-seen-g .labs span{flex:1;width:0;font-size:11px;color:var(--sub);white-space:nowrap}
+.lp-seen2{display:grid;gap:4px;margin-top:12px}.lp-seen2 p{margin:0;font-size:15px;line-height:1.6}.lp-seen2 b{color:var(--green);font-weight:900}
+@media(min-width:760px){.lp-seen{gap:40px;padding:22px 26px}.lp-seen-n b{font-size:68px}.lp-seen-g .bars{height:120px}.lp-seen2{grid-template-columns:1fr 1fr}}
 .lp-feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:760px){.lp-feat{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .lp-feat>div{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:12px;background:var(--kraft)}.lp-feat .lp-ic{flex:none}.lp-feat b{font-size:13px;line-height:1.35}
 .lp-livelink{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--leaf);font-weight:700;text-decoration:none}
@@ -1106,6 +1112,14 @@ function mievegiView() {
       <a class="btn" href="#apply">申し込む・相談する</a></div>
     <div class="lp-hero-pic">${phone}<img class="lp-cam" src="${CAM_MODELS[1].img}" alt="見えベジカム"></div>
   </section>
+
+  <section class="sec" id="seen"><h2 class="lp-h">もう、これだけ見られています</h2>
+    <div class="lp-seen">
+      <div class="lp-seen-n"><p>見えベジの売場は、1年で</p><b>約19<small>万回</small></b><p>直売所22か所の合計</p></div>
+      <div class="lp-seen-g" role="img" aria-label="月ごとの回数。毎月1万回以上で、いちばん多い6月は約2万2千回"><div class="bars"><i style="height:78%"></i><i style="height:71%"></i><i style="height:69%"></i><i style="height:62%"></i><i style="height:63%"></i><i style="height:75%"></i><i class="mx" style="height:100%"></i><i style="height:90%"></i><i style="height:74%"></i><i style="height:49%"></i><i style="height:67%"></i><i style="height:67%"></i></div><div class="labs"><span>12月</span><span></span><span></span><span>3月</span><span></span><span></span><span>6月</span><span></span><span></span><span>9月</span><span></span><span></span></div></div>
+    </div>
+    <div class="lp-seen2"><p><b>約1,700人</b>が、この30日で見ています</p><p>JAなどの共同直売所は、<b>7か所で約13万回</b></p></div>
+    <p class="lp-src">売場の画像が開かれた回数です（来店人数ではありません）。2025年12月〜2026年11月の合計。回数はお店によって違います。</p></section>
 
   <section class="sec" id="who"><h2 class="lp-h">どちらの売場ですか？</h2>
     <div class="lp-who"><button data-who="mujin">${ico('home', 30)}<b>無人販売所</b><span>庭先・ロッカー</span></button><button data-who="ja">${ico('people', 30)}<b>JA・共同直売所</b><span>道の駅の直売コーナーも</span></button></div>
