@@ -45,6 +45,12 @@ s = s.replace('href="owner.html#', 'href="' + TEST + 'owner.html#')
 rep('  await storyP;\n', '  state.stores = state.stores.filter(st => !st.test);\n  await storyP;\n')
 s = s.replace('<!-- このファイルは', '<!-- このファイルは')
 s = s.replace('<html lang="ja">', '<!-- このファイルは mievegi-test の tools/build-public.py で index.html から作っています。直接直さないでください。 -->\n<html lang="ja">', 1)
+# 人数の計測（Googleアナリティクス。公開用のページだけ）
+GA = '''<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q77NX7ZXLL"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-Q77NX7ZXLL');</script>
+'''
+rep('</head>', GA + '</head>')
+rep('プライバシーポリシー</a>　<a href="https://www.instagram.com/mievegi/" target="_blank" rel="noopener">Instagram</a></div>', 'プライバシーポリシー</a>　<a href="https://www.instagram.com/mievegi/" target="_blank" rel="noopener">Instagram</a><br>このサイトでは、利用状況を知るためにGoogleアナリティクスを使っています。</div>')
 if 'テスト版' in s.split('<script>')[0]:
     sys.exit('テスト版の表示が残っています')
 (out / 'camera.html').write_text(s)
