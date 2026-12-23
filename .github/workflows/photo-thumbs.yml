@@ -1,0 +1,31 @@
+name: お店の写真の小さい写しを作る
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['stores.js', 'tools/photo-thumbs.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: photo-thumbs
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-audit --no-fund --no-package-lock sharp@0.33
+      - run: node tools/photo-thumbs.mjs
+      - name: 変わった分だけ保存
+        run: |
+          git config user.name "mievegi-status"
+          git config user.email "actions@users.noreply.github.com"
+          git add ph
+          git diff --cached --quiet && exit 0
+          git commit -qm "お店の写真の小さい写しを更新"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
