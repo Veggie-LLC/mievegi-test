@@ -299,6 +299,13 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .hero::after{bottom:auto;top:14px;right:14px}
 @keyframes poko{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){.lp-hero::after,.hero::after{animation:none}}
+
+.lp3{display:grid;gap:10px}@media(min-width:760px){.lp3{grid-template-columns:repeat(3,1fr)}}
+.lp3c{position:relative;padding:18px 16px 16px;border-radius:14px;background:var(--kraft);border:1px solid var(--line)}
+.lp3c b{display:block;font-size:17px;margin:8px 0 4px}.lp3c p{margin:0;font-size:14px;color:var(--sub);line-height:1.7}
+.lp3c .lp-ic{display:inline-flex;color:var(--leaf)}
+.lp3t{position:absolute;top:14px;right:0;padding:3px 12px 3px 18px;font-size:12px;font-weight:700;color:#fff;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%)}
+.c1 .lp3t{background:#e0462c}.c2 .lp3t{background:#2f7fb8}.c3 .lp3t{background:#1f5a32}
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
@@ -1064,6 +1071,7 @@ const ICON = {
   wide: '<path d="M3 17a12 12 0 0 1 18 0 M12 17l-7-9 M12 17l7-9 M12 17V6"/>',
   roof: '<path d="M3 11l9-7 9 7 M6 9.5V20h12V9.5"/>',
   cloud: '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"/>'
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 const ico = (k, size = 28) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
@@ -1102,9 +1110,17 @@ function mievegiView() {
       <div><span class="lp-num">3</span><span class="lp-ic">${ico('phone', 40)}</span><b>すぐ見える</b><span>向きはLINEでご案内</span></div>
     </div></section>
 
+  <section class="sec" id="three"><h2 class="lp-h">1台で、3つの役割</h2>
+    <div class="lp3">
+      <div class="lp3c c1"><span class="lp3t">集客</span><span class="lp-ic">${ico('tag', 30)}</span><b>「見てから来る」お客さんに</b><p>「新入荷」の札で呼んで、♡で常連に。</p></div>
+      <div class="lp3c c2"><span class="lp3t">分析</span><span class="lp-ic">${ico('chart', 30)}</span><b>売場が数字でわかる</b><p>見られた回数と、よく見られる曜日。</p></div>
+      <div class="lp3c c3"><span class="lp3t">安心</span><span class="lp-ic">${ico('shield', 30)}</span><b>AIモザイク＋防犯録画</b><p>配信は顔に自動でモザイク。SDカードを入れれば防犯カメラにも。</p></div>
+    </div>
+    <a class="lp-livelink" href="https://www.instagram.com/mievegi/" target="_blank" rel="noopener">動画で見る（Instagram）→</a></section>
+
   <section class="sec"><h2 class="lp-h">できること</h2>
     <div class="lp-feat">
-      ${[['refill', '補充のタイミングがわかる'], ['people', '見てから来てくれる'], ['tag', '「新入荷」の札を立てる'], ['home', 'お店のページ付き'], ['chart', '見られた回数がわかる'], ['shield', '顔はモザイクで配信・SDで防犯録画も']]
+      ${[['refill', '補充のタイミングがわかる'], ['people', '見てから来てくれる'], ['home', 'お店のページ付き'], ['clock', '営業時間で自動切替']]
         .map(([k, t]) => `<div><span class="lp-ic">${ico(k, 30)}</span><b>${t}</b></div>`).join('')}
     </div>
     ${live ? `<a class="lp-livelink" href="./#store-${live.id}">いま映っている、実際の売場を見る →</a>` : ''}</section>
