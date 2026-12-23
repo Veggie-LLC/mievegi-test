@@ -287,6 +287,16 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .btn:active,.lp-sticky:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.pill:hover{animation:none}}
 
+
+/* ワクワク感：野菜の小さなイラスト */
+:root{--v1:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpath%20d%3D%22M20%2012c5%200%207%203%206%207L21%2037c-.4%201.3-1.6%201.3-2%200L14%2019c-1-4%201-7%206-7z%22%20fill%3D%22%23f08a2c%22%2F%3E%3Cpath%20d%3D%22M16%2020h4M17%2026h3M23%2023h-3%22%20stroke%3D%22%23c9661a%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20%2012c-1-5-5-8-8-7%201%203%204%206%208%207zm0%200c1-5%205-8%208-7-1%203-4%206-8%207zm0%200c0-5%200-9%200-10%22%20stroke%3D%22%233f9b4f%22%20stroke-width%3D%222.4%22%20fill%3D%22%235cb46a%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E");--v2:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2223%22%20r%3D%2213%22%20fill%3D%22%23e8503a%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%2219%22%20rx%3D%223%22%20ry%3D%222%22%20fill%3D%22%23fff%22%20opacity%3D%22.45%22%2F%3E%3Cpath%20d%3D%22M20%2011l3%204%205-1-3%204M20%2011l-3%204-5-1%203%204M20%2011v-4%22%20stroke%3D%22%233f9b4f%22%20stroke-width%3D%222.4%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E");--v3:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpath%20d%3D%22M14%2016h12c1%209-2%2017-6%2021-4-4-7-12-6-21z%22%20fill%3D%22%23f6f2e8%22%20stroke%3D%22%23d9d0bd%22%20stroke-width%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M20%2016c-2-5-6-8-9-8%201%204%205%207%209%208zm0%200c2-5%206-8%209-8-1%204-5%207-9%208zm0%200V5%22%20stroke%3D%22%233f9b4f%22%20stroke-width%3D%222.4%22%20fill%3D%22%237cc28e%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E");--v4:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpath%20d%3D%22M8%2032C8%2016%2018%208%2033%208c0%2016-9%2024-25%2024z%22%20fill%3D%22%235cb46a%22%2F%3E%3Cpath%20d%3D%22M9%2031L28%2013%22%20stroke%3D%22%232f7a40%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E")}
+.lp-h::before{content:"";display:inline-block;width:26px;height:26px;margin-right:8px;vertical-align:-5px;background:var(--v1) center/contain no-repeat}
+.sec:nth-of-type(4n+1) .lp-h::before{background-image:var(--v2)}.sec:nth-of-type(4n+2) .lp-h::before{background-image:var(--v3)}.sec:nth-of-type(4n+3) .lp-h::before{background-image:var(--v4)}
+.lp-hero,.hero{position:relative;overflow:hidden}
+.lp-hero::after,.hero::after{content:"";position:absolute;right:10px;bottom:8px;width:120px;height:44px;pointer-events:none;opacity:.95;
+  background:var(--v1) 0 100%/40px no-repeat,var(--v2) 50% 0/36px no-repeat,var(--v3) 100% 100%/40px no-repeat;animation:poko 3.6s ease-in-out infinite}
+@keyframes poko{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.lp-hero::after,.hero::after{animation:none}}
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
