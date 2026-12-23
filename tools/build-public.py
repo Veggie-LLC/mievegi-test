@@ -41,6 +41,9 @@ rep("if (pl) { pl.href = './'; pl.textContent = '売場をみる'; }", "if (pl) 
 # お店のページ・店主ページはテスト版のものを使う（見本表示）
 s = s.replace('href="hp.html?id=', 'href="' + TEST + 'hp.html?sample=1&id=')
 s = s.replace('href="owner.html#', 'href="' + TEST + 'owner.html#')
+# お店の写真の小さい写しは、テスト版に置いてあるものを使う
+rep("fetch('ph/index.json", "fetch('" + TEST + "ph/index.json")
+rep("'ph/' + PH[p]", "'" + TEST + "ph/' + PH[p]")
 # テスト用のお店は出さない
 rep('  await storyP;\n', '  state.stores = state.stores.filter(st => !st.test);\n  await storyP;\n')
 s = s.replace('<!-- このファイルは', '<!-- このファイルは')
