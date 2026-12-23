@@ -656,6 +656,17 @@ function nightHtml(where) {
     <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(storageUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
+/* 次に出す売場の写真のURL（先に読み込んでおくため） */
+function peekSrc(n) {
+  const live = state.stores.filter(isLiveNow);
+  if (live.length) { const s = live[n % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live); return sh && sh.src; }
+  const st = storyStores(); if (st.length) { const s = st[n % st.length]; return s.photos && s.photos[0] ? storageUrl(s.photos[0]) : ''; }
+  return '';
+}
+const peekCache = {};
+function preloadPeek(n) { const u = peekSrc(n); if (!u) return Promise.resolve();
+  if (!peekCache[u]) peekCache[u] = new Promise(r => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = u; });
+  return peekCache[u]; }
 function peekHtml() {
   const live = state.stores.filter(isLiveNow);
   if (live.length) {
@@ -1399,14 +1410,19 @@ setInterval(async () => {
   refresh();
 }, 60000);
 
-/* PCのヒーロー右側：ライブ中の店が複数あれば10秒ごとに切り替える */
+/* PCのヒーロー右側：ライブ中の店が複数あれば8秒ごとに切り替える。次の写真は先に読み込んでおき、読み込めてから切り替える */
+setTimeout(() => preloadPeek((state.peek || 0) + 1), 3000);
 setInterval(() => {
   if (location.hash && location.hash !== '#top') return;
   const live = state.stores.filter(isLiveNow).length;
   if (live === 1 || (live === 0 && storyStores().length < 2)) return;
-  state.peek = (state.peek || 0) + 1;
-  const el = document.querySelector('.hero .peek'); if (el) { if (document.documentElement.classList.contains('embed')) route(); else el.outerHTML = peekHtml(); }
-}, 10000);
+  const nx = (state.peek || 0) + 1;
+  preloadPeek(nx).then(() => {
+    state.peek = nx;
+    const el = document.querySelector('.hero .peek'); if (el) { if (document.documentElement.classList.contains('embed')) route(); else el.outerHTML = peekHtml(); }
+    preloadPeek(nx + 1);
+  });
+}, 8000);
 
 if (PAGE === 'chokubai') route();
 load(false).then(() => { if (PAGE === 'chokubai') refresh(); else route(); loadStatus().then(refresh).catch(() => {}); }).catch(err => { console.error('load/route failed', err); app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
