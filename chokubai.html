@@ -27,7 +27,7 @@ h1,h2{font-family:"Kiwi Maru",serif;font-weight:500;line-height:1.3;margin:0;tex
 a{color:var(--leaf)}
 .wrap{max-width:560px;margin:0 auto}
 .test{background:#fff4cc;color:#5a4500;font-size:13px;text-align:center;padding:6px 12px}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px}
 .logo{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-family:"Kiwi Maru",serif;font-size:22px;color:var(--ink);text-decoration:none}
 .logo b{font-weight:500;color:var(--leaf)}
@@ -342,7 +342,9 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before,.hero.t-night::before{width:620px;height:820px;top:-240px;right:60px}}
 html.embed .hero::before{display:none!important}
 .tools{scrollbar-width:none}.tools::-webkit-scrollbar{display:none}
-.tools select{flex:none;width:auto;max-width:150px;min-height:40px;padding:0 30px 0 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font:700 16px "Zen Kaku Gothic New",sans-serif;-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23809085' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}.tools select.on{border:2px solid var(--leaf);color:var(--leaf)}
+.tools{position:sticky;top:0;z-index:6;background:var(--bg)}
+.citychip{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;white-space:nowrap}.citychip::after{content:"";width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}.citychip.on{border:2px solid var(--leaf);color:var(--leaf)}.citychip:focus-within{outline:2px solid var(--leaf);outline-offset:2px}
+.citychip select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 @media (max-width:899px){.hero{padding:14px 20px 14px}.hero .txt>p:first-child{display:none}.hero h1{font-size:25px;line-height:1.35;margin:0 0 4px}.hero p{font-size:13px}.hero .shun{margin-top:8px;padding:4px 12px}.tools{padding:10px 16px 10px}.list{padding-top:0}}
 </style>
 <script src="japanese-holidays.min.js"></script>
@@ -776,6 +778,8 @@ function peekHtml() {
     <p class="cap">開店時間になると、各直売所の<b>今の売場</b>がここに映ります。新入荷やおすすめの札も立ちます。</p></div>`;
 }
 
+// 固定のメニューで絞り込んだら、一覧の先頭に戻す
+function toListTop() { const h = document.querySelector('.hero'); if (!h) return; const y = h.getBoundingClientRect().bottom + scrollY; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); }
 function listView() {
   const S = state.stores;
   const cities = [...new Set(S.map(s => s.city).filter(Boolean))];
@@ -786,7 +790,7 @@ function listView() {
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   const html = `${noticeHtml()}
   ${(() => { const t = { ...TIME_COPY[timeSlot()] }; const nl = timeSlot() === 'night' ? state.stores.filter(isLiveNow).length : 0; if (nl) t.lead = `まだ${nl}か所の直売所で、今の売場が見られます。`; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
-  <div class="tools"><button id="near" aria-pressed="${!!state.here}">📍 近い順</button><a class="mapchip" href="#map">🗺 地図</a><select id="city" class="${state.city ? 'on' : ''}" aria-label="地域で選ぶ"><option value="">地域</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}</div>
+  <div class="tools"><button id="near" aria-pressed="${!!state.here}">📍 近い順</button><a class="mapchip" href="#map">🗺 地図</a><label class="citychip${state.city ? ' on' : ''}"><span>${esc(state.city || '地域')}</span><select id="city" aria-label="地域で選ぶ"><option value="">すべての地域</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>${btn('live','● 今ライブ中')}${btn('open','営業中')}</div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
   ${state.filter === 'all' && !state.city ? favHtml() + nightHtml('top') : ''}
   <div class="list">${rows.length ? (state.filter === 'all' && !state.city ? rows.filter(r => !isFav(r.id)) : rows).map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
@@ -1492,7 +1496,7 @@ app.addEventListener('click', e => {
   if (big) { const lb = document.createElement('button'); lb.className = 'lb'; lb.setAttribute('aria-label', '閉じる');
     lb.innerHTML = `<img src="${esc(big.dataset.big)}" alt="">`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); lb.focus(); return; }
   const f = e.target.closest('[data-filter]');
-  if (f) { state.filter = f.dataset.filter; listView(); return; }
+  if (f) { state.filter = state.filter === f.dataset.filter ? 'all' : f.dataset.filter; listView(); toListTop(); return; }   // もう一度押すと元に戻る
   const d = e.target.closest('[data-shot]');
   if (d) { const sl = document.getElementById('sl'); sl.children[+d.dataset.shot].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' }); return; }
   if (e.target.id === 'near') {
@@ -1508,7 +1512,7 @@ app.addEventListener('change', e => {
     if (e.target.dataset.face) { photoOp(st, async (col, now) => col.doc('face').set({ data: await shrinkPhoto(f), createdAt: now }), '顔写真を載せました。'); return; }
     const used = ((profCache[st.id] || {}).slots || []).map(x => x.id), slot = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].find(k => !used.includes(k));
     if (slot) photoOp(st, async (col, now) => col.doc(slot).set({ data: await shrinkPhoto(f), createdAt: now }), '写真を載せました。'); return; }
-  if (e.target.id === 'city') { state.city = e.target.value; listView(); } });
+  if (e.target.id === 'city') { state.city = e.target.value; listView(); toListTop(); } });
 addEventListener('hashchange', route);
 // 複数台の店：横にスワイプしたら、下の点を今の写真に合わせる
 document.addEventListener('scroll', e => {
