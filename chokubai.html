@@ -81,10 +81,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media (max-width:899px){.one-wide .shot{aspect-ratio:4/3}}
 .night{padding:18px 0 4px}
 .tabekata{padding:18px 16px 4px}.tabekata h2{margin:0 0 4px;font-size:20px}.tabekata .lead{margin:0 0 10px;color:#5d655f;font-size:14px}
-.tk-list{display:grid;gap:10px}.tk{background:#fff;color:#2a2f2b;border:1px solid #e4ded2;border-radius:14px;padding:14px 16px}
-.tk-v{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#1f5a32;color:#fff;font-size:12px;font-weight:700}
-.tk h3{margin:0 0 6px;font-size:17px}.tk p{margin:0;font-size:14px;line-height:1.75}.tk .tk-who{margin-top:8px;font-size:12px;color:#8a8f88}.tk-more{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#1f5a32}
-@media (min-width:900px){.tabekata{padding-left:24px;padding-right:24px}.tk-list{grid-template-columns:repeat(3,1fr)}}
+.tk-list{display:grid;gap:26px}.tk{display:grid;grid-template-columns:44% minmax(0,1fr);color:var(--ink)}
+.tk-art{display:flex;align-items:center;justify-content:center;padding:16px 10px}.tk-art svg{width:100%;max-width:150px;display:block}
+.tk-b{padding:2px 16px 0;align-self:center}.tk h3{margin:0;font-size:25px;line-height:1.3}.tk p{margin:0}.tk-t{font-size:14px;font-weight:700;color:var(--leaf)}
+.tk dl{margin:8px 0 0}.tk dl div{padding:5px 0;border-top:1px solid var(--line);line-height:1.4}.tk dt{font-size:12px;opacity:.72}.tk dd{margin:0;font-size:15px;font-weight:700}
+.tk-f{grid-column:1/-1;position:relative;padding:0 16px}.tk summary{display:inline-flex;align-items:center;min-height:44px;font-size:14px;cursor:pointer;list-style:none}.tk summary::-webkit-details-marker{display:none}.tk summary::after{content:"＋";margin-left:6px}.tk details[open] summary::after{content:"−"}
+.tk details p{font-size:14px;line-height:1.75}.tk details .tk-who{margin-top:6px;font-size:12px;opacity:.72}.tk-more{position:absolute;right:16px;top:0;display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--leaf)}
+@media (max-width:899px){.tabekata{padding-left:0;padding-right:0}.tabekata h2{padding:0 16px 8px}}
+@media (min-width:900px){.tabekata{padding-left:24px;padding-right:24px}.tk-list{grid-template-columns:repeat(3,1fr)}.tk-b{padding-right:0}.tk-f{padding:0}.tk-more{right:0}}
 .night h2{padding:0 16px;margin:0 0 4px;font-size:20px}.night>h2{margin-bottom:12px}
 .night .lead{padding:0 16px;margin:0 0 12px;color:var(--sub);font-size:14px}
 .stories{display:flex;gap:12px;overflow-x:auto;padding:0 16px 8px;scroll-snap-type:x mandatory}
@@ -516,23 +520,36 @@ const SHUN = ['', '白菜・大根・小松菜', 'ほうれん草・ブロッコ
 const shunHtml = () => { const m = new Date().getMonth() + 1;
   return `<button type="button" class="shun" onclick="(document.getElementById('tabekata')||{}).scrollIntoView&&document.getElementById('tabekata').scrollIntoView({behavior:'smooth',block:'start'})" aria-label="今月の旬の野菜のレシピを見る"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11 M12 13c0-5-4-8-9-8 0 5 4 8 9 8z M12 11c0-4 3-7 8-7 0 4-3 7-8 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b>${m}月の旬</b>${SHUN[m]}<span class="shun-go">レシピを見る ›</span></button>`; };
 
+// 旬の野菜の絵（自作）。背景色と絵
+const leafy = (dark, mid, stem, root) => `<g stroke="${stem}" stroke-width="7" stroke-linecap="round" fill="none"><path d="M80 142C74 116 54 98 42 74M80 142C80 110 80 84 80 56M80 142C86 116 106 98 118 74M80 142C76 118 66 92 60 60M80 142C84 118 94 92 100 60"/></g><g fill="${dark}"><path d="M42 86C16 76 14 44 34 26 58 40 62 66 42 86z"/><path d="M118 86C144 76 146 44 126 26 102 40 98 66 118 86z"/></g><g fill="${mid}"><path d="M60 74C38 58 42 26 62 12 80 28 80 58 60 74z"/><path d="M100 74C122 58 118 26 98 12 80 28 80 58 100 74z"/></g><path d="M80 82C54 64 58 26 80 10 102 26 106 64 80 82z" fill="${dark}"/><path d="M80 74V28M80 52l-9-9M80 52l9-9M80 64l-10-9M80 64l10-9" stroke="${mid}" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M70 134h20l-4 14h-12z" fill="${root}"/>`;
+const VEG = {
+  '大根': ['#dfeec9', `<g fill="#3f8f45"><path d="M80 50C58 44 40 30 34 8 58 10 76 26 80 50z"/><path d="M80 50C102 44 120 30 126 8 102 10 84 26 80 50z"/></g><path d="M80 52C68 36 68 16 80 2 92 16 92 36 80 52z" fill="#5aae55"/><path d="M52 62C52 46 108 46 108 62 110 96 98 128 82 156 80 159 79 159 77 156 62 128 50 96 52 62z" fill="#fffdf6"/><path d="M52 62C52 46 108 46 108 62 108 70 107 76 106 80 90 86 68 86 53 80 52 74 52 68 52 62z" fill="#cfe6a6"/><path d="M60 98h16M88 112h12M66 126h10" stroke="#d9d3c0" stroke-width="3" stroke-linecap="round"/>`],
+  '白菜': ['#fbeec2', `<path d="M80 152C42 152 28 118 30 80 32 44 48 14 64 14 70 6 90 6 96 14 112 14 128 44 130 80 132 118 118 152 80 152z" fill="#7dbb4e"/><path d="M80 152C52 150 42 118 44 84 46 54 58 28 70 26 74 20 86 20 90 26 102 28 114 54 116 84 118 118 108 150 80 152z" fill="#b9da79"/><path d="M80 152C62 150 56 124 58 98 60 72 70 50 80 44 90 50 100 72 102 98 104 124 98 150 80 152z" fill="#fffdf0"/><path d="M80 140V62M80 96 66 78M80 96l14-18M80 118l-16-16M80 118l16-16" stroke="#d6e3ad" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M36 104C40 128 48 142 62 148M124 104C120 128 112 142 98 148" stroke="#fffdf0" stroke-width="7" stroke-linecap="round" fill="none"/>`],
+  'ほうれん草': ['#f9dfd6', leafy('#1f6b38', '#2f8a48', '#8cc46a', '#d9536f')],
+  '小松菜': ['#e3efd4', leafy('#3a9448', '#56b05a', '#cfe8a8', '#e9f2cf')],
+  'ブロッコリー': ['#fbe3c6', `<path d="M66 88h28l-4 58c-1 6-19 6-20 0z" fill="#a5cf72"/><path d="M70 104 42 84M90 104l28-20" stroke="#a5cf72" stroke-width="13" stroke-linecap="round"/><g fill="#2f7d3c"><circle cx="38" cy="68" r="22"/><circle cx="122" cy="68" r="22"/><circle cx="58" cy="46" r="24"/><circle cx="102" cy="46" r="24"/><circle cx="80" cy="34" r="24"/><circle cx="80" cy="70" r="26"/></g><g fill="#55a657"><circle cx="34" cy="62" r="7"/><circle cx="56" cy="38" r="8"/><circle cx="80" cy="26" r="8"/><circle cx="104" cy="38" r="8"/><circle cx="126" cy="62" r="7"/><circle cx="68" cy="62" r="7"/><circle cx="92" cy="64" r="7"/></g>`],
+  '菜の花': ['#d9ecf2', `<g stroke="#5ba354" stroke-width="6" stroke-linecap="round" fill="none"><path d="M80 154V62M80 104 50 58M80 104l30-46"/></g><path d="M80 134C54 134 38 120 32 100 58 98 76 110 80 134zM80 122C106 122 122 108 128 88 102 86 84 98 80 122z" fill="#3f8f45"/><g fill="#f7c928">${[[80,32],[64,46],[96,46],[80,54],[36,50],[50,38],[48,60],[124,50],[110,38],[112,60]].map(([x, y]) => `<circle cx="${x-5}" cy="${y}" r="6"/><circle cx="${x+5}" cy="${y}" r="6"/><circle cx="${x}" cy="${y-5}" r="6"/><circle cx="${x}" cy="${y+5}" r="6"/>`).join('')}</g><g fill="#c98a12">${[[80,32],[64,46],[96,46],[80,54],[36,50],[50,38],[48,60],[124,50],[110,38],[112,60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>`],
+};
+const vegArt = v => { const a = VEG[v]; return a ? `<div class="tk-art" style="background:${a[0]}"><svg viewBox="0 0 160 160" role="img" aria-label="${esc(v)}の絵">${a[1]}</svg></div>` : ''; };
 // 旬の食べ方（月ごと）。Claudeが毎月書き足す。農家さんから聞いた話は who に農園名を入れて載せる（聞いていない話を農家さんの言葉にしない）
 const TABEKATA = {
   12: [
-    { v: '大根', t: '部位で使い分ける', b: '首に近い上のほうは甘いので、サラダや大根おろしに。真ん中はやわらかく煮えるので、ふろふきやおでんに。先のほうは辛みが強いので、みそ汁や漬物に。葉は刻んでごま油で炒めれば、ごはんのおともになります。' },
-    { v: '白菜', t: '外から芯まで、無駄なく', b: '外側の葉は鍋やスープに。中のやわらかい葉は、生のままサラダに。芯は薄くそぎ切りにすると火が通りやすく、炒め物に向きます。ざく切りを塩もみして、レモンをしぼれば簡単な浅漬けに。' },
-    { v: 'ほうれん草', t: '寒い時期ほど甘い', b: 'たっぷりのお湯に根元から入れ、30秒〜1分ほどゆでて冷水にとり、しっかりしぼります。おひたしや、バターでさっと炒めるのがおすすめ。根元の赤いところも甘いので、切り落とさずに使ってください。' } ],
+    { v: '大根', t: '部位で使い分ける', p: [['上', 'サラダ・おろし'], ['真ん中', 'おでん・煮物'], ['先', 'みそ汁・漬物']], b: '首に近い上のほうは甘いので、サラダや大根おろしに。真ん中はやわらかく煮えるので、ふろふきやおでんに。先のほうは辛みが強いので、みそ汁や漬物に。葉は刻んでごま油で炒めれば、ごはんのおともになります。' },
+    { v: '白菜', t: '外から芯まで、無駄なく', p: [['外側', '鍋・スープ'], ['内側', '生でサラダ'], ['芯', '薄切りで炒め物']], b: '外側の葉は鍋やスープに。中のやわらかい葉は、生のままサラダに。芯は薄くそぎ切りにすると火が通りやすく、炒め物に向きます。ざく切りを塩もみして、レモンをしぼれば簡単な浅漬けに。' },
+    { v: 'ほうれん草', t: '寒い時期ほど甘い', p: [['ゆでる', '30秒〜1分'], ['食べる', 'おひたし・バター炒め'], ['根元', '甘いので残す']], b: 'たっぷりのお湯に根元から入れ、30秒〜1分ほどゆでて冷水にとり、しっかりしぼります。おひたしや、バターでさっと炒めるのがおすすめ。根元の赤いところも甘いので、切り落とさずに使ってください。' } ],
   1: [
-    { v: '白菜', t: '豚肉と重ねて蒸し煮に', b: '白菜と豚の薄切りを交互に重ね、鍋の高さに切りそろえて立てて並べます。少しの水と酒を入れてふたをし、くたっとするまで煮るだけ。白菜から出る水分で、うま味たっぷりの鍋になります。' },
-    { v: '大根', t: '皮はきんぴらに', b: '煮物にするときは皮を厚めにむき、その皮を細く切ってごま油で炒め、しょうゆとみりんで味をつければ、きんぴらがもう一品できます。歯ごたえがあって、お弁当にも向きます。' },
-    { v: '小松菜', t: '下ゆでいらず', b: 'アクが少ないので、ゆでずにそのまま炒め物やみそ汁に入れられます。油揚げと一緒にだしでさっと煮る煮びたしは、冷めてもおいしい定番です。' } ],
+    { v: '白菜', t: '豚肉と重ねて蒸し煮に', p: [['重ねる', '豚の薄切りと交互に'], ['足す', '少しの水と酒'], ['煮る', 'くたっとするまで']], b: '白菜と豚の薄切りを交互に重ね、鍋の高さに切りそろえて立てて並べます。少しの水と酒を入れてふたをし、くたっとするまで煮るだけ。白菜から出る水分で、うま味たっぷりの鍋になります。' },
+    { v: '大根', t: '皮はきんぴらに', p: [['皮', '厚めにむいて細切り'], ['炒める', 'ごま油で'], ['味', 'しょうゆ・みりん']], b: '煮物にするときは皮を厚めにむき、その皮を細く切ってごま油で炒め、しょうゆとみりんで味をつければ、きんぴらがもう一品できます。歯ごたえがあって、お弁当にも向きます。' },
+    { v: '小松菜', t: '下ゆでいらず', p: [['炒め物', 'そのまま入れる'], ['みそ汁', 'そのまま入れる'], ['煮びたし', '油揚げと一緒に']], b: 'アクが少ないので、ゆでずにそのまま炒め物やみそ汁に入れられます。油揚げと一緒にだしでさっと煮る煮びたしは、冷めてもおいしい定番です。' } ],
   2: [
-    { v: 'ブロッコリー', t: '茎まで甘い', b: '茎はかたい皮を厚めにむき、薄切りにして房と一緒にゆでます。ゆですぎず少しかために上げると、甘みと食感が残ります。マヨネーズのほか、オリーブ油と塩だけでもおいしいです。' },
-    { v: '菜の花', t: 'さっとゆでて、ほろ苦さを', b: '塩を入れたお湯で茎から入れ、1分ほどで上げて冷水へ。からし和えやおひたしにすると、春らしいほろ苦さが楽しめます。ゆですぎると色と香りが抜けるので短めに。' },
-    { v: 'ほうれん草', t: 'ごま和えに', b: 'ゆでてしぼったほうれん草を食べやすく切り、すりごま・しょうゆ・少しの砂糖で和えます。しぼってから和えると、水っぽくならずに仕上がります。' } ]
+    { v: 'ブロッコリー', t: '茎まで甘い', p: [['茎', '皮を厚めにむく'], ['ゆでる', '少しかために'], ['味', 'オリーブ油と塩']], b: '茎はかたい皮を厚めにむき、薄切りにして房と一緒にゆでます。ゆですぎず少しかために上げると、甘みと食感が残ります。マヨネーズのほか、オリーブ油と塩だけでもおいしいです。' },
+    { v: '菜の花', t: 'さっとゆでて、ほろ苦さを', p: [['ゆでる', '茎から入れて1分'], ['冷やす', 'すぐ冷水へ'], ['食べる', 'からし和え']], b: '塩を入れたお湯で茎から入れ、1分ほどで上げて冷水へ。からし和えやおひたしにすると、春らしいほろ苦さが楽しめます。ゆですぎると色と香りが抜けるので短めに。' },
+    { v: 'ほうれん草', t: 'ごま和えに', p: [['しぼる', '水気をしっかり'], ['和える', 'すりごま・しょうゆ'], ['かくし味', '砂糖を少し']], b: 'ゆでてしぼったほうれん草を食べやすく切り、すりごま・しょうゆ・少しの砂糖で和えます。しぼってから和えると、水っぽくならずに仕上がります。' } ]
 };
 const tabekataHtml = () => { const m = new Date().getMonth() + 1, list = TABEKATA[m]; if (!list) return '';
-  return `<section class="tabekata" id="tabekata"><h2>${m}月の旬の野菜、おすすめの食べ方</h2><p class="lead">今月、直売所に並ぶ野菜を、おいしく。</p><div class="tk-list">${list.map(x => `<article class="tk"><p class="tk-v">${esc(x.v)}</p><h3>${esc(x.t)}</h3><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '見えベジのおすすめ'}</p><a class="tk-more" href="https://www.kurashiru.com/search?query=${encodeURIComponent(x.v)}" target="_blank" rel="noopener">${esc(x.v)}の人気レシピをもっと見る →</a></article>`).join('')}</div></section>`; };
+  return `<section class="tabekata" id="tabekata"><h2>${m}月の旬を、おいしく。</h2><div class="tk-list">${list.map(x => `<article class="tk">${vegArt(x.v)}<div class="tk-b"><h3>${esc(x.v)}</h3><p class="tk-t">${esc(x.t)}</p>
+    ${x.p ? `<dl>${x.p.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''}</div>
+    <div class="tk-f"><details><summary>くわしく</summary><p>${esc(x.b)}</p><p class="tk-who">${x.who ? esc(x.who) + 'さんのおすすめ' : '見えベジのおすすめ'}</p></details><a class="tk-more" href="https://www.kurashiru.com/search?query=${encodeURIComponent(x.v)}" target="_blank" rel="noopener" aria-label="${esc(x.v)}の人気レシピを見る">人気レシピ →</a></div></article>`).join('')}</div></section>`; };
 
 /* ===== 画面 ===== */
 const DAYS = ['日','月','火','水','木','金','土'];
@@ -1347,8 +1364,10 @@ function refresh() {
   const y = scrollY, sl = document.getElementById('sl'), x = sl ? sl.scrollLeft : 0;
   const duo = [...document.querySelectorAll('.duo')].map(d => d.scrollLeft);
   const had = new Map(); document.querySelectorAll('#app img').forEach(n => { if (n.complete && n.naturalWidth && !n.id) had.set(n.getAttribute('src'), n); });
+  const opened = [...document.querySelectorAll('.tk details')].map(d => d.open);
   state.soft = true; state.kept = false; try { route(); } finally { state.soft = false; }
   if (state.kept) return;
+  document.querySelectorAll('.tk details').forEach((d, i) => { if (opened[i]) d.open = true; });
   document.querySelectorAll('#app img').forEach(n => { const o = had.get(n.getAttribute('src')); if (o && o.className === n.className) { had.delete(n.getAttribute('src')); o.alt = n.alt; n.replaceWith(o); } });
   window.scrollTo(0, y); const sl2 = document.getElementById('sl'); if (sl2) sl2.scrollLeft = x;
   document.querySelectorAll('.duo').forEach((d, i) => { if (duo[i]) d.scrollLeft = duo[i]; });
