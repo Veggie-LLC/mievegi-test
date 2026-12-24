@@ -343,7 +343,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 html.embed .hero::before{display:none!important}
 .tools{scrollbar-width:none}.tools::-webkit-scrollbar{display:none}
 .tools{position:sticky;top:0;z-index:6;background:var(--bg)}
-.citychip{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;white-space:nowrap}.citychip::after{content:"";width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}.citychip.on{border:2px solid var(--leaf);color:var(--leaf)}.citychip:focus-within{outline:2px solid var(--leaf);outline-offset:2px}
+.tools .citychip{position:relative;flex:none;display:inline-flex;flex-direction:row;flex-wrap:nowrap;margin:0;width:auto;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;white-space:nowrap}.citychip::after{content:"";width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}.tools .citychip.on{border:2px solid var(--leaf);color:var(--leaf)}.citychip:focus-within{outline:2px solid var(--leaf);outline-offset:2px}
 .citychip select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 @media (max-width:899px){.hero{padding:14px 20px 14px}.hero .txt>p:first-child{display:none}.hero h1{font-size:25px;line-height:1.35;margin:0 0 4px}.hero p{font-size:13px}.hero .shun{margin-top:8px;padding:4px 12px}.tools{padding:10px 16px 10px}.list{padding-top:0}}
 </style>
@@ -607,7 +607,7 @@ const darkImg = new Map(), endImg = new Set();
 const END_SIG = 'e9ebede5d3c5d3dae0d6d2cfc4c0c6c7e8ebecdebdd0d6dde0babcb2b0bab6bde8ebedd9c1cbcfd8d8cad0bbadb9bfbee8eaeac0b6b6c1ccbeb9cecda8b3b7b8e7e9dbd3cfbdd3dcc6bfc9c8bdb7bdb6e7eadcd5c2958e9fa6a7bfcdd6c2afb0ece5dedfc78bb299b1afabbbc6b9b1aae2dcc9e6e7d1dacccfc2aeadc0baadace4cfb3bfbacfd5d1c0c9adbbc3cbb5afaca5b4b6cecac2c0b3bcd6d4dec2b0b6aba8afb1c4c5c2c7c5c3cbd0d3bdb7afacaab4b3b7c6cac5c6c0cad0c3aeb0b3'.match(/../g).map(x => parseInt(x, 16));
 async function checkDark() {
   const h = new Date().getHours(); if (h >= 8 && h < 16) return;
-  const urls = [...new Set(state.stores.filter(s => !s.cameras || !s.cameras.length).flatMap(s => cameraShots(s, state.bust).shots.filter(x => x.live && x.src && !x.sample).map(x => small(x.src))))].filter(u => !darkImg.has(u));
+  const urls = [...new Set(state.stores.filter(s => !s.cameras || !s.cameras.length).flatMap(s => cameraShots(s, state.bust).shots.filter(x => x.src && !x.closed && !x.sample).map(x => small(x.src))))].filter(u => !darkImg.has(u));
   await Promise.all(urls.map(async u => { try {
     const bmp = await createImageBitmap(await (await fetch(u)).blob()), c = document.createElement('canvas'); c.width = 160; c.height = 120;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, 160, 120); const d = g.getImageData(0, 0, 160, 120).data, o = Array(192).fill(0);
