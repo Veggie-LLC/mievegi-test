@@ -799,7 +799,7 @@ async function loadNight() {
   const near = byNear(state.stores.filter(s => !s.test))[0], code = prefCode(near && near.address), day = nightDay();
   const [w, d] = await Promise.all([code ? getJson(`https://www.jma.go.jp/bosai/forecast/data/forecast/${code}.json`) : null, getJson(CAM + 'day/index.json')]);
   try { const ts = w[0].timeSeries, k = ts[0].timeDefines.findIndex(x => x.startsWith(ymd(day))), p = ts[1].timeDefines.findIndex(x => x.startsWith(ymd(day) + 'T06'));
-    state.wx = k < 0 ? null : { day: ymd(day), area: ts[0].areas[0].area.name, text: ts[0].areas[0].weathers[k].replace(/　/g, ''), pop: p < 0 ? '' : ts[1].areas[0].pops[p] }; } catch (e) { state.wx = null; }
+    state.wx = k < 0 ? null : { day: ymd(day), area: ts[0].areas[0].area.name, text: ts[0].areas[0].weathers[k].replace(/　(から|まで|では|の)　?/g, '$1').replace(/　/g, ' '), pop: p < 0 ? '' : ts[1].areas[0].pops[p] }; } catch (e) { state.wx = null; }
   const last = new Date(); if (last.getHours() < 5) last.setDate(last.getDate() - 1);
   state.day = d && d.date === ymd(last).replace(/-/g, '') ? d : null;
   refresh();
