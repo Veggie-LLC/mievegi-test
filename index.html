@@ -514,7 +514,9 @@ function cameraShotsRaw(ds, bust) {
     const rec = st && st.shots.find(x => x.url === u);
     const updated = rec && rec.updated ? Date.parse(rec.updated) : null;
     const live = updated ? (Date.now() - updated) <= STALE_MS : (state.status === undefined ? false : !state.status);
-    shots.push({ live, updated, src: (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + photoKey() });
+    const src = (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + photoKey();
+    if (endImg.has(small(src))) { shots.push({ live: false, closed: true, src: storageUrl(CLOSED_IMG) }); continue; }
+    shots.push({ live, updated, src });
   }
   return { kind: '見えベジ', shots };
 }
@@ -596,14 +598,17 @@ const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.la
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
 // 暗くて売場が見えない写真の店は、一覧の後ろに回し、大きな写真には使わない
-const darkImg = new Map();
+const darkImg = new Map(), endImg = new Set();
+// カメラ側から届く「本日は終了致しました。」の絵の特徴（これが届いている店はLIVEにしない）
+const END_SIG = 'eaedeee5edc7d7e0daded4cbc4c7c8c0e9ecedd7c1d2d9e1ecb5bab1b3b9b4baeaeaedd0d3d0d6d2dec8d2b3aab9c6c5e9e9e9b9b0bac8c9c2bad4deaab1bfb0e4e6e9cee5c3e0ccb4d7c4c1c0c1c4b5e9ebebd4c0ab22a64e29caaad0c3b4b8ebe7eceac64fd948abc1b1b8c9bcb5a9e1dab4ecf1d1e3bed2cea3a2b3b1b0abe4d2acbcb8cdd3d2cccfa7b4c5bbb6aea9a5b5b6d6d0bec9aeb5d3ddeabfb3b3aaa8afb2bbd0bab0b3cbc6d3d1c7b8adabaab4b4bec1dac3d3bbbec0caacaeb4'.match(/../g).map(x => parseInt(x, 16));
 async function checkDark() {
   const h = new Date().getHours(); if (h >= 8 && h < 16) return;
   const urls = [...new Set(state.stores.filter(s => !s.cameras || !s.cameras.length).flatMap(s => cameraShots(s, state.bust).shots.filter(x => x.live && x.src && !x.sample).map(x => small(x.src))))].filter(u => !darkImg.has(u));
   await Promise.all(urls.map(async u => { try {
     const bmp = await createImageBitmap(await (await fetch(u)).blob()), c = document.createElement('canvas'); c.width = 16; c.height = 12;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, 16, 12); const d = g.getImageData(0, 0, 16, 12).data; let n = 0;
-    for (let i = 0; i < d.length; i += 4) n += (d[i] + d[i + 1] + d[i + 2]) / 3; darkImg.set(u, n / 192 < 28);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, 16, 12); const d = g.getImageData(0, 0, 16, 12).data; let n = 0, df = 0;
+    for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; n += v; df += Math.abs(v - END_SIG[i / 4]); }
+    darkImg.set(u, n / 192 < 28); if (df / 192 < 12) endImg.add(u);
   } catch (e) {} }));
 }
 const isDark = s => { const l = cameraShots(s, state.bust).shots.filter(x => x.live && x.src); return l.length > 0 && l.every(x => darkImg.get(small(x.src))); };
