@@ -341,7 +341,7 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .hero.t-night::after{width:68px;height:68px;background:radial-gradient(circle at 34% 36%,rgba(196,184,140,.55) 0 13%,transparent 14%),radial-gradient(circle at 62% 28%,rgba(196,184,140,.4) 0 8%,transparent 9%),radial-gradient(circle at 58% 64%,rgba(196,184,140,.5) 0 16%,transparent 17%),radial-gradient(circle at 28% 70%,rgba(196,184,140,.35) 0 7%,transparent 8%),radial-gradient(circle at 40% 35%,#fffdf0,#f6eab8 70%,#e6d596);box-shadow:0 0 26px 8px rgba(255,246,205,.5),0 0 90px 36px rgba(190,210,255,.3)}
 .hero.t-night::before{inset:0}
 .hero.t-day p,.hero.t-evening p{color:#fff}
-@media (min-width:900px){.hero::after{right:auto!important;left:calc(100% - 640px);top:-22px!important}.hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before{right:120px}}
+@media (min-width:900px){.hero h1{font-size:clamp(30px,3.2vw,44px)}.hero::after{right:auto!important;left:calc(100% - 640px);top:-22px!important}.hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before{right:120px}}
 html.embed .hero::before{display:none!important}
 </style>
 <script src="japanese-holidays.min.js"></script>
@@ -596,8 +596,20 @@ const imgTime = t => { const d = new Date(t), now = new Date(); const hm = `${d.
 const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
-const heavy = s => (s.test ? 2 : s.cameras && s.cameras.length ? 1 : 0);   // テスト店の見本は最後に
-const liveStores = () => state.stores.filter(s => !s.test && isLiveNow(s)).sort((a, b) => heavy(a) - heavy(b));
+// 暗くて売場が見えない写真の店は、一覧の後ろに回し、大きな写真には使わない
+const darkImg = new Map();
+async function checkDark() {
+  const h = new Date().getHours(); if (h >= 8 && h < 16) return;
+  const urls = [...new Set(state.stores.filter(s => !s.cameras || !s.cameras.length).flatMap(s => cameraShots(s, state.bust).shots.filter(x => x.live && x.src && !x.sample).map(x => small(x.src))))].filter(u => !darkImg.has(u));
+  await Promise.all(urls.map(async u => { try {
+    const bmp = await createImageBitmap(await (await fetch(u)).blob()), c = document.createElement('canvas'); c.width = 16; c.height = 12;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, 16, 12); const d = g.getImageData(0, 0, 16, 12).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) n += (d[i] + d[i + 1] + d[i + 2]) / 3; darkImg.set(u, n / 192 < 28);
+  } catch (e) {} }));
+}
+const isDark = s => { const l = cameraShots(s, state.bust).shots.filter(x => x.live && x.src); return l.length > 0 && l.every(x => darkImg.get(small(x.src))); };
+const heavy = s => (isDark(s) ? 3 : s.test ? 2 : s.cameras && s.cameras.length ? 1 : 0);   // テスト店の見本は最後に
+const liveStores = () => { const l = state.stores.filter(s => !s.test && isLiveNow(s)).sort((a, b) => heavy(a) - heavy(b)), b = l.filter(s => !isDark(s)); return b.length ? b : l; };
 const gotImg = new Set();   // 読み込み済みの写真
 const imgAttr = u => gotImg.has(u) ? 'loading="eager" decoding="sync"' : 'loading="lazy" decoding="async"';
 // 画面に入る前に、上から順に4枚ずつ読み込んでおく（スクロール中の空白をなくす）
@@ -1506,7 +1518,7 @@ setInterval(async () => {
   tick++; state.bust = Date.now();
   if (tick % 5 === 0) { try { await load(); } catch (e) {} } else { try { await loadStatus(); } catch (e) {} state.loadedAt = new Date(); }
   if (document.hidden) return;
-  try { await newPhotos(); } catch (e) {}
+  try { await newPhotos(); await checkDark(); } catch (e) {}
   refresh();
 }, 60000);
 
@@ -1541,13 +1553,14 @@ const waitMs = ms => new Promise(r => setTimeout(r, ms));
       SNAP.forEach(k => { if (!day && (k === 'tags' || k === 'says')) return; if (c[k] && !(k === 'stores' ? state.stores.length : state[k])) state[k] = c[k]; });
       await Promise.all([MIEVEGI_CAMS.load(), phP]);
       if (Date.now() - c.t > 6e5) await Promise.race([loadStatus(), full, waitMs(2500)]);
+      await Promise.race([checkDark(), waitMs(1200)]);
       show();
     }
   } catch (e) {}
   try { await full; } catch (err) { console.error('load/route failed', err); if (!shown) app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; return; }
   const st = loadStatus().catch(() => {});
-  if (!shown) { await Promise.race([st, waitMs(1500)]); show(); }
-  await st; refresh(); saveSnap();
+  if (!shown) { await Promise.race([st, waitMs(1500)]); await Promise.race([checkDark(), waitMs(1200)]); show(); }
+  await st; await Promise.race([checkDark(), waitMs(4000)]); refresh(); saveSnap();
 })();
 }
 </script>
