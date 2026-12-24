@@ -768,7 +768,7 @@ function peekHtml() {
   const st = storyStores();
   if (st.length) {
     const s = st[(state.peek || 0) % st.length], n = nextOpen(s), first = earliest();
-    return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(photoUrl(s.photos[0]))}" alt="${esc(s.name)}の写真"><p class="lv" style="background:#18241b">今夜は、農家さんの話を。</p></div>
+    return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(photoUrl(s.photos[0]))}" alt="${esc(s.name)}の写真"><p class="lv" style="background:#18241b">直売所の紹介</p></div>
       <p class="cap"><b>${esc(s.name)}</b>　${esc(s.description.slice(0, 60))}${s.description.length > 60 ? '…' : ''}</p>
       ${first ? `<p class="cap" style="margin-top:6px">明日いちばん早く見られるのは <b>${esc(first.s.name)}</b>（${esc(first.n.label)}）</p>` : ''}</a>`;
   }
@@ -969,7 +969,7 @@ function openEditor(s, kind) {
     intro: `<h3>お店の紹介</h3><p style="margin:0;font-size:13px">お店のページにいつも出る紹介です。どんなお店か、こだわり、育てている野菜など。</p>
       <label>紹介文（600字まで）<textarea id="e_intro" rows="8" maxlength="600" placeholder="例：練馬で3代続く農家です。朝どれの野菜だけを並べています。">${esc(pf.intro || '')}</textarea></label>
       <button type="button" class="go" data-save="intro">保存する</button>`,
-    story: `<h3>農家さんの話（最近の話）</h3><p style="margin:0;font-size:13px">その時々の話です。保存すると今日の日付がつき、前の話と入れ替わります。夜は見えベジのトップにも並びます。</p><label>見出し（30字まで）<input id="e_title" maxlength="30" value="${esc(pf.title || '')}" placeholder="例：霜が降りて、大根が甘くなりました"></label>
+    story: `<h3>農家さんの話（最近の話）</h3><p style="margin:0;font-size:13px">その時々の話です。保存すると今日の日付がつき、前の話と入れ替わります。書かなくても大丈夫です。書くと、トップの「直売所の紹介」にも並びます。</p><label>見出し（30字まで）<input id="e_title" maxlength="30" value="${esc(pf.title || '')}" placeholder="例：霜が降りて、大根が甘くなりました"></label>
       <label>本文（400字まで）<textarea id="e_story" rows="7" maxlength="400" placeholder="例：今朝は畑に霜が降りました。">${esc(pf.story || '')}</textarea></label>
       <button type="button" class="go" data-save="story">保存する</button>`,
     maker: `<h3>生産者のお名前</h3><label>お名前（なくてもOK・20字まで）<input id="e_maker" maxlength="20" value="${esc(pf.maker || '')}" placeholder="例：山田 太郎"></label>
@@ -1136,7 +1136,7 @@ function profHtml(s, pf) {
       <p class="desc">${intro ? esc(intro) : '<span style="color:var(--sub)">まだ書かれていません。「✏️ 直す」から書けます。</span>'}</p>
       ${own && !(pf && pf.intro) && s.description ? '<p class="note" style="margin:6px 0 0;padding:0">今はチョクバイGOで登録した紹介文を出しています。</p>' : ''}</section>` : '')
     + (story || own ? `<section class="sec"><h2 class="edh">農家さんの話${when ? `<span style="font-size:13px;color:var(--sub);font-weight:700;margin-left:8px">${when}</span>` : ''}${ed('story')}</h2>
-      ${story ? `${title ? `<p style="margin:0 0 6px;font-weight:700;font-size:17px">${esc(title)}</p>` : ''}<p class="desc">${esc(story)}</p>` : '<p class="note" style="margin:0;padding:0">最近の話はまだありません。「✏️ 直す」から書けます。夜は見えベジのトップにも並びます。</p>'}</section>` : '')
+      ${story ? `${title ? `<p style="margin:0 0 6px;font-weight:700;font-size:17px">${esc(title)}</p>` : ''}<p class="desc">${esc(story)}</p>` : '<p class="note" style="margin:0;padding:0">最近の話はまだありません。「✏️ 直す」から書けます。書かなくても大丈夫です。書くと、トップの「直売所の紹介」にも並びます。</p>'}</section>` : '')
     + (own ? (() => { const sl = (pf && pf.slots) || [];
         return `<section class="sec"><h2>写真（${sl.length} / 10枚）</h2><p class="note" style="margin:0 0 8px;padding:0">写真を押すと、差し替え・表紙にする・消すができます。いちばん左が表紙です。</p><div class="pthumbs">${sl.map((x, i) => `<button type="button" data-ph="${x.id}" aria-label="写真${i + 1}を直す" style="position:relative"><img src="${esc(x.data)}" alt="" loading="lazy">${x.id === 'p0' ? '<span class="cover">表紙</span>' : ''}</button>`).join('')}
           ${sl.length < 10 ? `<label class="addph">＋<span>写真を追加</span><input type="file" accept="image/*" data-addph="1" hidden></label>` : ''}</div>
