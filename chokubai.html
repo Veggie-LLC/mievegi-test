@@ -553,7 +553,7 @@ const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.la
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
 const heavy = s => (s.cameras && s.cameras.length ? 1 : 0);
-const liveStores = () => state.stores.filter(isLiveNow).sort((a, b) => heavy(a) - heavy(b));
+const liveStores = () => state.stores.filter(s => !s.test && isLiveNow(s)).sort((a, b) => heavy(a) - heavy(b));
 const gotImg = new Set();   // 読み込み済みの写真
 const imgAttr = u => gotImg.has(u) ? 'loading="eager" decoding="sync"' : 'loading="lazy" decoding="async"';
 // 画面に入る前に、上から順に4枚ずつ読み込んでおく（スクロール中の空白をなくす）
@@ -1468,7 +1468,7 @@ setInterval(async () => {
 setTimeout(() => preloadPeek((state.peek || 0) + 1), 3000);
 setInterval(() => {
   if (location.hash && location.hash !== '#top') return;
-  const live = state.stores.filter(isLiveNow).length;
+  const live = liveStores().length;
   if (live === 1 || (live === 0 && storyStores().length < 2)) return;
   const nx = (state.peek || 0) + 1;
   preloadPeek(nx).then(() => {
