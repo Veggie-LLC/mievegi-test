@@ -322,25 +322,23 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
   .favs{padding-left:0;padding-right:0}.favs h2{margin-left:0;margin-right:0;padding-left:16px;padding-right:12px;white-space:nowrap}.favs h2 .fav-live{flex:none}.favs .list{padding-left:0;padding-right:0}
 }
 @media (min-width:900px){.card .body{padding:12px 2px 14px}}
-/* 見出しの帯：右上から光が差す空。朝＝朝日、昼＝高い日差し、夕方＝夕日、夜＝お月様 */
+/* 見出しの帯：右上の端から光だけが差し込む。朝＝朝の光、昼＝日差し、夕方＝西日、夜＝月明かり */
 .hero>*{position:relative;z-index:1}
 .hero::before,.hero::after{content:"";position:absolute;inset:auto;pointer-events:none;z-index:0;opacity:1;animation:none}
-.hero.t-morning{background:radial-gradient(135% 150% at 92% 4%,#fff6cf 0%,#ffe08a 20%,#fdeebb 42%,#e6f1d2 68%,#cbe6d6 100%)}
-.hero.t-day{background:radial-gradient(130% 150% at 94% 0%,#a9d67c 0%,#4f9a55 26%,#2a6a3d 54%,#1c4a2c 100%)}
-.hero.t-evening{background:radial-gradient(135% 155% at 90% 12%,#ffd98a 0%,#f79a45 20%,#d9572f 44%,#97334a 72%,#54264f 100%)}
-.hero.t-night{background:radial-gradient(130% 150% at 88% 10%,#4a659c 0%,#27406f 24%,#152647 54%,#0b1529 100%)}
-/* 差し込む光（朝・昼・夕方） */
-.hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before{right:-419px;top:-424px;width:960px;height:960px;border-radius:50%;background:repeating-conic-gradient(from 8deg,rgba(255,255,255,.42) 0 5deg,rgba(255,255,255,0) 9deg 17deg,rgba(255,255,255,.24) 21deg 24deg,rgba(255,255,255,0) 28deg 40deg);-webkit-mask:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.55) 45%,transparent 92%);mask:radial-gradient(closest-side,#000 8%,rgba(0,0,0,.55) 45%,transparent 92%)}
-.hero.t-day::before{opacity:.42;right:-468px;top:-472px}.hero.t-evening::before{opacity:.3}
-/* 太陽とお月様 */
-.hero::after{right:22px;top:20px;bottom:auto;width:76px;height:76px;border-radius:50%}
-.hero.t-morning::after{background:radial-gradient(circle,#fff 0 30%,#fff3b8 58%,#ffd95e 100%);box-shadow:0 0 34px 14px rgba(255,236,150,.9),0 0 90px 40px rgba(255,224,120,.55)}
-.hero.t-day::after{right:-26px;top:-30px;background:#fffbe0;box-shadow:0 0 40px 18px rgba(255,251,214,.75),0 0 110px 50px rgba(240,250,180,.4)}
-.hero.t-evening::after{top:12px;width:78px;height:78px;background:linear-gradient(180deg,#fff0b0 0%,#ffc552 45%,#ff8a3a 100%);box-shadow:0 0 36px 12px rgba(255,190,90,.7),0 0 100px 44px rgba(255,140,60,.45)}
-.hero.t-night::after{width:68px;height:68px;background:radial-gradient(circle at 34% 36%,rgba(196,184,140,.55) 0 13%,transparent 14%),radial-gradient(circle at 62% 28%,rgba(196,184,140,.4) 0 8%,transparent 9%),radial-gradient(circle at 58% 64%,rgba(196,184,140,.5) 0 16%,transparent 17%),radial-gradient(circle at 28% 70%,rgba(196,184,140,.35) 0 7%,transparent 8%),radial-gradient(circle at 40% 35%,#fffdf0,#f6eab8 70%,#e6d596);box-shadow:0 0 26px 8px rgba(255,246,205,.5),0 0 90px 36px rgba(190,210,255,.3)}
-.hero.t-night::before{inset:0}
-.hero.t-day p,.hero.t-evening p{color:#fff}
-@media (min-width:900px){.hero h1{font-size:clamp(30px,3.2vw,44px)}.hero::after{right:auto!important;left:calc(100% - 640px);top:-22px!important}.hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before{right:120px}}
+.hero.t-morning{background:radial-gradient(95% 150% at 104% -12%,#fbe3ac 0%,rgba(250,232,190,.75) 30%,rgba(243,240,226,0) 68%),#eef0e4}
+.hero.t-day{background:radial-gradient(90% 150% at 104% -14%,#a5bf85 0%,rgba(98,140,92,.7) 28%,rgba(33,75,49,0) 66%),#1d4530}
+.hero.t-evening{background:radial-gradient(95% 155% at 104% -8%,#eba765 0%,rgba(199,104,66,.78) 27%,rgba(92,45,48,0) 68%),#43262f}
+.hero.t-night{background:radial-gradient(85% 145% at 104% -14%,#7d8fb5 0%,rgba(61,80,120,.7) 27%,rgba(17,26,43,0) 66%),#101927}
+/* 斜めに差し込む、ぼかした光の帯 */
+.hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before,.hero.t-night::before{right:-70px;top:-150px;width:330px;height:470px;background:linear-gradient(90deg,transparent 4%,rgba(255,250,232,.5) 12% 25%,transparent 34% 42%,rgba(255,250,232,.34) 50% 57%,transparent 66% 74%,rgba(255,250,232,.2) 82% 87%,transparent 96%);transform:rotate(38deg);transform-origin:70% 30%;filter:blur(6px);-webkit-mask:linear-gradient(180deg,#000 12%,rgba(0,0,0,.55) 45%,transparent 88%);mask:linear-gradient(180deg,#000 12%,rgba(0,0,0,.55) 45%,transparent 88%)}
+.hero.t-morning::before{opacity:.95}.hero.t-day::before{opacity:.5}.hero.t-evening::before{opacity:.5}.hero.t-night::before{opacity:.16}
+/* 端からのぞく光。夜だけは、お月様が半分 */
+.hero::after{right:-150px;top:-150px;width:300px;height:300px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,248,224,.95) 0,rgba(255,244,212,.62) 22%,rgba(255,238,200,.28) 48%,rgba(255,236,196,.08) 74%,rgba(255,236,196,0) 100%)}
+.hero.t-day::after{opacity:.75}.hero.t-evening::after{opacity:.8}
+.hero.t-night::after{right:-38px;top:26px;width:76px;height:76px;background:linear-gradient(200deg,#fbf8ec,#e9e3cd);box-shadow:0 0 46px 6px rgba(214,222,240,.28)}
+.hero.t-day p,.hero.t-evening p{color:rgba(255,255,255,.88)}
+@media (min-width:900px){.hero h1{font-size:clamp(30px,3.2vw,44px)}.hero.t-night::after{top:auto;bottom:-38px;right:44px}
+.hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before,.hero.t-night::before{width:620px;height:820px;top:-240px;right:60px}}
 html.embed .hero::before{display:none!important}
 </style>
 <script src="japanese-holidays.min.js"></script>
