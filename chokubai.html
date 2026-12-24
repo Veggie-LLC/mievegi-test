@@ -534,7 +534,7 @@ const TIME_COPY = {
   morning: { kicker: 'おはようございます', h1: '朝どれが、<br>並ぶ時間です。', lead: '開店前の売場も、スマホでのぞけます。' },
   day:     { kicker: '見えベジのカメラがある直売所', h1: '今の売場が、<br>見える直売所。', lead: '行く前に、並んでいる野菜をスマホで確認。' },
   evening: { kicker: '夕方の売場', h1: '売り切れる前に、<br>のぞいてみませんか。', lead: '残りわずかの野菜も、今の棚でわかります。' },
-  night:   { kicker: 'こんばんは', h1: '今夜読みたい、<br>農家さんの話。', lead: '売場は朝になると、また見られます。' }
+  night:   { kicker: 'こんばんは', h1: '明日は、どこの<br>直売所に行こう。', lead: '売場は朝になると、また見られます。' }
 };
 
 // 季節感：今月の旬の野菜（月ごとに自動で変わる）
@@ -734,18 +734,17 @@ function devStoryHtml() {
 // 夜（18時〜翌7時）か、ライブ中の売場が少ないときは一覧の上、昼は一覧の下に出す
 function isStoryTime() { const h = new Date().getHours(), live = state.stores.filter(isLiveNow).length; return h >= 18 || h < 7 || live < 3; }
 function nightHtml(where) {
-  const night = isStoryTime();
-  if ((where === 'top') !== night) return '';
+  if (where === 'top') return '';   // 売場の写真が先。紹介はいつも一覧の下に出す
   const st = storyStores().filter(x => !(state.stories || {})[x.id]);
   // 直売所の方が書いた「農家さんの話」（新しい順）。テスト店は写真つきの別の枠で出す
   const fs = Object.entries(state.stories || {}).filter(([id]) => id !== DEV_STORE && state.stores.some(x => x.id === id))
     .sort((a, b) => (b[1].storyAt || '').localeCompare(a[1].storyAt || ''));
-  if (!st.length && !fs.length && !state.devStory) return '';
+  if (!st.length && !fs.length) return '';
   const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
     return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(photoUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
       <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
-  return `<section class="night">${night && timeSlot() === 'night' ? '<h2>農家さんの話</h2>' : '<h2>農家さんの話</h2>'}
-    <div class="stories">${farmer}${devStoryHtml()}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(photoUrl(s.photos[0]))}" alt="" loading="lazy">
+  return `<section class="night"><h2>直売所の紹介</h2>
+    <div class="stories">${farmer}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(photoUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
 /* 次に出す売場の写真のURL（先に読み込んでおくため） */
