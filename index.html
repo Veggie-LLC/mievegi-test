@@ -324,7 +324,7 @@ html.embed main#app{max-width:none;padding:0;margin:0}
 html.embed .hero{display:block!important;padding:0!important;background:none!important;min-height:0!important;box-shadow:none!important}
 html.embed .peek{display:block!important}
 html.embed .hero::after{display:none!important}
-html.embed .peek .ph{border-radius:0;box-shadow:none}html.embed .peek .cap{margin:10px 20px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.embed .hero{grid-template-columns:minmax(0,1fr)!important}html.embed .peek{min-width:0;max-width:100vw}html.embed .peek .ph{border-radius:0;box-shadow:none}html.embed .peek .cap{margin:10px 20px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.embed .peek .cap,html.embed .peek .cap b{color:#16201a!important}
 </style>
 <script>if(new URLSearchParams(location.search).get('embed')==='peek')document.documentElement.classList.add('embed');</script>
@@ -450,6 +450,8 @@ const THIRTY_MINUTES = 30 * 60 * 1000;
 const isCameraOnline = lastSeen => !!lastSeen && (Date.now() - Date.parse(lastSeen)) <= THIRTY_MINUTES;
 
 /* 1店舗のカメラ画像の一覧（見えるものだけLIVE、時間外は「本日は終了しました」画像） */
+// 写真のURLにつける印。5分ごとに変わる（変わるまでは、読み込み済みの写真をそのまま使う）
+const photoKey = () => state.pkey || (state.pkey = Math.floor(Date.now() / 3e5));
 function cameraShots(ds, bust) {
   const r = cameraShotsRaw(ds, bust);
   // テスト店：カメラを返却したなどで今の画像が無いときは、見本の売場写真を出す（札もその上に立つ）
@@ -466,7 +468,7 @@ function cameraShotsRaw(ds, bust) {
       const online = isCameraOnline(cam.lastSeen);
       // 時間外 → 今までどおり「本日は終了しました」。営業時間内なのにカメラだけ止まっている → 「カメラ調整中」
       if (hours && !online) { shots.push({ live: false, maint: true }); continue; }
-      shots.push({ live: hours, closed: !hours, updated: hours ? Date.parse(cam.lastSeen) : null, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, bust) : storageUrl(CLOSED_IMG) });
+      shots.push({ live: hours, closed: !hours, updated: hours ? Date.parse(cam.lastSeen) : null, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, photoKey()) : storageUrl(CLOSED_IMG) });
     }
     return { kind: '見えベジ＋', shots };
   }
@@ -481,7 +483,7 @@ function cameraShotsRaw(ds, bust) {
     const rec = st && st.shots.find(x => x.url === u);
     const updated = rec && rec.updated ? Date.parse(rec.updated) : null;
     const live = updated ? (Date.now() - updated) <= STALE_MS : (state.status === undefined ? false : !state.status);
-    shots.push({ live, updated, src: (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + bust });
+    shots.push({ live, updated, src: (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + photoKey() });
   }
   return { kind: '見えベジ', shots };
 }
@@ -549,11 +551,23 @@ const imgTime = t => { const d = new Date(t), now = new Date(); const hm = `${d.
 const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
+const heavy = s => (s.cameras && s.cameras.length ? 1 : 0);
+const liveStores = () => state.stores.filter(isLiveNow).sort((a, b) => heavy(a) - heavy(b));
+const gotImg = new Set();   // 読み込み済みの写真
+const imgAttr = u => gotImg.has(u) ? 'loading="eager" decoding="sync"' : 'loading="lazy" decoding="async"';
+// 画面に入る前に、上から順に4枚ずつ読み込んでおく（スクロール中の空白をなくす）
+let warmId = 0;
+async function warmImgs() {
+  const id = ++warmId, q = [...document.querySelectorAll('#app img')].filter(i => { if (i.complete && i.naturalWidth) { gotImg.add(i.getAttribute('src')); return false; } return true; });
+  const one = async () => { while (q.length && id === warmId) { const i = q.shift(); if (!i.isConnected) continue;
+    await new Promise(r => { const ok = () => { if (i.naturalWidth) gotImg.add(i.getAttribute('src')); r(); }; i.addEventListener('load', ok, { once: true }); i.addEventListener('error', () => r(), { once: true }); setTimeout(r, 12000); i.loading = 'eager'; if (i.complete && i.naturalWidth) ok(); }); } };
+  await Promise.all([one(), one(), one(), one()]);
+}
 const small = u => window.MIEVEGI_CAMS && MIEVEGI_CAMS.thumb ? MIEVEGI_CAMS.thumb(u) : u;
 const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.length
-  ? `<div class="shot"><img src="${esc(photoUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" loading="lazy"><p class="tag closed">${(() => { const n = nextOpen(s); return n ? `次は${n.label}` : '本日の営業は終了'; })()}</p><p class="tag kind">${kind}</p></div>`
+  ? `<div class="shot"><img src="${esc(photoUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" ${imgAttr(photoUrl(s.photos[i % s.photos.length]))}><p class="tag closed">${(() => { const n = nextOpen(s); return n ? `次は${n.label}` : '本日の営業は終了'; })()}</p><p class="tag kind">${kind}</p></div>`
   : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは${sh.prep ? '準備中' : '調整中'}です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>${sh.prep ? 'カメラは準備中です' : 'ただいまカメラの調整中です'}</b><span>${sh.prep ? 'まもなく売場が見られるようになります' : '売場は通常どおり営業しています'}</span></div><p class="tag kind">${kind}</p></div>`
-  : `<div class="shot"><img src="${esc(small(sh.src))}" alt="${esc(s.name)}の売場" loading="lazy" decoding="async">${sh.live ? tagsHtml(s.id, i) : ''}
+  : `<div class="shot"><img src="${esc(small(sh.src))}" alt="${esc(s.name)}の売場" ${imgAttr(small(sh.src))}>${sh.live ? tagsHtml(s.id, sh.ci === undefined ? i : sh.ci) : ''}
   ${sh.sample ? '<p class="tag live" style="background:#5d655f">売場の見本（テスト）</p>' : sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
 
 // お気に入りの直売所（この端末だけに保存）
@@ -578,7 +592,8 @@ document.addEventListener('keydown', e => { const b = e.target.closest && e.targ
 
 function card(s) {
   const dist = state.here && s.lat ? `・約${km(state.here, s).toFixed(1)}km` : '';
-  const cs = cameraShots(s, state.bust);
+  const cs = cameraShots(s, state.bust); cs.shots.forEach((x, i) => { x.ci = i; });
+  if (cs.shots.some(x => x.live)) cs.shots = cs.shots.filter(x => x.live);
   // カメラが2台以上の店：PCは2台を横に並べて広く、スマホは1枚ずつ大きく見せて横にスワイプ（次の写真の端をのぞかせる）
   const multi = cs.shots.length >= 2;
   // 時間外で写真が1枚しかない店は、同じ写真を2枚並べずに横長1枚で見せる
@@ -671,7 +686,7 @@ function nightHtml(where) {
 }
 /* 次に出す売場の写真のURL（先に読み込んでおくため） */
 function peekSrc(n) {
-  const live = state.stores.filter(isLiveNow);
+  const live = liveStores();
   if (live.length) { const s = live[n % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live); return sh && sh.src; }
   const st = storyStores(); if (st.length) { const s = st[n % st.length]; return s.photos && s.photos[0] ? photoUrl(s.photos[0]) : ''; }
   return '';
@@ -681,7 +696,7 @@ function preloadPeek(n) { let u = peekSrc(n); if (!u) return Promise.resolve(); 
   if (!peekCache[u]) peekCache[u] = new Promise(r => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = u; });
   return peekCache[u]; }
 function peekHtml() {
-  const live = state.stores.filter(isLiveNow);
+  const live = liveStores();
   if (live.length) {
     const s = live[(state.peek || 0) % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live);
     return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(small(sh.src))}" alt="${esc(s.name)}の今の売場"><p class="lv">● LIVE 今の売場</p></div>
@@ -704,9 +719,9 @@ function listView() {
   let rows = S.filter(s => (!state.city || s.city === state.city)
     && (state.filter !== 'live' || isLiveNow(s)) && (state.filter !== 'open' || checkIfOpen(s)));
   if (state.here) { const d = x => (x.lat && x.lng) ? km(state.here, x) : 1e9; rows = rows.slice().sort((a, b) => d(a) - d(b)); }
-  else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a));
+  else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a) || heavy(a) - heavy(b));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
-  app.innerHTML = `${noticeHtml()}
+  const html = `${noticeHtml()}
   ${(() => { const t = { ...TIME_COPY[timeSlot()] }; const nl = timeSlot() === 'night' ? state.stores.filter(isLiveNow).length : 0; if (nl) t.lead = `まだ${nl}か所の直売所で、今の売場が見られます。`; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
   <div class="tools"><a class="mapchip" href="#map">🗺 地図で探す</a>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
   <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
@@ -716,6 +731,8 @@ function listView() {
   ${state.filter === 'all' && !state.city ? tabekataHtml() : ''}
   ${state.filter === 'all' && !state.city ? nightHtml('bottom') : ''}
   <section class="cta"><h2>あなたの直売所も、<br>売場を見せませんか。</h2><p>カメラを置くと、ここに載ります。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
+  if (state.soft && html === state.lastHtml && app.querySelector('.list')) { state.kept = true; return; }
+  state.lastHtml = html; app.innerHTML = html; warmImgs();
   autoNear();
 }
 
@@ -1308,12 +1325,23 @@ function route() {
   listView();
 }
 // 裏での更新（画像・営業時間の判定）：見ている場所を動かさずに描き直す。入力中・編集中は描き直さない
+async function newPhotos() {
+  const k = Math.floor(Date.now() / 3e5); if (k === state.pkey) return;
+  const old = state.pkey, src = () => [...new Set(state.stores.flatMap(s => cameraShots(s, state.bust).shots.filter(x => x.live && x.src).map(x => small(x.src))))];
+  state.pkey = k; const list = src(); state.pkey = old;
+  const one = async () => { while (list.length) { const u = list.shift(); await new Promise(r => { const im = new Image(); im.onload = () => { gotImg.add(u); r(); }; im.onerror = r; setTimeout(r, 12000); im.src = u; }); } };
+  if (!document.hidden) await Promise.all([one(), one(), one(), one()]);
+  state.pkey = k;
+}
 function refresh() {
   if (document.querySelector('form, .sheet, .lb') || location.hash === '#map') return;
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   const y = scrollY, sl = document.getElementById('sl'), x = sl ? sl.scrollLeft : 0;
   const duo = [...document.querySelectorAll('.duo')].map(d => d.scrollLeft);
-  route();
+  const had = new Map(); document.querySelectorAll('#app img').forEach(n => { if (n.complete && n.naturalWidth && !n.id) had.set(n.getAttribute('src'), n); });
+  state.soft = true; state.kept = false; try { route(); } finally { state.soft = false; }
+  if (state.kept) return;
+  document.querySelectorAll('#app img').forEach(n => { const o = had.get(n.getAttribute('src')); if (o && o.className === n.className) { had.delete(n.getAttribute('src')); o.alt = n.alt; n.replaceWith(o); } });
   window.scrollTo(0, y); const sl2 = document.getElementById('sl'); if (sl2) sl2.scrollLeft = x;
   document.querySelectorAll('.duo').forEach((d, i) => { if (duo[i]) d.scrollLeft = duo[i]; });
 }
@@ -1430,6 +1458,8 @@ let tick = 0;
 setInterval(async () => {
   tick++; state.bust = Date.now();
   if (tick % 5 === 0) { try { await load(); } catch (e) {} } else { try { await loadStatus(); } catch (e) {} state.loadedAt = new Date(); }
+  if (document.hidden) return;
+  try { await newPhotos(); } catch (e) {}
   refresh();
 }, 60000);
 
@@ -1448,7 +1478,30 @@ setInterval(() => {
 }, 8000);
 
 if (PAGE === 'chokubai') route();
-load(false).then(() => { if (PAGE === 'chokubai') refresh(); else route(); loadStatus().then(refresh).catch(() => {}); }).catch(err => { console.error('load/route failed', err); app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; });
+const SNAP = ['stores', 'status', 'tags', 'says', 'stories', 'notice'];
+const saveSnap = () => { try { const o = { t: Date.now() }; SNAP.forEach(k => { o[k] = state[k]; }); localStorage.setItem('mvSnap', JSON.stringify(o)); } catch (e) {} };
+const waitMs = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  let shown = false;
+  const show = () => { if (shown || PAGE === 'chokubai') refresh(); else route(); shown = true; };
+  const full = load(false);   // 最新の情報は、いつも裏で読み始める
+  full.catch(() => {});
+  // 前に見たときの内容（1日以内）で、先に売場を出す
+  try {
+    const c = JSON.parse(localStorage.getItem('mvSnap') || 'null');
+    if (c && Date.now() - c.t < 864e5 && c.stores && c.stores.length && !state.stores.length && PAGE !== 'chokubai') {
+      const day = new Date(c.t).toDateString() === new Date().toDateString();
+      SNAP.forEach(k => { if (!day && (k === 'tags' || k === 'says')) return; if (c[k] && !(k === 'stores' ? state.stores.length : state[k])) state[k] = c[k]; });
+      await Promise.all([MIEVEGI_CAMS.load(), phP]);
+      if (Date.now() - c.t > 6e5) await Promise.race([loadStatus(), full, waitMs(2500)]);
+      show();
+    }
+  } catch (e) {}
+  try { await full; } catch (err) { console.error('load/route failed', err); if (!shown) app.innerHTML = '<p class="empty">売場の情報を読み込めませんでした。時間をおいて開き直してください。</p>'; return; }
+  const st = loadStatus().catch(() => {});
+  if (!shown) { await Promise.race([st, waitMs(1500)]); show(); }
+  await st; refresh(); saveSnap();
+})();
 }
 </script>
 </body>
