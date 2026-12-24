@@ -311,6 +311,13 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 .lp3c .lp-ic{display:inline-flex;color:var(--leaf)}
 .lp3t{position:absolute;top:14px;right:0;padding:3px 12px 3px 18px;font-size:12px;font-weight:700;color:#fff;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%)}
 .c1 .lp3t{background:#e0462c}.c2 .lp3t{background:#2f7fb8}.c3 .lp3t{background:#1f5a32}
+/* 売場の写真が主役：角丸・枠・左右の余白をなくす */
+.card{border:0;border-radius:0;background:none}.duo{background:none}.tag{border-radius:2px}.peek .ph{border-radius:0;box-shadow:none}
+@media (max-width:899px){
+  .list{gap:0;padding:12px 0 8px}.card .body{padding:12px 16px 30px}.duo .shot{flex-basis:92%}
+  .favs{padding-left:0;padding-right:0}.favs h2{padding-left:16px;padding-right:16px}.favs .list{padding-left:0;padding-right:0}
+}
+@media (min-width:900px){.card .body{padding:12px 2px 14px}}
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
