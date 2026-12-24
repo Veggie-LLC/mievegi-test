@@ -341,6 +341,9 @@ input,select.f{min-height:48px;padding:0 12px;border:1px solid var(--line);borde
 @media (min-width:900px){.hero h1{font-size:clamp(30px,3.2vw,44px)}.hero.t-night::after{top:-38px;right:auto;left:calc(100% - 700px)}
 .hero.t-morning::before,.hero.t-day::before,.hero.t-evening::before,.hero.t-night::before{width:620px;height:820px;top:-240px;right:60px}}
 html.embed .hero::before{display:none!important}
+.tools{scrollbar-width:none}.tools::-webkit-scrollbar{display:none}
+.tools select{flex:none;width:auto;max-width:150px;min-height:40px;padding:0 30px 0 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font:700 16px "Zen Kaku Gothic New",sans-serif;-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23809085' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}.tools select.on{border:2px solid var(--leaf);color:var(--leaf)}
+@media (max-width:899px){.hero{padding:14px 20px 14px}.hero .txt>p:first-child{display:none}.hero h1{font-size:25px;line-height:1.35;margin:0 0 4px}.hero p{font-size:13px}.hero .shun{margin-top:8px;padding:4px 12px}.tools{padding:10px 16px 10px}.list{padding-top:0}}
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
@@ -590,7 +593,7 @@ function autoNear() {
 const hourText = b => !b ? '未設定' : b.inputType === InputHourType.is_open ? `${b.dayHour.start}〜${b.dayHour.end}`
   : b.inputType === InputHourType.is_24hrs ? '24時間' : b.inputType === InputHourType.is_closed ? '休業' : '未設定';
 const todayChip = s => checkIfOpen(s) ? `<span class="chip">営業中 ${esc(hourText(getTodayHour(s)))}</span>`
-  : `<span class="chip off">${esc(getAbsentMessage(s))}</span>`;
+  : getAbsentMessage(s) === '営業時間は準備中' ? '' : `<span class="chip off">${esc(getAbsentMessage(s))}</span>`;   // 時間がわからない店には何も出さない
 const imgTime = t => { const d = new Date(t), now = new Date(); const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
   return (d.toDateString() === now.toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`) + ' の画像'; };
 const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.lat-a.lat), dn = r(b.lng-a.lng);
@@ -626,10 +629,10 @@ async function warmImgs() {
 }
 const small = u => window.MIEVEGI_CAMS && MIEVEGI_CAMS.thumb ? MIEVEGI_CAMS.thumb(u) : u;
 const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.length
-  ? `<div class="shot"><img src="${esc(photoUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" ${imgAttr(photoUrl(s.photos[i % s.photos.length]))}><p class="tag closed">${(() => { const n = nextOpen(s); return n ? `次は${n.label}` : '本日の営業は終了'; })()}</p><p class="tag kind">${kind}</p></div>`
-  : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは${sh.prep ? '準備中' : '調整中'}です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>${sh.prep ? 'カメラは準備中です' : 'ただいまカメラの調整中です'}</b><span>${sh.prep ? 'まもなく売場が見られるようになります' : '売場は通常どおり営業しています'}</span></div><p class="tag kind">${kind}</p></div>`
+  ? `<div class="shot"><img src="${esc(photoUrl(s.photos[i % s.photos.length]))}" alt="${esc(s.name)}の写真" ${imgAttr(photoUrl(s.photos[i % s.photos.length]))}><p class="tag closed">${(() => { const n = nextOpen(s); return n ? `次は${n.label}` : '本日の営業は終了'; })()}</p></div>`
+  : sh.maint ? `<div class="shot maint" role="img" aria-label="${esc(s.name)}のカメラは${sh.prep ? '準備中' : '調整中'}です"><div class="mbox"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2" fill="none" stroke="#1f5a32" stroke-width="1.8"/><path d="M16 10.5l5-3v9l-5-3" fill="none" stroke="#1f5a32" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 12h5" stroke="#e0462c" stroke-width="1.8" stroke-linecap="round"/></svg><b>${sh.prep ? 'カメラは準備中です' : 'ただいまカメラの調整中です'}</b><span>${sh.prep ? 'まもなく売場が見られるようになります' : '売場は通常どおり営業しています'}</span></div></div>`
   : `<div class="shot"><img src="${esc(small(sh.src))}" alt="${esc(s.name)}の売場" ${imgAttr(small(sh.src))}>${sh.live ? tagsHtml(s.id, sh.ci === undefined ? i : sh.ci) : ''}
-  ${sh.sample ? '<p class="tag live" style="background:#5d655f">売場の見本（テスト）</p>' : sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}<p class="tag kind">${kind}</p>${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
+  ${sh.sample ? '<p class="tag live" style="background:#5d655f">売場の見本（テスト）</p>' : sh.live ? '<p class="tag live"><span class="dot">●</span> LIVE</p>' : ''}${sh.updated && sh.src && !sh.src.includes(encodeURIComponent(CLOSED_IMG)) ? `<p class="tag time">${imgTime(sh.updated)}</p>` : ''}</div>`;
 
 // お気に入りの直売所（この端末だけに保存）
 const favs = () => { try { const a = JSON.parse(localStorage.getItem('mvFav') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -784,8 +787,7 @@ function listView() {
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   const html = `${noticeHtml()}
   ${(() => { const t = { ...TIME_COPY[timeSlot()] }; const nl = timeSlot() === 'night' ? state.stores.filter(isLiveNow).length : 0; if (nl) t.lead = `まだ${nl}か所の直売所で、今の売場が見られます。`; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
-  <div class="tools"><a class="mapchip" href="#map">🗺 地図で探す</a>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}<button id="near">${state.here ? '近い順で表示中' : '📍 近い順'}</button></div>
-  <div class="area"><select id="city" aria-label="地域で選ぶ"><option value="">地域で選ぶ（すべて）</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+  <div class="tools"><button id="near" aria-pressed="${!!state.here}">📍 近い順</button><a class="mapchip" href="#map">🗺 地図</a><select id="city" class="${state.city ? 'on' : ''}" aria-label="地域で選ぶ"><option value="">地域</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>${btn('all','すべて')}${btn('live','● 今ライブ中')}${btn('open','営業中')}</div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
   ${state.filter === 'all' && !state.city ? favHtml() + nightHtml('top') : ''}
   <div class="list">${rows.length ? (state.filter === 'all' && !state.city ? rows.filter(r => !isFav(r.id)) : rows).map(card).join('') : '<p class="empty">条件に合う直売所がありません。絞り込みを外してみてください。</p>'}</div>
@@ -793,7 +795,8 @@ function listView() {
   ${state.filter === 'all' && !state.city ? nightHtml('bottom') : ''}
   <section class="cta"><h2>あなたの直売所も、<br>売場を見せませんか。</h2><p>カメラを置くと、ここに載ります。</p><a class="btn" href="chokubai.html">直売所の方へ</a></section>`;
   if (state.soft && html === state.lastHtml && app.querySelector('.list')) { state.kept = true; return; }
-  state.lastHtml = html; app.innerHTML = html; warmImgs();
+  const tx = app.querySelector('.tools') ? app.querySelector('.tools').scrollLeft : 0;
+  state.lastHtml = html; app.innerHTML = html; app.querySelector('.tools').scrollLeft = tx; warmImgs();
   autoNear();
 }
 
