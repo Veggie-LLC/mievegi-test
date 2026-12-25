@@ -14,7 +14,7 @@ JST = timezone(timedelta(hours=9))
 ROOT = os.environ.get('MV_ROOT', '/var/www/mievegi/cam')
 WORK = os.environ.get('MV_WORK', '/opt/mievegi/day')     # 控え（外からは見えない場所）
 OUT = os.path.join(ROOT, 'day')
-SIZE = (960, 720); START, END = 6, 19
+SIZE, CRF, TW, TQ = (1200, 900), 25, 1080, 74; START, END = 6, 19
 PLUS = ['5041b972face', '5041b97e44bb', '5041B977776D']
 # お店の一覧は day.json（GitHub）から10分ごとに読む。on のお店だけ記録する。読めないときは前回の内容を使う
 CONF = os.environ.get('MV_SHOPS', '/opt/mievegi/day.json'); CONF_URL = 'https://raw.githubusercontent.com/veggie-llc/mievegi-test/main/day.json'
@@ -24,13 +24,19 @@ def ok(s):
     return bool(re.fullmatch(r'[a-z0-9]{2,30}', s.get('key', '')) and re.fullmatch(r'[A-Za-z0-9]{15,40}', s.get('id', '')) and '..' not in d and not d.startswith('/') and (d or s.get('plus') in PLUS)
         and len(c) == 3 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in c) and c[2] >= .2 and c[0] + c[2] <= 1.001 and c[1] + c[2] <= 1.001)
 def conf(net=True):
-    global SHOPS
+    global SHOPS, SIZE, CRF, TW, TQ
     if net:
         try:
             b = urllib.request.urlopen(CONF_URL, timeout=20).read(200000); json.loads(b)['shops']
             open(CONF + '.tmp', 'wb').write(b); os.replace(CONF + '.tmp', CONF)
         except Exception as e: print('conf', e)
-    try: SHOPS = [s for s in json.load(open(CONF))['shops'] if s.get('on') and ok(s)]
+    try:
+        c = json.load(open(CONF)); SHOPS = [s for s in c['shops'] if s.get('on') and ok(s)]
+        v, h = c.get('video', {}), c.get('thumb', {}); w = int(v.get('w', 1200)); q = int(v.get('crf', 25))
+        if 640 <= w <= 1440: SIZE = (w // 8 * 8, w // 8 * 6)
+        if 20 <= q <= 32: CRF = q
+        if 480 <= int(h.get('w', 1080)) <= 1600: TW = int(h.get('w', 1080))
+        if 55 <= int(h.get('q', 74)) <= 88: TQ = int(h.get('q', 74))
     except Exception as e: print('conf', e); return      # 一覧が読めないときは何も消さない
     # 止めたお店の控えと動画は、その場で消す
     keys = {s['key'] for s in SHOPS}
@@ -61,7 +67,7 @@ def grab():
             im = cv2.imread(src)
             if im is None: continue
             os.makedirs(os.path.dirname(f), exist_ok=True)
-            cv2.imwrite(f, cv2.resize(im, (1440, 1080), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
+            cv2.imwrite(f, cv2.resize(im, (2016, 1512), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86])
         except Exception as e: print('grab', s['key'], e)
 def shelf(im, c):
     # 棚のところだけ（通路に立つ人や床が入らないように）。c=[左,上,大きさ]
@@ -94,10 +100,10 @@ def build():
         if len(K) < 10: print(s['key'], '枚数不足', len(K)); continue
         # 色を少しはっきりさせる（全部の写真に同じ直し方をする）
         lo, hi = np.percentile(np.stack([k[1][::12, ::12] for k in K]), [1, 98.5]); lut = np.clip((np.arange(256) - lo) / max(60, hi - lo) * 248, 0, 255).astype('uint8')
-        K = [(f, cv2.LUT(i, lut), g) for f, i, g in K]
+        for k in K: cv2.LUT(k[1], lut, k[1])
         T = [os.path.basename(k[0])[:4] for k in K]; fps = 24; per = max(3, round(fps * 9.0 / (len(K) - 1)))
         mp4 = os.path.join(OUT, s['key'] + '.mp4'); tmp = mp4 + '.tmp.mp4'
-        p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '%dx%d' % SIZE, '-r', str(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
+        p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '%dx%d' % SIZE, '-r', str(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(CRF), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
         for i in range(len(K)):
             nx = K[i + 1][1] if i + 1 < len(K) else None
             for q in range(per if nx is not None else fps):
@@ -105,7 +111,7 @@ def build():
                 p.stdin.write((cv2.addWeighted(K[i][1], 1 - a, nx, a, 0) if a > 0 else K[i][1]).tobytes())
         p.stdin.close()
         if p.wait(): print('ffmpeg失敗', s['key']); continue
-        os.replace(tmp, mp4); cv2.imwrite(mp4[:-4] + '.jpg', K[0][1], [cv2.IMWRITE_JPEG_QUALITY, 72])
+        os.replace(tmp, mp4); cv2.imwrite(mp4[:-4] + '.jpg', K[0][1], [cv2.IMWRITE_JPEG_QUALITY, 76])
         items.append(dict(key=s['key'], id=s['id'], name=s['name'], video=s['key'] + '.mp4', poster=s['key'] + '.jpg', times=T, step=per / fps, size=os.path.getsize(mp4)))
         print(s['key'], len(fs), '枚中', len(K), '枚', os.path.getsize(mp4) // 1024, 'KB')
     t = os.path.join(OUT, 'index.tmp'); json.dump(dict(date=d, items=items), open(t, 'w'), ensure_ascii=False); os.replace(t, os.path.join(OUT, 'index.json'))
@@ -131,8 +137,8 @@ def plus():
                 lt = datetime.fromtimestamp(up, JST)
                 if s.get('plus') == m and START <= now().hour < END and lt.date() == now().date():
                     q = os.path.join(WORK, lt.strftime('%Y%m%d'), s['key'], lt.strftime('%H%M') + '.jpg'); os.makedirs(os.path.dirname(q), exist_ok=True)
-                    cv2.imwrite(q, cv2.resize(im, (1440, 1080), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
-            cv2.imwrite(f + '.tmp.jpg', cv2.resize(im, (720, round(h * 720 / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 74]); os.replace(f + '.tmp.jpg', f); os.utime(f, (up, up))
+                    cv2.imwrite(q, cv2.resize(im, (1600, 1200), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86])
+            cv2.imwrite(f + '.tmp.jpg', cv2.resize(im, (TW, round(h * TW / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, TQ]); os.replace(f + '.tmp.jpg', f); os.utime(f, (up, up))
         except Exception as e: print('plus', m, e); info.pop(m, None)
     t = os.path.join(o, 'index.tmp'); json.dump(info, open(t, 'w')); os.replace(t, os.path.join(o, 'index.json'))
 if __name__ == '__main__':
@@ -163,6 +169,7 @@ Nice=15
 [Install]
 WantedBy=multi-user.target
 EOF
+rm -f /var/www/mievegi/cam/plus/*.jpg
 cd /opt/mievegi && python3 -m py_compile day.py && timeout 200 python3 day.py plus; ls -la /var/www/mievegi/cam/plus
 systemctl daemon-reload && systemctl enable --now mievegi-day.service && systemctl restart mievegi-day.service
 sleep 15; systemctl is-active mievegi-day.service; find /opt/mievegi/day -name '*.jpg' 2>/dev/null | head; df -h / | tail -1

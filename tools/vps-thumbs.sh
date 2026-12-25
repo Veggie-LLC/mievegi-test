@@ -9,9 +9,16 @@ mkdir -p /opt/mievegi
 cat > /opt/mievegi/thumbs.py <<'PY'
 import os, time, json, cv2
 ROOT = '/var/www/mievegi/cam'
-W = 720
+W, Q = 1080, 74
+def conf():
+    # 大きさと画質は day.json の thumb で変えられる（早送りの仕組みが10分ごとに取り寄せる）
+    global W, Q
+    try:
+        t = json.load(open('/opt/mievegi/day.json')).get('thumb', {}); w, q = int(t.get('w', W)), int(t.get('q', Q))
+        if 480 <= w <= 1600 and 55 <= q <= 88: W, Q = w, q
+    except Exception: pass
 def once():
-    dirs = []
+    conf(); dirs = []
     for d, _, files in os.walk(ROOT):
         if 'latest.jpg' not in files: continue
         src, dst = os.path.join(d, 'latest.jpg'), os.path.join(d, 'latest_s.jpg')
@@ -22,7 +29,7 @@ def once():
                 h, w = img.shape[:2]
                 if w > W: img = cv2.resize(img, (W, round(h * W / w)), interpolation=cv2.INTER_AREA)
                 tmp = dst + '.tmp.jpg'
-                cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 72, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+                cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, Q, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
                 os.replace(tmp, dst)
             dirs.append(os.path.relpath(d, ROOT))
         except Exception as e:
@@ -53,6 +60,7 @@ WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable --now mievegi-thumbs.service
+systemctl restart mievegi-thumbs.service
 sleep 2
 systemctl is-active mievegi-thumbs.service
 head -c 300 /var/www/mievegi/cam/thumbs.json; echo

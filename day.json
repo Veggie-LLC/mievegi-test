@@ -1,4 +1,5 @@
-{"memo":"早送りをするお店。on=true のお店だけ記録する。crop=[左,上,大きさ]（棚だけを切り出す範囲）","shops":[
+{"memo":"早送りをするお店。on=true のお店だけ記録する。crop=[左,上,大きさ]（棚だけを切り出す範囲）","thumb":{"w":1080,"q":74},"video":{"w":1200,"crf":25},
+"shops":[
 {"key":"yasuda","on":true,"dir":"aws/やすだ農園","crop":[0.07,0.09,0.79],"id":"yDrm5HRkjW0C5OSKNWuI","name":"やすだ農園"},
 {"key":"kiyose","on":true,"dir":"aws/23011301V1東京みらい清瀬①","crop":[0.29,0.02,0.63],"id":"rpxvwdpqObYj0276dKGj","name":"みらい清瀬新鮮館"},
 {"key":"adachi","on":true,"plus":"5041B977776D","crop":[0.25,0.47,0.52],"id":"ghwlC1Peo0tZEajHpaMY","name":"あだち菜の郷"},
