@@ -139,7 +139,8 @@ def grab():
         except Exception as e: print('grab', s['key'], e)
 def shelf(im, c):
     # 棚のところだけ（通路に立つ人や床が入らないように）。c=[左,上,大きさ]
-    h, w = im.shape[:2]; x, y, k = c; im = im[int(y * h):int((y + k) * h), int(x * w):int((x + k) * w)]
+    h, w = im.shape[:2]; x, y, k = c; cw = min(w, k * h * 4 / 3); cx = min(max((x + k / 2) * w, cw / 2), w - cw / 2)   # 横長の写真でも縦横の比を変えない
+    im = im[int(y * h):int((y + k) * h), int(cx - cw / 2):int(cx + cw / 2)]
     return cv2.resize(im, SIZE, interpolation=cv2.INTER_CUBIC)
 def pick(files, crop):
     """暗い写真・急に別物になった写真・一瞬だけ何か（人）が大きく写った写真を外す"""
@@ -210,7 +211,7 @@ def plus():
                 lt = datetime.fromtimestamp(up, JST)
                 if s.get('plus') == m and START <= now().hour < END and lt.date() == now().date():
                     q = os.path.join(WORK, lt.strftime('%Y%m%d'), s['key'], lt.strftime('%H%M') + '.jpg'); os.makedirs(os.path.dirname(q), exist_ok=True)
-                    cv2.imwrite(q, cv2.resize(im, (1600, 1200), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86])
+                    cv2.imwrite(q, cv2.resize(im, (1600, round(1600 * h / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86])
             cv2.imwrite(f + '.tmp.jpg', cv2.resize(im, (TW, round(h * TW / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, TQ]); os.replace(f + '.tmp.jpg', f); os.utime(f, (up, up)); info[m] = meta['updated']
         except Exception as e: print('plus', m, e); info.pop(m, None)
     t = os.path.join(o, 'index.tmp'); json.dump(dict(info, mosaic=1), open(t, 'w')); os.replace(t, os.path.join(o, 'index.json'))
