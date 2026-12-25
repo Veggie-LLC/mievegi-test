@@ -14,7 +14,7 @@ JST = timezone(timedelta(hours=9)); E = os.environ.get
 OUT = E('MV_DATA', '/var/www/mievegi/cam/data'); KEEP = E('MV_KEEP', '/opt/mievegi/data')
 API = E('MV_API', 'https://firestore.googleapis.com/v1/'); STORE = E('MV_STORE', 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/')
 IDS = E('MV_IDS', 'https://raw.githubusercontent.com/veggie-llc/mievegi-test/main/stores.js')
-DB = 'projects/veggielcc-production/databases/(default)/documents'; DEV = 'projects/veggielcc-development/databases/(default)/documents'
+DB = 'projects/veggielcc-production/databases/(default)/documents'
 MIN = int(E('MV_MIN', '1500'))
 # 外に出す項目。登録した人の番号（ownerRef など）は出さない
 FIELDS = ['name', 'nameKana', 'prefecture', 'city', 'otherCityAddress', 'postalCode', 'phoneNumber', 'category', 'description', 'url', 'location', 'businessHours', 'businessHours_byMonth',
@@ -42,7 +42,7 @@ def ident(d): return d['name'].split('/')[-1]
 def usable(f): return s(f, 'isPublic') == '公開' and s(f, 'name') not in ('', 'テスト')
 def live():
     ids = re.findall(r'^\s*"([A-Za-z0-9]{15,40})"', get(IDS).decode(), re.M)
-    try: ids += list(json.loads(get(API + DEV + '/mievegiCams/map'))['fields']['cams']['mapValue'].get('fields', {}))
+    try: ids += list(json.load(open(E('MV_SITE', '/var/www/mievegi/cam/site/site.json')))['cams'])   # 運営が結びつけたカメラ
     except Exception as e: print('cams', e)
     ids = [i for i in dict.fromkeys(ids) if re.fullmatch('[A-Za-z0-9]{15,40}', i)]
     rows = json.loads(get(API + DB + ':batchGet', {'documents': [DB + '/directSales/' + i for i in ids]}))
