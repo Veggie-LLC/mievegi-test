@@ -344,11 +344,21 @@ html.embed .hero::before{display:none!important}
 .tools{position:sticky;top:0;z-index:6;background:var(--bg)}
 .tools .citychip{position:relative;flex:none;display:inline-flex;flex-direction:row;flex-wrap:nowrap;margin:0;width:auto;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Zen Kaku Gothic New",sans-serif;white-space:nowrap}.citychip::after{content:"";width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}.tools .citychip.on{border:2px solid var(--leaf);color:var(--leaf)}.citychip:focus-within{outline:2px solid var(--leaf);outline-offset:2px}
 .citychip select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
-@media (max-width:899px){.hero{padding:14px 20px 14px}.hero .txt>p:first-child{display:none}.hero h1{font-size:25px;line-height:1.35;margin:0 0 4px}.hero p{font-size:13px}.hero .shun{margin-top:8px;padding:4px 12px}.tools{padding:10px 16px 10px}.list{padding-top:0}}
-.nt{padding:16px 16px 10px}.nt h2{margin:0 0 6px;font-size:20px}.nr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:6px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.nr span{min-width:0}.nr b{display:block;font-size:15px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nr i{font-style:normal;font-size:12px;color:var(--sub)}.nr em{flex:none;font-style:normal;font-weight:700;font-size:16px;color:var(--leaf)}
-.wx{margin:0 0 8px;font-size:14px;line-height:1.6}.wx b{margin-right:8px}.wx span{display:inline-block;margin-left:10px;font-weight:700;color:var(--leaf)}.nn{margin:6px 0 0;font-size:12px;color:var(--sub)}
+@media (max-width:899px){.hero{padding:14px 20px 14px}.hero .txt>p.kk{display:none}.hero h1{font-size:25px;line-height:1.35;margin:0 0 4px}.hero p{font-size:13px}.hero .shun{margin-top:8px;padding:4px 12px}.tools{padding:10px 16px 10px}.list{padding-top:0}}
+.nt{padding:16px 16px 10px}.nt h2{margin:0 0 6px;font-size:20px}
 .dv{display:flex;gap:4px;margin:0 -16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.dv::-webkit-scrollbar{display:none}.dv a{position:relative;flex:0 0 92%;scroll-snap-align:start;color:#fff;text-decoration:none}.dv video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#1b2a22}.dv strong{position:absolute;right:10px;top:8px;padding:0 10px;border-radius:2px;background:rgba(10,18,14,.72);font-size:26px;font-variant-numeric:tabular-nums}.dv b{position:absolute;left:10px;bottom:10px;padding:3px 10px;border-radius:2px;background:rgba(10,18,14,.72);font-size:14px}
 @media (min-width:900px){.nt{padding:18px 24px 10px;max-width:760px}.dv{margin:0}.dv a{flex-basis:49%}}
+/* 空の帯に、天気を縦書きで */
+.hero .txt{position:relative}
+.sky{position:absolute;right:4px;top:2px;display:flex;flex-direction:column;align-items:center;gap:5px;text-shadow:0 0 10px rgba(0,0,0,.18)}.sky small{font-size:11px;letter-spacing:.08em;opacity:.85}
+.sky span{writing-mode:vertical-rl;display:block;line-height:1.5}.sky b{display:block;font:400 16px "Kiwi Maru",serif;letter-spacing:.05em}.sky i{display:block;font-style:normal;font-size:11px;letter-spacing:.12em;opacity:.85}
+.t-morning .sky,.t-day .sky{color:#16492c;text-shadow:none}.t-evening .sky,.t-night .sky{color:#fff}
+@media (max-width:899px){.t-night .sky{right:34px}}
+/* 今日が雨・雪・くもりの日は、空の表情も変える */
+.hero.w-cloud::before,.hero.w-rain::before,.hero.w-snow::before{opacity:.25}.hero.w-cloud::after,.hero.w-rain::after,.hero.w-snow::after{opacity:.4}
+.hero.w-cloud,.hero.w-rain,.hero.w-snow{background-blend-mode:normal}.hero.w-rain.t-day,.hero.w-rain.t-morning,.hero.w-snow.t-day,.hero.w-snow.t-morning{background:linear-gradient(200deg,#d3dde0,#b9c9cd 60%,#c6d3cf)}.hero.w-cloud.t-day,.hero.w-cloud.t-morning{background:linear-gradient(200deg,#eef1ee,#cddbdd 55%,#d6e2dc)}
+.hero.w-rain .txt::before{content:"";position:absolute;right:-20px;top:-20px;bottom:-20px;width:55%;pointer-events:none;background:repeating-linear-gradient(104deg,transparent 0 13px,rgba(255,255,255,.5) 13px 14px,transparent 14px 31px);-webkit-mask:linear-gradient(270deg,#000,transparent);mask:linear-gradient(270deg,#000,transparent)}
+@media (min-width:900px){.sky{position:static;flex-direction:row;gap:10px;margin:0 0 10px}.sky small{font-size:13px}.sky span{writing-mode:horizontal-tb;display:flex;gap:10px;align-items:baseline}.sky i{font-size:13px}}
 </style>
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
@@ -376,6 +386,7 @@ html.embed .peek .cap,html.embed .peek .cap b{color:#16201a!important}
 <main class="wrap" id="app"><p class="empty">売場の情報を読み込んでいます…</p></main>
 <footer class="wrap">
   <div>見えベジ ／ 運営：Veggie株式会社</div>
+  <div style="font-size:12px;opacity:.75">天気は気象庁の予報をもとに作成</div>
   <nav><a href="./">売場をみる</a><a href="chokubai.html">直売所の方へ</a></nav>
   <div style="margin-top:6px">お問い合わせ：info@veggiejapan.com</div>
   <div style="margin-top:10px"><a href="https://www.instagram.com/mievegi/" target="_blank" rel="noopener" aria-label="見えベジのInstagram" style="display:inline-flex;align-items:center;gap:8px;min-height:44px"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>@mievegi</a></div>
@@ -793,33 +804,29 @@ const prefCode = a => { a = a || ''; if (a.startsWith('北海道')) return '0160
 const nightDay = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate() + (n.getHours() < 5 ? 0 : 1)); };   // 次の朝の日付
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const byNear = l => state.here ? l.slice().sort((a, b) => ((a.lat ? km(state.here, a) : 1e9) - (b.lat ? km(state.here, b) : 1e9))) : l;
-function hoursOn(s, day) { const b = (s.businessHours || {})[isHoliday(day) ? 'publicHoliday' : KEYS[day.getDay()]] || {}; return b.inputType === InputHourType.is_24hrs ? { all: true } : b.inputType === InputHourType.is_open && b.dayHour && b.dayHour.start ? { st: pad(b.dayHour.start) } : null; }
+// 天気は一日中（夜は次の朝の分）、早送りは夜だけ読み込む
 async function loadNight() {
-  if (timeSlot() !== 'night' || (state.nightAt && Date.now() - state.nightAt < 18e5)) return; state.nightAt = Date.now();
-  const near = byNear(state.stores.filter(s => !s.test))[0], code = prefCode(near && near.address), day = nightDay();
-  const [w, d] = await Promise.all([code ? getJson(`https://www.jma.go.jp/bosai/forecast/data/forecast/${code}.json`) : null, getJson(CAM + 'day/index.json')]);
-  try { const ts = w[0].timeSeries, k = ts[0].timeDefines.findIndex(x => x.startsWith(ymd(day))), p = ts[1].timeDefines.findIndex(x => x.startsWith(ymd(day) + 'T06'));
-    state.wx = k < 0 ? null : { day: ymd(day), area: ts[0].areas[0].area.name, text: ts[0].areas[0].weathers[k].replace(/　(から|まで|では|の)　?/g, '$1').replace(/　/g, ' '), pop: p < 0 ? '' : ts[1].areas[0].pops[p] }; } catch (e) { state.wx = null; }
+  const night = timeSlot() === 'night'; if (state.nightAt && Date.now() - state.nightAt < 18e5) return; state.nightAt = Date.now();
+  const near = byNear(state.stores.filter(s => !s.test))[0], code = prefCode(near && near.address), day = night ? nightDay() : new Date();
+  const [w, d] = await Promise.all([code ? getJson(`https://www.jma.go.jp/bosai/forecast/data/forecast/${code}.json`) : null, night ? getJson(CAM + 'day/index.json') : null]);
+  try { const ts = w[0].timeSeries, k = ts[0].timeDefines.findIndex(x => x.startsWith(ymd(day))), raw = ts[0].areas[0].weathers[k];
+    const ps = ts[1].timeDefines.map((x, n) => [x, +ts[1].areas[0].pops[n]]).filter(x => x[0].startsWith(ymd(day)) && (!night || /T(06|12)/.test(x[0]))).map(x => x[1]);
+    const M = s => (/晴れ|くもり|雨|雪/.exec(s) || [''])[0], a = M(raw), p2 = raw.split(/後|のち/), b = p2[1] ? M(p2[1]) : '', pop = ps.length ? Math.max(...ps) : 0;
+    state.wx = a ? { day: ymd(day), when: ymd(day) === ymd(new Date()) ? 'きょう' : 'あす', word: b && b !== a ? `${a}のち${b}`.replace('晴れ', '晴').replace('くもり', '曇') : a, kind: /雪/.test(a + b) ? 'snow' : /雨/.test(a + b) || pop >= 60 ? 'rain' : a === 'くもり' ? 'cloud' : 'sun',
+      tip: /雪/.test(a + b) ? '足もと注意' : pop >= 50 ? '傘を忘れずに' : pop >= 30 ? '折りたたみ傘を' : '傘いらず', full: raw.replace(/　/g, ' '), pop } : null; } catch (e) { state.wx = null; }
   const last = new Date(); if (last.getHours() < 5) last.setDate(last.getDate() - 1);
   state.day = d && d.date === ymd(last).replace(/-/g, '') ? d : null;
   refresh();
 }
+const wxHtml = () => { const w = state.wx; return w ? `<div class="sky" role="img" aria-label="${esc(w.when)}の天気は${esc(w.full)}。雨の確率は${w.pop}%"><small>${w.when}</small><span><b>${esc(w.word)}</b><i>${w.tip}</i></span></div>` : ''; };
 const dayVideo = (v, d) => `<a href="#store-${esc(v.id)}"><video src="${CAM}day/${esc(v.video)}?d=${esc(d)}" poster="${CAM}day/${esc(v.poster)}?d=${esc(d)}" muted loop playsinline preload="none" data-step="${+v.step}" data-times="${esc(v.times.join(','))}"></video><strong>${esc(v.times[0].replace(/^0?(\d+)(\d\d)$/, '$1:$2'))}</strong><b>${esc(v.name)}</b></a>`;
 function nightNow() {
-  if (timeSlot() !== 'night') return '';
-  const day = nightDay(), w = new Date().getHours() < 5 ? '今日' : '明日', all = state.stores.filter(s => !s.test);
-  const dist = s => state.here && s.lat ? `・約${km(state.here, s).toFixed(1)}km` : '';
-  const row = (s, r) => `<a class="nr" href="#store-${esc(s.id)}"><span><b>${esc(s.name)}</b><i>${esc(s.city)}${dist(s)}</i></span><em>${r}</em></a>`;
-  const now = byNear(all.filter(checkIfOpen)).slice(0, 4);
-  let tm = all.map(s => ({ s, h: hoursOn(s, day) })).filter(x => x.h && x.h.st && x.h.st < '12:00').sort((a, b) => a.h.st.localeCompare(b.h.st));
-  if (state.here) { const o = byNear(tm.map(x => x.s)); tm = o.map(s => tm.find(x => x.s === s)); }
-  const wx = state.wx && state.wx.day === ymd(day) ? state.wx : null, D = state.day;
+  if (timeSlot() !== 'night' || !state.day || !state.day.items.length) return '';
+  const D = state.day;
   // お気に入り → 近い順に、8店まで
   const rank = v => { const s = state.stores.find(x => x.id === v.id); return (favs().includes(v.id) ? 0 : 1e6) + (s && state.here && s.lat ? km(state.here, s) : 1e5); };
-  const dv = D ? D.items.map((v, i) => ({ v, r: rank(v) + i / 1e3 })).sort((a, b) => a.r - b.r).slice(0, 8).map(x => x.v) : [];
-  return (dv.length ? `<section class="nt"><h2>今日の売場、早送り</h2><div class="dv">${dv.map(v => dayVideo(v, D.date)).join('')}</div><p class="nn">今日の写真だけで作り、翌朝に消します。</p></section>` : '')
-    + (now.length ? `<section class="nt"><h2>今から行ける</h2>${now.map(s => { const b = getTodayHour(s); return row(s, b.inputType === InputHourType.is_24hrs ? '24時間' : `${b.dayHour.end.replace(/^0/, '')}まで`); }).join('')}</section>` : '')
-    + (tm.length ? `<section class="nt"><h2>${w}の朝、行くなら</h2>${wx ? `<p class="wx"><b>${esc(wx.area)}</b>${esc(wx.text)}${wx.pop !== '' ? `<span>朝の雨 ${esc(wx.pop)}%</span>` : ''}</p>` : ''}${tm.slice(0, 5).map(x => row(x.s, `${x.h.st.replace(/^0/, '')}から`)).join('')}${wx ? '<p class="nn">天気：気象庁の予報をもとに作成</p>' : ''}</section>` : '');
+  const dv = D.items.map((v, i) => ({ v, r: rank(v) + i / 1e3 })).sort((a, b) => a.r - b.r).slice(0, 8).map(x => x.v);
+  return `<section class="nt"><h2>今日の売場、早送り</h2><div class="dv">${dv.map(v => dayVideo(v, D.date)).join('')}</div></section>`;
 }
 // 早送りは、画面に入ったときだけ動かす。時計も一緒に進める
 const dvIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: .5 }) : null;
@@ -836,7 +843,7 @@ function listView() {
   else rows = rows.slice().sort((a, b) => isLiveNow(b) - isLiveNow(a) || heavy(a) - heavy(b));
   const btn = (k, t) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   const html = `${noticeHtml()}
-  ${(() => { const t = { ...TIME_COPY[timeSlot()] }; const nl = timeSlot() === 'night' ? state.stores.filter(isLiveNow).length : 0; if (nl) t.lead = `まだ${nl}か所の直売所で、今の売場が見られます。`; return `<section class="hero t-${timeSlot()}" id="top"><div class="txt"><p>${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
+  ${(() => { const t = { ...TIME_COPY[timeSlot()] }; const nl = timeSlot() === 'night' ? state.stores.filter(isLiveNow).length : 0; if (nl) t.lead = `まだ${nl}か所の直売所で、今の売場が見られます。`; return `<section class="hero t-${timeSlot()}${state.wx && state.wx.when === 'きょう' ? ' w-' + state.wx.kind : ''}" id="top"><div class="txt">${wxHtml()}<p class="kk">${t.kicker}</p><h1>${t.h1}</h1><p>${t.lead}</p>${shunHtml()}</div>${peekHtml()}</section>`; })()}
   <div class="tools"><button id="near" aria-pressed="${!!state.here}">📍 近い順</button><a class="mapchip" href="#map">🗺 地図</a><label class="citychip${state.city ? ' on' : ''}"><span>${esc(state.city || '地域')}</span><select id="city" aria-label="地域で選ぶ"><option value="">すべての地域</option>${cities.map(c => `<option ${c === state.city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>${btn('live','● 今ライブ中')}${btn('open','営業中')}</div>
   ${state.msg ? `<p class="note">${esc(state.msg)}</p>` : ''}
   ${state.filter === 'all' && !state.city ? nightNow() + favHtml() + nightHtml('top') : ''}
