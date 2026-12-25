@@ -10,9 +10,11 @@
   // ラプラス（AWS）のカメラ写真は、サーバーで顔にモザイクをかけた写しを使う（写しがあるものだけ）
   const AWS = 'https://agricam-dev.s3.ap-northeast-1.amazonaws.com/';
   let mirrored = null, mp = null;
+  // 写しを取りに行くのは 6時〜21時30分だけ。夜は休んでいるので、休んだ分だけ「古い」の基準を延ばす
+  const limit = () => { const m = Math.floor((Date.now() / 6e4 + 540) % 1440); return 2700 + 60 * (m >= 1290 ? m - 1290 : m < 365 ? m + 150 : 0); };
   let mt = 0;   // 開いたままの画面でも、4分ごとに写しの状態を見直す
   function loadMirror() { if (mp && Date.now() - mt > 24e4) mp = null; if (!mp) mt = Date.now(); if (!mp) mp = fetch(OWN_CAM + 'aws/index.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal: tm() })
-      .then(r => r.ok ? r.json() : null).then(j => { mirrored = new Set(j && Date.now() / 1000 - (+j.updated || 0) < 2700 ? j.folders || [] : []); }).catch(() => { mirrored = new Set(); }); return mp; }
+      .then(r => r.ok ? r.json() : null).then(j => { mirrored = new Set(j && Date.now() / 1000 - (+j.updated || 0) < limit() ? j.folders || [] : []); }).catch(() => { mirrored = new Set(); }); return mp; }
   // モザイク済みの写しが無い・45分以上古いときは null を返す。元の写真（モザイク前）は絶対に出さない
   function mirror(u) { if (!u || !u.startsWith(AWS)) return u; const rest = u.slice(AWS.length), q = rest.indexOf('?'), path = q < 0 ? rest : rest.slice(0, q);
     const folder = path.slice(0, path.lastIndexOf('/')); if (!mirrored || !mirrored.has(folder)) return null; return OWN_CAM + 'aws/' + path + (q < 0 ? '' : rest.slice(q)); }

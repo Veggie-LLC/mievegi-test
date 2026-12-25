@@ -2,11 +2,13 @@
 const CAM = 'https://cam.mievegi.com/', T = '【サーバー停止】';
 const { MAIL_USER, MAIL_PASS, GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token } = process.env, wait = ms => new Promise(r => setTimeout(r, ms));
 const get = async (p, j = true) => { for (let i = 0; ; i++) try { const r = await fetch(CAM + p, { cache: 'no-store', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(String(r.status)); return j ? await r.json() : true; } catch (e) { if (i > 2) return null; await wait(10000); } };
+// SIMカメラの写真は 6時〜21時30分だけ取りに行く。夜の休みは故障に数えない
+const jm = Math.floor((Date.now() / 6e4 + 540) % 1440), rest = 60 * (jm >= 1290 ? jm - 1290 : jm < 365 ? jm + 150 : 0);
 const bad = [], now = Date.now() / 1000, live = await get('cam/data/live.json');
 if (!live) bad.push('サーバーにつながりません。サイトの写真が出ない状態です。');
 else {
   if (now - live.updated > 3600) bad.push('お店の情報が1時間以上、新しくなっていません。');
-  const m = await get('cam/aws/index.json'); if (!m || now - m.updated > 3600) bad.push('SIMカメラの写真の受け取りが、1時間以上止まっています。');
+  const m = await get('cam/aws/index.json'); if (!m || now - m.updated > 3600 + rest) bad.push('SIMカメラの写真の受け取りが、1時間以上止まっています。');
   const b = await get('cam/site/watch.json'); if (b && now - b.at > 3600) bad.push('サーバーの中の見張りが止まっています。');
   if (!await get('api/health')) bad.push('お店の方の編集と、申し込みの受け付けが止まっています。');
 }

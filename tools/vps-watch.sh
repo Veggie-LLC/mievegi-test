@@ -52,7 +52,8 @@ def cams(now, hol):
 def selfcheck(now):
     bad = []; age = lambda p, k: now - float((rd(CAM + p) or {}).get(k) or 0)
     if age('/data/live.json', 'updated') > 3600: bad.append('お店の情報が1時間以上、新しくなっていません')
-    if age('/aws/index.json', 'updated') > 2700: bad.append('SIMカメラの写真の受け取りが止まっています')
+    j = datetime.fromtimestamp(now, JST); m = j.hour * 60 + j.minute; rest = 60 * (m - 1290 if m >= 1290 else m + 150 if m < 365 else 0)      # 夜（21時30分〜6時）は写真を取りに行かない
+    if age('/aws/index.json', 'updated') > 2700 + rest: bad.append('SIMカメラの写真の受け取りが止まっています')
     if (rd(CAM + '/data/status.json') or {}).get('updated', 0) < now - 50 * 3600: bad.append('地図の情報が2日以上、新しくなっていません')
     u = shutil.disk_usage(E('MW_DISK', '/')); 
     if u.used / u.total > .85: bad.append('サーバーの空き容量が残り少なくなっています（%d%%使用）' % (u.used * 100 // u.total))
