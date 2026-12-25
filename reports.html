@@ -264,6 +264,9 @@ app.addEventListener('click', async e => {
     try { await db.doc('cameraApplications/' + t.dataset.aid).update({ status: t.dataset.ast }); const a = (S.apps || []).find(x => x.id === t.dataset.aid); if (a) a.status = t.dataset.ast; S.msg = ''; render(); }
     catch (err) { S.msg = '更新できませんでした。（' + err.code + '）'; render(); }
   }
+  // 住所から位置を調べる（国土地理院）。位置がないと、近い順と地図に出ない
+  const place = async (pf, ct, ad) => { try { const j = await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(pf + ct + ad), { signal: AbortSignal.timeout(8000) }).then(r => r.json());
+    const h = j.find(x => (x.properties.title || '').startsWith(pf + ct)); return h ? { latitude: h.geometry.coordinates[1], longitude: h.geometry.coordinates[0] } : null; } catch (e) { return null; } };
   if (t.id === 'addstore') {
     if (t.disabled) return;
     const g = id => document.getElementById(id).value.trim();
@@ -272,9 +275,10 @@ app.addEventListener('click', async e => {
     const bh = {}; ['sunday','monday','tuesday','wednesday','thursday','friday','saturday','publicHoliday'].forEach(k => bh[k] = none);
     t.disabled = true; t.textContent = '追加しています…';
     try {
-      await db.collection('directSales').add({ name: g('a_nm'), prefecture: g('a_pf'), city: g('a_ct'), otherCityAddress: g('a_ad'), description: g('a_ds'),
+      const at = await place(g('a_pf'), g('a_ct'), g('a_ad'));
+      await db.collection('directSales').add({ ...(at ? { location: at } : {}), name: g('a_nm'), prefecture: g('a_pf'), city: g('a_ct'), otherCityAddress: g('a_ad'), description: g('a_ds'),
         realtimeview: { imagePath: g('a_im') }, businessHours: bh, mievegiPublished: false, mievegiCreated: DEV.now() });
-      S.msg = ''; S.addMsg = `「${g('a_nm')}」を追加しました。下の「公開する」を押すと一覧に載ります。`; await loadLinks(); render();
+      S.msg = ''; S.addMsg = `「${g('a_nm')}」を追加しました。下の「公開する」を押すと一覧に載ります。${at ? '' : '住所から場所が見つからなかったので、近い順と地図には出ません。住所を確かめて、追加し直してください。'}`; await loadLinks(); render();
     } catch (err) { S.addMsg = '追加できませんでした。（' + err.code + '）'; render(); }
   }
   if (t.dataset.pub) {

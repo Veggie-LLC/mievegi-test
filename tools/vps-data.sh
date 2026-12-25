@@ -41,13 +41,15 @@ def clean(f):
 def ident(d): return d['name'].split('/')[-1]
 def usable(f): return s(f, 'isPublic') == '公開' and s(f, 'name') not in ('', 'テスト')
 def live():
-    ids = re.findall(r'^\s*"([A-Za-z0-9]{15,40})"', get(IDS).decode(), re.M)
+    ids = re.findall(r'^\s*"([A-Za-z0-9]{15,40})"', get(IDS).decode(), re.M); base = set(ids)
     try: ids += list(json.load(open(E('MV_SITE', '/var/www/mievegi/cam/site/site.json')))['cams'])   # 運営が結びつけたカメラ
     except Exception as e: print('cams', e)
     ids = [i for i in dict.fromkeys(ids) if re.fullmatch('[A-Za-z0-9]{15,40}', i)]
     rows = json.loads(get(API + DB + ':batchGet', {'documents': [DB + '/directSales/' + i for i in ids]}))
     out = [{'found': {'name': r['found']['name'], 'fields': clean(r['found'].get('fields', {}))}} for r in rows if r.get('found')]
-    if len(out) < max(1, len(ids) * .8): raise RuntimeError('live %d/%d' % (len(out), len(ids)))
+    # 管理画面で新しく追加したお店は Firebase には無いので、もとからあるお店だけで数える（追加が増えても止まらない）
+    n = sum(ident(r['found']) in base for r in out)
+    if n < max(1, len(base) * .8): raise RuntimeError('live %d/%d' % (n, len(base)))
     put('live.json', {'updated': int(time.time()), 'rows': out}); return len(out)
 def everything():
     docs, tok = [], ''

@@ -38,7 +38,10 @@ def opened(bh, t, hol):
     m = x.hour * 60 + x.minute; return a + WAIT * 60 <= m <= z
 def cams(now, hol):
     live, site = rd(CAM + '/data/live.json', {'rows': []}), rd(CAM + '/site/site.json', {}); L = []
-    for r in live['rows']:
+    have = {r['found']['name'].split('/')[-1] for r in live['rows']}; back = lambda v: {'mapValue': {'fields': {k: back(x) for k, x in v.items()}}} if isinstance(v, dict) else {'stringValue': str(v)}
+    # 管理画面で追加した新しいお店（テスト店は除く）も見張る
+    new = [{'found': {'name': a['id'], 'fields': {k: back(a[k]) for k in ('name', 'businessHours', 'realtimeview') if a.get(k)}}} for a in site.get('added', []) if a.get('id') not in have and a.get('id') != '2a9rnQ2yOG6uypxIOwax']
+    for r in live['rows'] + new:
         i = r['found']['name'].split('/')[-1]; f = r['found']['fields']; own = [x.strip() for x in str((site.get('cams') or {}).get(i, '')).split(',') if x.strip()]; pc = [c for c in (val(f.get('cameras')) or []) if c and c.get('mac')]; rv = val(f.get('realtimeview')) or {}
         if own: src = [('own', n) for n in own]
         elif pc: src = [('t', c.get('lastSeen')) for c in pc]

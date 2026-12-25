@@ -23,6 +23,15 @@ def ok(s):
     c = s.get('crop', [0, 0, 1]); d = s.get('dir', '')
     return bool(re.fullmatch(r'[a-z0-9]{2,30}', s.get('key', '')) and re.fullmatch(r'[A-Za-z0-9]{15,40}', s.get('id', '')) and '..' not in d and not d.startswith('/') and (d or s.get('plus') in PLUS)
         and len(c) == 3 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in c) and c[2] >= .2 and c[0] + c[2] <= 1.001 and c[1] + c[2] <= 1.001)
+def auto(known):
+    """管理画面でカメラを結びつけた新しいお店は、day.json に書かなくても自動で早送りを作る（day.json に on=false と書けば止まる）"""
+    rd = lambda p: json.load(open(os.path.join(ROOT, p))); L = []
+    j = rd('site/site.json'); nm = {a['id']: a.get('name', '') for a in j.get('added', [])}
+    for r in rd('data/live.json')['rows']: nm[r['found']['name'].split('/')[-1]] = ((r['found']['fields'].get('name') or {}).get('stringValue') or '').strip()
+    for i, v in (j.get('cams') or {}).items():
+        n = str(v).split(',')[0].strip(); s = dict(key='c' + n, on=True, dir=n, crop=[.1, .15, .8], id=i, name=nm.get(i, ''), auto=1)
+        if i not in known and i != '2a9rnQ2yOG6uypxIOwax' and n.isdigit() and nm.get(i) and ok(s): L.append(s)
+    return L
 def conf(net=True):
     global SHOPS, SIZE, CRF, TW, TQ
     if net:
@@ -31,7 +40,7 @@ def conf(net=True):
             open(CONF + '.tmp', 'wb').write(b); os.replace(CONF + '.tmp', CONF)
         except Exception as e: print('conf', e)
     try:
-        c = json.load(open(CONF)); SHOPS = [s for s in c['shops'] if s.get('on') and ok(s)]
+        c = json.load(open(CONF)); SHOPS = [s for s in c['shops'] if s.get('on') and ok(s)] + auto({s.get('id') for s in c['shops']})
         v, h = c.get('video', {}), c.get('thumb', {}); w = int(v.get('w', 1200)); q = int(v.get('crf', 25))
         if 640 <= w <= 1440: SIZE = (w // 8 * 8, w // 8 * 6)
         if 20 <= q <= 32: CRF = q
@@ -64,6 +73,7 @@ def grab():
             if (t - mt).total_seconds() > 1800: continue            # 止まっている写真は使わない
             f = os.path.join(WORK, d, s['key'], mt.strftime('%H%M') + '.jpg')
             if os.path.exists(f): continue
+            if s.get('auto') and json.load(open(os.path.join(ROOT, s['dir'], 'status.json'))).get('faces', 0): continue     # 人が写った写真は使わない
             im = cv2.imread(src)
             if im is None: continue
             os.makedirs(os.path.dirname(f), exist_ok=True)
@@ -179,7 +189,6 @@ Nice=15
 [Install]
 WantedBy=multi-user.target
 EOF
-rm -f /var/www/mievegi/cam/plus/* ; rm -rf /opt/mievegi/day/2*/adachi /opt/mievegi/day/2*/yamazaki
 cd /opt/mievegi && python3 -m py_compile day.py && timeout 200 python3 day.py plus; ls -la /var/www/mievegi/cam/plus
 systemctl daemon-reload && systemctl enable --now mievegi-day.service && systemctl restart mievegi-day.service
 sleep 15; systemctl is-active mievegi-day.service; find /opt/mievegi/day -name '*.jpg' 2>/dev/null | head; df -h / | tail -1
