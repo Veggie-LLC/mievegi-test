@@ -404,7 +404,12 @@ const storageUrl = (path, bust) => `https://firebasestorage.googleapis.com/v0/b/
 // お店の写真は、小さい写し（ph/）があればそれを使う
 let PH = {};
 const phP = fetch('ph/index.json?t=' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : {}).then(j => { PH = j || {}; }).catch(() => {});
-const photoUrl = p => PH[p] ? 'ph/' + PH[p] : storageUrl(p);
+// 自分のサーバーに写したお店の情報と写真（tools/vps-data.sh）。まだ無い・読めないときは、これまでどおり Firebase から読む
+const DATA = 'https://cam.mievegi.com/cam/data/';
+const dataJson = (f, ms = 4000) => fetch(DATA + f, { signal: AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined }).then(r => r.ok ? r.json() : null).catch(() => null);
+let DPH = {};
+const dphP = dataJson('ph/index.json').then(j => { DPH = j || {}; });
+const photoUrl = p => PH[p] ? 'ph/' + PH[p] : DPH[p] ? DATA + 'ph/' + DPH[p] : storageUrl(p);
 const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json'; // 画像の更新時刻（サーバー側で定期確認）
 const LIVE_API = 'https://mievegi-api.pages.dev/'; // 開いた瞬間に画像の更新時刻を調べる（Cloudflare）
 // 自社カメラサーバー（ソリッドのSIMカメラ → KAGOYA VPS → 顔モザイク → latest.jpg）
@@ -519,7 +524,7 @@ function cameraShotsRaw(ds, bust) {
       // 時間外 → 今までどおり「本日は終了しました」。営業時間内なのにカメラだけ止まっている → 「カメラ調整中」
       if (hours && !online) { shots.push({ live: false, maint: true }); continue; }
       const okm = hours && plusOk(cam.mac);   // モザイク済みの写真があるときだけ出す
-      shots.push({ live: okm, closed: !okm, updated: okm ? Date.parse(state.plus[cam.mac]) : null, src: okm ? storageUrl(`cameras/${cam.mac}/latest.png`, photoKey()) : storageUrl(CLOSED_IMG) });
+      shots.push({ live: okm, closed: !okm, updated: okm ? Date.parse(state.plus[cam.mac]) : null, src: okm ? storageUrl(`cameras/${cam.mac}/latest.png`, photoKey()) : photoUrl(CLOSED_IMG) });
     }
     return { kind: '見えベジ＋', shots };
   }
@@ -528,14 +533,14 @@ function cameraShotsRaw(ds, bust) {
   const open = checkIfCameraIsOpen(ds);
   // カメラ画像がまだ無いお店（追加したばかりなど）は「カメラ調整中」を出す
   if (!urls.length) return { kind: '見えベジ', shots: [{ live: false, maint: true, prep: true }] };
-  if (!open) return { kind: '見えベジ', shots: (urls.length ? urls : ['']).map(() => ({ live: false, closed: true, src: storageUrl(CLOSED_IMG) })) };
+  if (!open) return { kind: '見えベジ', shots: (urls.length ? urls : ['']).map(() => ({ live: false, closed: true, src: photoUrl(CLOSED_IMG) })) };
   const st = state.status && state.status.stores[ds.id];
   for (const u of urls) {
     const rec = st && st.shots.find(x => x.url === u);
     const updated = rec && rec.updated ? Date.parse(rec.updated) : null;
     const live = updated ? (Date.now() - updated) <= STALE_MS : (state.status === undefined ? false : !state.status);
     const src = (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + photoKey();
-    if (endImg.has(small(src))) { shots.push({ live: false, closed: true, src: storageUrl(CLOSED_IMG) }); continue; }
+    if (endImg.has(small(src))) { shots.push({ live: false, closed: true, src: photoUrl(CLOSED_IMG) }); continue; }
     shots.push({ live, updated, src });
   }
   return { kind: '見えベジ', shots };
@@ -890,14 +895,16 @@ function loadLeaflet() {
 async function loadAllDS() {
   if (allDS) return allDS;
   // 1日はこの端末に覚えておき、本番のデータベースを読む回数（費用）を減らす
-  try { const c = JSON.parse(localStorage.getItem('mvAllDS') || 'null'); if (c && Date.now() - c.t < 864e5 && Array.isArray(c.d)) return (allDS = c.d); } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem('mvAllDS2') || 'null'); if (c && Date.now() - c.t < 864e5 && Array.isArray(c.d)) return (allDS = c.d); } catch (e) {}
+  const mine = await dataJson('map.json', 8000);
+  if (Array.isArray(mine) && mine.length > 1000) { allDS = mine.map(([id, name, cat, pref, city, addr, lat, lng]) => ({ id, name, cat, pref, city, addr, lat, lng }));
+    try { localStorage.removeItem('mvAllDS'); localStorage.setItem('mvAllDS2', JSON.stringify({ t: Date.now(), d: allDS })); } catch (e) {} return allDS; }
   const base = 'https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/convenience/directSalesMinimized/directSales?pageSize=50';
   const r = await fetch(base); if (!r.ok) throw new Error(r.status);
   const out = [];
   for (const d of (await r.json()).documents || []) for (const v of ((d.fields || {}).directSales || {}).arrayValue?.values || []) {
     const o = val(v); if (o && o.location && o.location.latitude) out.push({ id: o.id, name: o.name || '', cat: o.category || '', pref: o.prefecture || '', city: o.city || '', addr: o.otherCityAddress || '', lat: o.location.latitude, lng: o.location.longitude });
   }
-  try { localStorage.setItem('mvAllDS', JSON.stringify({ t: Date.now(), d: out })); } catch (e) {}
   return (allDS = out);
 }
 // 運営が地図から消した直売所（閉店などの知らせを受けて）
@@ -1486,13 +1493,19 @@ async function load(withStatus = true) {
   // 本番の店・追加した店・テスト用の店の読み込みを同時に始める（順番に待たない）
   const addedP = fetch('https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents:runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'directSales' }], where: { fieldFilter: { field: { fieldPath: 'mievegiPublished' }, op: 'EQUAL', value: { booleanValue: true } } }, limit: 200 } }) }).then(r => r.json()).catch(() => []);
+  const liveP = dataJson('live.json');
   const storyP = Promise.all([loadDevStory(), loadSays(), loadNotice(), loadTags()]).catch(() => {});
   // カメラを結びつけた本番のお店も一覧に入れる（新しく見えベジカムを付けたお店）
   try { ids = [...new Set([...ids, ...Object.keys(await camsP)])]; } catch (e) {}
-  const res = await fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
-  const rows = await res.json();
-  await Promise.race([phP, new Promise(r => setTimeout(r, 1500))]);
+  const mine = await liveP, rows = mine && Array.isArray(mine.rows) ? mine.rows : [];
+  const have = new Set(rows.map(r => r.found.name.split('/').pop())), rest = ids.filter(id => !have.has(id));
+  state.from = rows.length ? (rest.length ? 'both' : 'server') : 'firebase';
+  if (rest.length) {   // サーバーに無いお店だけ Firebase から読む
+    const res = await fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documents: rest.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
+    rows.push(...await res.json());
+  }
+  await Promise.race([Promise.all([phP, dphP]), new Promise(r => setTimeout(r, 1500))]);
   const byId = {};
   for (const r of rows) { if (!r.found) continue; const f = r.found.fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
     const id = r.found.name.split('/').pop();

@@ -115,7 +115,10 @@ document.getElementById('testNote').textContent = PROD
 if (q.get('sample') === '1') document.getElementById('testNote').remove(); // 会社サイトに埋め込む見本
 if (['soil', 'sky'].includes(q.get('theme'))) document.documentElement.dataset.theme = q.get('theme');
 const esc = DEV.esc;
-const storageUrl = p => /^(https?:|data:)/.test(p) ? p : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media`;
+const SRV = 'https://cam.mievegi.com/cam/';
+const srvJson = f => fetch(SRV + f, { signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then(r => r.ok ? r.json() : null).catch(() => null);
+let DPH = {}, PLUS = {};   // サーバーに写した写真と、モザイク済みの見えベジ＋の写真
+const storageUrl = p => /^(https?:|data:)/.test(p) ? p : PROD && DPH[p] ? `${SRV}data/ph/${DPH[p]}` : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media`;
 
 /* 営業時間（今のサイトと同じルール） */
 const T = { is_open:'0', is_24hrs:'1', is_closed:'3', not_set:'4' };
@@ -153,9 +156,11 @@ const val = x => { if (!x) return null; if ('stringValue' in x) return x.stringV
   if ('timestampValue' in x) return x.timestampValue; if ('arrayValue' in x) return (x.arrayValue.values || []).map(val);
   if ('mapValue' in x) { const o = {}; for (const [k, y] of Object.entries(x.mapValue.fields || {})) o[k] = val(y); return o; } return null; };
 async function loadProd() {
-  const r = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/directSales/${encodeURIComponent(ID)}`);
-  if (!r.ok) return null;
-  const f = (await r.json()).fields || {}, o = {};
+  const [mine, ph, plus] = await Promise.all([srvJson(`data/s/${encodeURIComponent(ID)}.json`), srvJson('data/ph/index.json'), srvJson('plus/index.json')]);
+  DPH = ph || {}; PLUS = plus || {};
+  let doc = mine;
+  if (!doc) { const r = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/directSales/${encodeURIComponent(ID)}`); if (!r.ok) return null; doc = await r.json(); }
+  const f = doc.fields || {}, o = {};
   for (const [k, y] of Object.entries(f)) o[k] = val(y);
   if (o.location) o.location = { latitude: o.location.latitude, longitude: o.location.longitude };
   return { ds: o, st: null, prof: null };
@@ -186,16 +191,20 @@ function backLink() {
       ? `<a href="./#store-${encodeURIComponent(ID)}" style="${st}" onclick="if(history.length>1){history.back();return false}">${arrow}売場に戻る</a>`
       : `<a href="./" style="${st}">${arrow}見えベジ</a>`;
 }
+// 見えベジ＋（本番）は、モザイク済みで40分以内の写真だけ出す
+const plusCams = ds => (ds.cameras || []).filter(c => c && c.mac && PLUS.mosaic && PLUS[c.mac] && Date.now() - Date.parse(PLUS[c.mac]) < 40 * 6e4).map(c => `${SRV}plus/${c.mac}.jpg?t=${Date.now()}`);
 function camUrls(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
   if (u.length) return u.map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
+  if (PROD) return plusCams(ds);
   return (ds.cameras || []).filter(c => c && c.mac).map(c => storageUrl('cameras/' + c.mac + '/latest.png') + '&t=' + t);
 }
 function camUrl(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
   if (u) return (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+  if (PROD) return plusCams(ds)[0] || null;
   const cam = (ds.cameras || []).find(c => c && c.mac);
   return cam ? storageUrl('cameras/' + cam.mac + '/latest.png') + '&t=' + Date.now() : null;
 }
