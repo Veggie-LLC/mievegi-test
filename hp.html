@@ -96,11 +96,8 @@ footer p{margin:0;display:inline-flex;align-items:center;gap:6px}
 <p class="test" id="testNote">テスト版です。</p>
 <div id="app"><p class="note" style="padding:16px">読み込み中…</p></div>
 <script src="japanese-holidays.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="dev-firebase.js"></script>
-<script src="cams.js?v=5"></script>
+<script src="mv-db.js?v=1"></script>
+<script src="cams.js?v=6"></script>
 <script src="tags.js?v=7"></script>
 <script>
 {
@@ -163,19 +160,19 @@ async function loadProd() {
   const f = doc.fields || {}, o = {};
   for (const [k, y] of Object.entries(f)) o[k] = val(y);
   if (o.location) o.location = { latitude: o.location.latitude, longitude: o.location.longitude };
-  return { ds: o, st: null, prof: null };
+  const x = await loadOwn().catch(() => ({ st: null, prof: null }));   // 店主さんが直した分を重ねる
+  if (x.hours) o.businessHours = x.hours;
+  return { ds: o, ...x };
 }
-async function loadDev() {
-  const [d, s, p] = await Promise.all(['directSales', 'mievegiStatus', 'mievegiProfile'].map(c => DEV.db.doc(c + '/' + ID).get()));
-  if (!d.exists) return null;
-  const tg = await DEV.db.doc('mievegiTags/' + ID).get();
-  const ph = await DEV.db.collection('mievegiProfile/' + ID + '/photos').get();
+async function loadOwn() {
+  const get = p => DEV.db.doc(p).get(), [d, s, p, tg, ph] = await Promise.all([get('directSales/' + ID), get('mievegiStatus/' + ID), get('mievegiProfile/' + ID), get('mievegiTags/' + ID), DEV.db.collection('mievegiProfile/' + ID + '/photos').get()]);
   const up = {}; ph.forEach(x => { up[x.id] = x.data().data; });
   const prof = p.exists ? { ...p.data() } : {};
   prof.photos = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].map(k => up[k]).filter(Boolean);
   prof.face = up.face || '';
-  return { ds: d.data(), st: s.exists ? s.data() : null, prof, tags: window.MIEVEGI_TAGS.todays(tg.exists ? tg.data() : null) };
+  return { d: d.exists ? d.data() : null, hours: d.exists ? d.data().businessHours : null, st: s.exists ? s.data() : null, prof, tags: window.MIEVEGI_TAGS.todays(tg.exists ? tg.data() : null) };
 }
+async function loadDev() { const x = await loadOwn(); return x.d ? { ds: x.d, ...x } : null; }
 
 // 左上の「戻る」：直売所の方のページから来たときはそこへ、それ以外は見えベジの一覧へ
 function backLink() {
@@ -209,7 +206,7 @@ function camUrl(ds) {
   return cam ? storageUrl('cameras/' + cam.mac + '/latest.png') + '&t=' + Date.now() : null;
 }
 
-const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
+const SAMPLE_SHELF = 'https://cam.mievegi.com/cam/data/ph/ab6498167f02e7.jpg';
 function render({ ds, st, prof, tags }) {
   tags = tags || [];
   const closed = st && st.closedDate === today();
@@ -318,7 +315,7 @@ async function load() {
     try { MIEVEGI_CAMS.apply(DATA.ds, await MIEVEGI_CAMS.load()); } catch (e) {}
     render(DATA);
   } catch (e) { app.innerHTML = '<p class="note" style="padding:16px">読み込めませんでした。少し待ってから開き直してください。</p>'; return; }
-  if (!PROD) {
+  {
     // 直売所の方が札や表示を変えたら、開いているページにすぐ反映する
     DEV.db.doc('mievegiTags/' + ID).onSnapshot(d => { DATA.tags = window.MIEVEGI_TAGS.todays(d.exists ? d.data() : null); rerender(); });
     DEV.db.doc('mievegiStatus/' + ID).onSnapshot(d => { DATA.st = d.exists ? d.data() : null; rerender(); });

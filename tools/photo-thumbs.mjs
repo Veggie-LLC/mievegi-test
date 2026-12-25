@@ -7,8 +7,8 @@ import sharp from 'sharp';
 const PROJECT = 'veggielcc-production', BUCKET = 'veggielcc-production.appspot.com';
 const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync('stores.js', 'utf8'), ctx);
 let ids = ctx.window.MIEVEGI_STORE_IDS || [];
-try { const j = await (await fetch('https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiCams/map')).json();
-  ids = [...new Set([...ids, ...Object.keys(j.fields.cams.mapValue.fields || {}).filter(k => /^[A-Za-z0-9]{15,40}$/.test(k))])]; } catch {}
+try { const j = await (await fetch('https://cam.mievegi.com/cam/site/site.json')).json();
+  ids = [...new Set([...ids, ...Object.keys(j.cams || {}).filter(k => /^[A-Za-z0-9]{15,40}$/.test(k))])]; } catch {}
 const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
 if (!r.ok) throw new Error('firestore ' + r.status);

@@ -55,12 +55,9 @@ main{padding-bottom:96px}
 </header>
 <main id="app"><p class="note">読み込み中…</p></main>
 </div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="dev-firebase.js"></script>
+<script src="mv-db.js?v=1"></script>
 <script src="tags.js?v=7"></script>
-<script src="cams.js?v=5"></script>
+<script src="cams.js?v=6"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -88,32 +85,20 @@ function camImages(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
   if (u.length) return u.map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
-  return (ds.cameras || []).filter(c => c && c.mac).map(c => `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + c.mac + '/latest.png')}?alt=media&t=${t}`);
+  return (ds.cameras || []).filter(c => c && c.mac).map(c => `https://cam.mievegi.com/cam/plus/${c.mac}.jpg?t=${t}`);
 }
 function camImage(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
   if (u) return (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
   const cam = (ds.cameras || []).find(c => c && c.mac);
-  if (cam) return `https://firebasestorage.googleapis.com/v0/b/veggielcc-development.appspot.com/o/${encodeURIComponent('cameras/' + cam.mac + '/latest.png')}?alt=media&t=${Date.now()}`;
+  if (cam) return `https://cam.mievegi.com/cam/plus/${cam.mac}.jpg?t=${Date.now()}`;
   return null;
 }
 
 /* ===== 売場が見られた回数（今のシステムが記録している日ごとの回数を集計） ===== */
-const SAMPLE_VIEWS_ID = '3go4jGCbB2bKiKDn62RB'; // テスト用の店には記録がないので、本番の1店の実数を見本に使う（読み取りのみ）
-async function fetchCounts(project, id) {
-  const base = `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/directSales/${id}/count/camera_watch_count/counts`;
-  let docs = [], tok = '';
-  for (let k = 0; k < 10; k++) {
-    const r = await fetch(base + '?pageSize=300' + (tok ? '&pageToken=' + tok : '')).then(r => r.json());
-    docs = docs.concat((r.documents || []).map(d => [d.name.split('/').pop(), +((d.fields.total || {}).integerValue || 0)]));
-    tok = r.nextPageToken; if (!tok) break;
-  }
-  return docs;
-}
 async function loadViews() {
-  let docs = await fetchCounts('veggielcc-development', S.link.directSaleId).catch(() => []), sample = false;
-  if (!docs.length) { docs = await fetchCounts('veggielcc-production', SAMPLE_VIEWS_ID).catch(() => []); sample = true; }
+  const r = await DEV.call('views?id=' + encodeURIComponent(S.link.directSaleId)), docs = r.days, sample = r.sample;   // テスト用の店は、実際の1店の数字を見本に使う
   const day = n => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
   const sum = (a, b) => docs.filter(([d]) => d > day(a) && d <= day(b)).reduce((x, [, n]) => x + n, 0);
   const last30 = sum(30, 0), prev30 = sum(60, 30);
@@ -149,7 +134,7 @@ function viewsView() {
 /* ===== 売場の札 ===== */
 const TG = window.MIEVEGI_TAGS;
 // テスト用の店にはカメラがないので、見本の売場写真を使う（本番の公開写真・読み取りのみ）
-const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
+const SAMPLE_SHELF = 'https://cam.mievegi.com/cam/data/ph/ab6498167f02e7.jpg';
 const recentKey = () => 'mvRecent:' + S.link.directSaleId;
 function recentItems() {
   let r = []; try { r = JSON.parse(localStorage.getItem(recentKey()) || '[]'); } catch (e) {}
@@ -458,7 +443,7 @@ async function start() {
     // この端末を「このお店の方の端末」として覚える（見えベジの自分のお店の画面に編集ボタンを出すため）
     try { const m = JSON.parse(localStorage.getItem('mvOwner') || '{}'); m[S.link.directSaleId] = KEY; localStorage.setItem('mvOwner', JSON.stringify(m)); } catch (e) {}
     // 書き込みに使う確認（匿名ログイン）は裏で進め、読み込みは同時に始めて先に画面を出す
-    S.claim = (async () => { if (!auth.currentUser) await auth.signInAnonymously(); await db.doc('linkClaims/' + auth.currentUser.uid).set({ key: KEY, directSaleId: S.link.directSaleId }); })();
+    S.claim = auth.signInAnonymously();
     S.claim.catch(() => {});
     const [d] = await Promise.all([db.doc('directSales/' + S.link.directSaleId).get(), loadState()]);
     S.ds = d.exists ? { id: d.id, ...d.data() } : { id: S.link.directSaleId, name: S.link.storeName };

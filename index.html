@@ -365,7 +365,7 @@ html.embed .hero::before{display:none!important}
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
 <script src="tags.js?v=7"></script>
-<script src="cams.js?v=5"></script>
+<script src="cams.js?v=6"></script>
 <style>
 html.embed{color-scheme:light only!important}
 html.embed,html.embed body{background:transparent!important;margin:0}
@@ -696,7 +696,7 @@ function card(s) {
 }
 
 /* PCのヒーロー右側：いま見られる売場（ライブ中の店を順番に）。なければ売場の見本に札 */
-const SAMPLE_SHELF = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/' + encodeURIComponent('images/users/Q2RyngLowKY2kHc3e2qPs5XcoH03/photoGallaryPosts/20210615104228_0.jpeg') + '?alt=media';
+const SAMPLE_SHELF = 'https://cam.mievegi.com/cam/data/ph/ab6498167f02e7.jpg';
 const SAMPLE_TAGS = [{ x: 40, y: 56, kind: 'new', name: '朝どれ小松菜', price: '150円' }, { x: 60, y: 44, kind: 'pick', name: 'ほうれん草', price: '180円' }, { x: 86, y: 66, kind: 'few', name: '春菊', price: '' }];
 // 紹介文と写真がある店（夜に読んでもらう話）
 const storyStores = () => state.stores.filter(s => s.photos && s.photos.length && (s.description || '').length >= 30);
@@ -708,29 +708,15 @@ function earliest() {
 }
 // テスト用：直売所の方が専用ページで書いた「農家さんの話」（テスト用データベース）
 const DEV_STORE = '2a9rnQ2yOG6uypxIOwax';
-/* お店からの「ひとこと」（今日の分だけ）と、運営からのお知らせ（テスト用データベース） */
-const DEVDOCS = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents';
-async function loadSays() {
-  try {
-    const td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }), out = {};
-    const r = await fetch(`${DEVDOCS}/mievegiProfile?pageSize=300&mask.fieldPaths=say&mask.fieldPaths=story&mask.fieldPaths=title&mask.fieldPaths=storyAt`); if (!r.ok) return;
-    const stories = {};
-    for (const d of (await r.json()).documents || []) { const f = d.fields || {}, id = d.name.split('/').pop(), y = val(f.say);
-      if (y && y.text && y.date === td) out[id] = y;
-      const st = val(f.story); if (st) stories[id] = { story: st, title: val(f.title) || '', storyAt: val(f.storyAt) || '' }; }
-    state.says = out; state.stories = stories;
-  } catch (e) {}
-}
-async function loadTags() {
-  try { const r = await fetch(`${DEVDOCS}/mievegiTags?pageSize=300`); if (!r.ok) return; const out = {};
-    for (const d of (await r.json()).documents || []) { const o = {}; for (const [k, y] of Object.entries(d.fields || {})) o[k] = val(y);
-      const t = window.MIEVEGI_TAGS ? MIEVEGI_TAGS.todays(o) : []; if (t.length) out[d.name.split('/').pop()] = t; }
-    state.tags = out; } catch (e) {}
+/* 店主さん・運営が直した分（ひとこと・札・お知らせ・営業時間など）。サーバーの site.json にまとまっている */
+const API = 'https://cam.mievegi.com/api/';
+async function loadSite() {
+  const j = await MIEVEGI_CAMS.site(!!state.site); if (!j) return; state.site = j;
+  const td = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  state.says = Object.fromEntries(Object.entries(j.says || {}).filter(([, y]) => y.text && y.date === td)); state.stories = j.stories || {}; state.notice = j.notice || {};
+  const tags = {}; for (const [id, d] of Object.entries(j.tags || {})) { const t = window.MIEVEGI_TAGS ? MIEVEGI_TAGS.todays(d) : []; if (t.length) tags[id] = t; } state.tags = tags;
 }
 const tagsHtml = (id, i) => window.MIEVEGI_TAGS && state.tags && state.tags[id] ? MIEVEGI_TAGS.html(MIEVEGI_TAGS.ofCam(state.tags[id], i), false) : '';
-async function loadNotice() {
-  try { const r = await fetch(`${DEVDOCS}/mievegiNotice/public`); if (!r.ok) return; const f = (await r.json()).fields || {}; state.notice = { text: val(f.text) || '', link: val(f.link) || '' }; } catch (e) {}
-}
 const sayOf = id => (state.says || {})[id];
 const sayHtml = id => { const y = sayOf(id); return y ? `<p class="say k-${esc(y.kind || 'msg')}"><small>お店からのひとこと${y.at ? '・' + esc(y.at) : ''}</small>${esc(y.text)}</p>` : ''; };
 function noticeHtml() { const n = state.notice; if (!n || !n.text) return '';
@@ -741,17 +727,8 @@ function newsHtml() {
     const href = s ? `#store-${esc(id)}` : `hp.html?id=${esc(id)}`; const y = state.says[id];
     return `<a href="${href}"><small>${esc(name)}${y.at ? '・' + esc(y.at) : ''}</small>${y.kind === 'sold' ? '🎉 ' : y.kind === 'new' ? '🥬 ' : y.kind === 'few' ? '⏳ ' : '💬 '}${esc(y.text)}</a>`; }).filter(Boolean);
   return items.length ? `<section class="news"><h2>今日の売場ニュース</h2><div class="news-row">${items.join('')}</div></section>` : ''; }
-async function loadDevStory() {
-  try {
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiProfile/${DEV_STORE}`);
-    if (!r.ok) return; const f = (await r.json()).fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
-    const ph = await fetch(`https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiProfile/${DEV_STORE}/photos/p0`);
-    o.photo = ph.ok ? val(((await ph.json()).fields || {}).data) : '';
-    state.devStory = o.story ? o : null;
-  } catch (e) {}
-}
 function devStoryHtml() {
-  const o = state.devStory; if (!o) return '';
+  const o = (state.stories || {})[DEV_STORE]; if (!o || !o.story) return '';
   const isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
   return `<a class="story" href="hp.html?id=${DEV_STORE}">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : ''}
     <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || 'テスト用の直売所')}</b><p>${esc(o.story)}</p><span class="when">テスト用の直売所</span></div></a>`;
@@ -906,7 +883,7 @@ async function loadAllDS() {
 }
 // 運営が地図から消した直売所（閉店などの知らせを受けて）
 async function loadHidden() {
-  try { const r = await fetch(`${DEVDOCS}/mievegiHidden/map`); if (!r.ok) return new Set(); return new Set(val(((await r.json()).fields || {}).ids) || []); } catch (e) { return new Set(); }
+  return new Set((await MIEVEGI_CAMS.site() || {}).hidden || []);
 }
 async function mapView() {
   app.innerHTML = `<div class="mapwrap"><div id="mapbox" role="application" aria-label="直売所の地図"></div>
@@ -1008,11 +985,15 @@ function storeView(s) {
   <section class="sec"><h2>場所</h2><p style="margin:0">${esc(s.address)}</p></section>
   <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="chokubai.html" style="font-weight:700">直売所の方へ →</a></div>
   <div class="two" style="grid-template-columns:1fr;margin-top:-8px;margin-bottom:24px"><button type="button" class="line" data-share="${esc(s.id)}" style="font:inherit;font-weight:700;cursor:pointer;background:none">このお店を友だちに教える</button></div>`;
-  watchDay(); sharpen(s, cs);
+  watchDay(); sharpen(s, cs); countView(s.id);
   window.scrollTo(0, 0);
   // 直売所の方が専用ページで書いた話・写真・リンク（テスト用データベース）があれば差し替える
   loadProf(s.id).then(pf => { const el = document.getElementById('prof'); if (pf && el && location.hash === '#store-' + s.id) el.innerHTML = profHtml(s, pf); }).catch(() => {});
 }
+// 売場が見られた回数。同じ人が続けて開いても30分に1回だけ数え、お店の方本人の分は数えない。だれが見たかは送らない
+function countView(id) { if (ownerKey(id) || document.documentElement.classList.contains('embed')) return;
+  try { const k = 'mvSeen-' + id, t = +sessionStorage.getItem(k) || 0; if (Date.now() - t < 18e5) return; sessionStorage.setItem(k, Date.now()); } catch (e) {}
+  fetch(API + 'hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {}); }
 const ownerKey = id => { try { return JSON.parse(localStorage.getItem('mvOwner') || '{}')[id] || ''; } catch (e) { return ''; } };
 
 /* ===== お店の方モード：このページのまま、その場で直す ===== */
@@ -1020,15 +1001,10 @@ let devReady = null;
 function loadScript(src) { return new Promise((ok, ng) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = ng; document.head.appendChild(t); }); }
 // 専用リンクと同じ方法で、この端末をお店の方として確認する（書き込みに必要。お客さんの画面では読み込まない）
 async function devFor(id) {
-  if (!devReady) devReady = (async () => {
-    const v = '10.12.2', g = `https://www.gstatic.com/firebasejs/${v}/firebase-`;
-    await loadScript(g + 'app-compat.js'); await loadScript(g + 'auth-compat.js'); await loadScript(g + 'firestore-compat.js'); await loadScript('dev-firebase.js');
-  })();
+  if (!devReady) devReady = loadScript('mv-db.js?v=1');
   await devReady;
   const key = ownerKey(id), l = await DEV.db.doc('ownerLinks/' + key).get();
   if (!l.exists || l.data().active !== true || l.data().directSaleId !== id) throw { code: 'link-off' };
-  if (!DEV.auth.currentUser) await DEV.auth.signInAnonymously();
-  await DEV.db.doc('linkClaims/' + DEV.auth.currentUser.uid).set({ key, directSaleId: id });
   return DEV;
 }
 const SAYS = { new: '🥬 入荷しました！', few: '⏳ 残りわずかです', sold: '🎉 本日完売（ありがとう）' };
@@ -1063,7 +1039,7 @@ function openEditor(s, kind) {
     busy(true); msg('保存中…');
     try {
       const D = await devFor(s.id);
-      await D.db.doc('mievegiProfile/' + s.id).set(Object.assign(data, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
+      await D.db.doc('mievegiProfile/' + s.id).set(Object.assign(data, { updatedAt: { $now: 1 } }), { merge: true });
       delete profCache[s.id]; const pf2 = await loadProf(s.id);
       if (data.say) { state.says = state.says || {}; if (data.say.text) state.says[s.id] = data.say; else delete state.says[s.id]; }
       sh.remove(); const y0 = scrollY; storeView(s); window.scrollTo(0, y0); toast(ok); void pf2;
@@ -1081,7 +1057,7 @@ function openEditor(s, kind) {
     const sv = e.target.dataset.save;
     if (sv === 'say') { const t = sh.querySelector('#e_say').value.trim().slice(0, 40); if (!t) { msg('ひとことを入れてください。'); return; }
       return save({ say: { text: t, kind: 'msg', date: today(), at: at() } }, 'ひとことを出しました。'); }
-    if (sv === 'story') return save({ title: sh.querySelector('#e_title').value.trim().slice(0, 30), story: sh.querySelector('#e_story').value.trim().slice(0, 400), storyAt: firebase.firestore.FieldValue.serverTimestamp() }, '農家さんの話を保存しました。');
+    if (sv === 'story') return save({ title: sh.querySelector('#e_title').value.trim().slice(0, 30), story: sh.querySelector('#e_story').value.trim().slice(0, 400), storyAt: { $now: 1 } }, '農家さんの話を保存しました。');
     if (sv === 'intro') return save({ intro: sh.querySelector('#e_intro').value.trim().slice(0, 600) }, 'お店の紹介を保存しました。');
     if (sv === 'maker') return save({ maker: sh.querySelector('#e_maker').value.trim().slice(0, 20) }, 'お名前を保存しました。');
     if (sv === 'links') return save({ links: { instagram: url('#e_ig'), line: url('#e_line'), web: url('#e_web') } }, 'リンクを保存しました。');
@@ -1102,7 +1078,7 @@ async function shrinkPhoto(file) {
 }
 async function photoOp(s, fn, ok) {
   const t = document.createElement('div'); t.className = 'sheet'; t.innerHTML = '<div><p style="margin:0;font-weight:700">保存中…（写真は少し時間がかかります）</p></div>'; document.body.appendChild(t);
-  try { const D = await devFor(s.id), col = D.db.collection('mievegiProfile/' + s.id + '/photos'), now = firebase.firestore.FieldValue.serverTimestamp();
+  try { const D = await devFor(s.id), col = D.db.collection('mievegiProfile/' + s.id + '/photos'), now = { $now: 1 };
     await fn(col, now); delete profCache[s.id]; await loadProf(s.id); t.remove(); const y0 = scrollY; storeView(s); window.scrollTo(0, y0); toast(ok);
   } catch (e) { t.remove(); alert(e && e.code === 'bad-image' ? 'この写真は読み込めませんでした。別の写真でお試しください。' : e && e.code === 'link-off' ? 'このスマホの編集リンクが無効になっています。Veggieにご連絡ください。' : '保存できませんでした。電波のよいところでもう一度お試しください。'); }
 }
@@ -1161,7 +1137,7 @@ function openTags(s) {
   const save = async (next, ok) => {
     sh.querySelectorAll('button').forEach(b => { b.disabled = true; }); sh.querySelector('#t_msg').textContent = '保存中…';
     try { const D = await devFor(s.id);
-      await D.db.doc('mievegiTags/' + s.id).set({ tags: next, date: TG.today(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      await D.db.doc('mievegiTags/' + s.id).set({ tags: next, date: TG.today(), updatedAt: { $now: 1 } });
       tags = next; state.tags = state.tags || {}; if (next.length) state.tags[s.id] = next; else delete state.tags[s.id];
       ed = fresh(); draw(); toast(ok);
     } catch (e) { sh.querySelectorAll('button').forEach(b => { b.disabled = false; }); sh.querySelector('#t_msg').textContent = '保存できませんでした。電波のよいところでもう一度お試しください。'; }
@@ -1188,11 +1164,9 @@ function toast(t) { const d = document.createElement('div'); d.textContent = t;
 const profCache = {};
 async function loadProf(id) {
   if (id in profCache) return profCache[id];
-  const r = await fetch(`${DEVDOCS}/mievegiProfile/${encodeURIComponent(id)}`);
-  if (!r.ok) return (profCache[id] = null);
-  const f = (await r.json()).fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
-  try { const ph = await fetch(`${DEVDOCS}/mievegiProfile/${encodeURIComponent(id)}/photos?pageSize=20`); const up = {};
-    for (const d of (ph.ok ? (await ph.json()).documents || [] : [])) up[d.name.split('/').pop()] = val((d.fields || {}).data);
+  const get = p => fetch(API + p).then(r => { if (!r.ok) throw 0; return r.json(); }), P = 'mievegiProfile/' + encodeURIComponent(id);
+  const o = (await get('doc?p=' + P)).data || {}; for (const k of ['storyAt', 'updatedAt']) if (o[k] && o[k].$t) o[k] = new Date(o[k].$t).toISOString();
+  try { const up = {}; for (const d of (await get('col?p=' + P + '/photos')).docs) up[d.id] = d.data.data;
     o.slots = ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9'].filter(k => up[k]).map(k => ({ id: k, data: up[k] })); o.photos = o.slots.map(x => x.data); o.face = up.face || ''; } catch (e) { o.photos = []; o.slots = []; }
   return (profCache[id] = o);
 }
@@ -1221,8 +1195,6 @@ function profHtml(s, pf) {
 
 /* ===== 直売所の方へ（見えベジカムの申し込み） =====
    申し込みはテスト用データベースの cameraApplications に保存し、運営の管理画面（reports.html）で見る */
-const DEV_FS = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents';
-const DEV_KEY = 'AIzaSyBUfHKOQRvA2ZxlCt-H2TAfZ4cdiKtg3CA';
 // 見えベジカムの3機種（本体はソリッドカメラのViewla SIMカメラ。画像はソリッドカメラ提供）
 const CAM_MODELS = [
   { tag: '屋内', name: '見えベジカム 屋内タイプ', short: '屋内タイプ', img: 'img/cam/ipc-09lte.jpg', maker: 'Viewla IPC-09LTE',
@@ -1394,11 +1366,9 @@ function mievegiView() {
     if (!v('ml')) { er.textContent = 'メールアドレスを入れてください。'; return; }
     if (v('ml') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('ml'))) { er.textContent = 'メールアドレスの形を確かめてください。'; return; }
     er.textContent = ''; bt.disabled = true; bt.textContent = '送っています…';
-    const S = x => ({ stringValue: x });
-    const fields = { name: S(v('nm')), shop: S(v('sh')), area: S(v('ad')), qty: S(v('qty')), model: S(v('mdl')), tel: S(v('tel')), mail: S(v('ml')), message: S((WHO ? '【' + WHO + '】' : '') + '【電波:' + v('sig') + '】' + v('msg')),
-      status: S('new'), createdAt: { timestampValue: new Date().toISOString() } };
+    const fields = { name: v('nm'), shop: v('sh'), area: v('ad'), qty: v('qty'), model: v('mdl'), tel: v('tel'), mail: v('ml'), message: (WHO ? '【' + WHO + '】' : '') + '【電波:' + v('sig') + '】' + v('msg') };
     try {
-      const r = await fetch(`${DEV_FS}/cameraApplications?key=${DEV_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+      const r = await fetch(API + 'apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
       if (!r.ok) throw new Error(r.status);
       // 運営へメールで知らせる（FormSubmit）。届かなくても申し込み自体は保存済み
       fetch(NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
@@ -1491,20 +1461,19 @@ async function load(withStatus = true) {
   let ids = window.MIEVEGI_STORE_IDS || [];
   const camsP = window.MIEVEGI_CAMS ? MIEVEGI_CAMS.load() : Promise.resolve({});
   // 本番の店・追加した店・テスト用の店の読み込みを同時に始める（順番に待たない）
-  const addedP = fetch('https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents:runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'directSales' }], where: { fieldFilter: { field: { fieldPath: 'mievegiPublished' }, op: 'EQUAL', value: { booleanValue: true } } }, limit: 200 } }) }).then(r => r.json()).catch(() => []);
   const liveP = dataJson('live.json');
-  const storyP = Promise.all([loadDevStory(), loadSays(), loadNotice(), loadTags()]).catch(() => {});
+  const storyP = loadSite().catch(() => {});
   // カメラを結びつけた本番のお店も一覧に入れる（新しく見えベジカムを付けたお店）
   try { ids = [...new Set([...ids, ...Object.keys(await camsP)])]; } catch (e) {}
   const mine = await liveP, rows = mine && Array.isArray(mine.rows) ? mine.rows : [];
   const have = new Set(rows.map(r => r.found.name.split('/').pop())), rest = ids.filter(id => !have.has(id));
-  state.from = rows.length ? (rest.length ? 'both' : 'server') : 'firebase';
-  if (rest.length) {   // サーバーに無いお店だけ Firebase から読む
+  if (rest.length && rows.length) {   // 一覧の写しにまだ無いお店は、1店ずつの写しから
+    for (const d of await Promise.all(rest.map(id => dataJson('s/' + id + '.json').then(d => d && { found: { name: '/' + id, fields: d.fields } })))) if (d) rows.push(d);
+  } else if (rest.length) try {   // サーバーがまったく読めないときだけ Firebase から読む
     const res = await fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ documents: rest.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
     rows.push(...await res.json());
-  }
+  } catch (e) {}
   await Promise.race([Promise.all([phP, dphP]), new Promise(r => setTimeout(r, 1500))]);
   const byId = {};
   for (const r of rows) { if (!r.found) continue; const f = r.found.fields || {}, o = {}; for (const [k, y] of Object.entries(f)) o[k] = val(y);
@@ -1514,19 +1483,13 @@ async function load(withStatus = true) {
       businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: (o.cameras || []).filter(c => c && c.mac),
       photos: [...new Set((o.imageStoragePaths || []).filter(Boolean))] }; }
   state.stores = ids.map(id => byId[id]).filter(Boolean);
-  // 管理画面の「お店を追加する」で登録し、「公開する」にしたお店（テスト用データベース）
-  try {
-    const q = await addedP;
-    // テスト店は公開・非公開にかかわらず、テスト版の一覧に「テスト」の印つきで出す
-    const docs = q.filter(row => row.document).map(row => row.document);
-    if (!docs.some(d => d.name.endsWith('/' + DEV_STORE))) { try { const r = await fetch(`${DEVDOCS}/directSales/${DEV_STORE}`); if (r.ok) docs.push(await r.json()); } catch (e) {} }
-    for (const doc of docs) { const id = doc.name.split('/').pop();
-      const o = {}; for (const [k, y] of Object.entries(doc.fields || {})) o[k] = val(y);
-      state.stores.push({ id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
-        address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
-        businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: [], photos: [], added: true, test: id === DEV_STORE }); }
-  } catch (e) {}
   await storyP;
+  const site = state.site || {};
+  for (const ds of state.stores) if ((site.hours || {})[ds.id]) ds.businessHours = site.hours[ds.id];   // 店主さんが直した営業時間
+  // 管理画面の「お店を追加する」で登録し、「公開する」にしたお店と、テスト店（「テスト」の印つき）
+  for (const o of site.added || []) state.stores.push({ id: o.id, name: o.name || '', city: o.city || '', category: o.category || '', description: o.description || '', url: o.url || '',
+    address: `${o.prefecture || ''}${o.city || ''}${o.otherCityAddress || ''}`, lat: o.location && o.location.latitude, lng: o.location && o.location.longitude,
+    businessHours: o.businessHours || null, realtimeview: o.realtimeview || null, cameras: [], photos: [], added: true, test: o.id === DEV_STORE });
   // 運営が管理画面で結びつけた自社カメラの画像を出す
   try { const cams = await camsP; state.stores.forEach(ds => MIEVEGI_CAMS.apply(ds, cams)); } catch (e) {}
   if (withStatus) await loadStatus();

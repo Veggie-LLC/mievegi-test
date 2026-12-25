@@ -1,9 +1,9 @@
 /* 見えベジ：自社カメラ（ソリッドのSIMカメラ → KAGOYA VPS → 顔モザイク）とお店の結びつけ
    運営が管理画面（reports.html）で「お店ID → カメラ番号」を登録する。
-   テスト用データベース mievegiCams/map { cams: { お店ID: 'カメラ番号' または '番号1,番号2' } } */
+   サーバーの site.json の cams { お店ID: 'カメラ番号' または '番号1,番号2' } */
 (function () {
   const OWN_CAM = 'https://cam.mievegi.com/cam/';
-  const DOC = 'https://firestore.googleapis.com/v1/projects/veggielcc-development/databases/(default)/documents/mievegiCams/map';
+  const SITE = OWN_CAM + 'site/site.json';
   let p = null;
   // ラプラス（AWS）のカメラ写真は、サーバーで顔にモザイクをかけた写しを使う（写しがあるものだけ）
   const AWS = 'https://agricam-dev.s3.ap-northeast-1.amazonaws.com/';
@@ -20,13 +20,13 @@
     if (!path.endsWith('/latest.jpg')) return u; let dir = path.slice(OWN_CAM.length, -'/latest.jpg'.length);
     try { dir = decodeURIComponent(dir); } catch (e) {}
     return thumbs.has(dir) ? path.slice(0, -'latest.jpg'.length) + 'latest_s.jpg' + (q < 0 ? '' : u.slice(q)) : u; }
+  // 店主さん・運営が直した分のまとめ（ひとこと・札・お知らせ・営業時間など）。サーバーが作る1つのファイル
+  let sp = null;
+  function site(fresh) { if (!sp || fresh) sp = fetch(SITE, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return sp; }
   function load() {
     loadMirror(); loadThumbs();
-    if (!p) p = Promise.all([loadMirror(), fetch(DOC), loadThumbs()]).then(a => a[1]).then(r => r.ok ? r.json() : null).then(j => {
-      const m = (j && j.fields && j.fields.cams && j.fields.cams.mapValue && j.fields.cams.mapValue.fields) || {};
-      const out = {}; for (const [k, v] of Object.entries(m)) { const s = (v.stringValue || '').trim(); if (s && /^[A-Za-z0-9]{15,40}$/.test(k)) out[k] = s; }
-      return out;
-    }).catch(() => ({}));
+    if (!p) p = Promise.all([loadMirror(), site(), loadThumbs()]).then(a => { const out = {};
+      for (const [k, v] of Object.entries((a[1] && a[1].cams) || {})) { const s = String(v || '').trim(); if (s && /^[A-Za-z0-9]{15,40}$/.test(k)) out[k] = s; } return out; }).catch(() => ({}));
     return p;
   }
   const ids = s => String(s || '').split(/[,\s、]+/).map(x => x.replace(/\D/g, '')).filter(Boolean).slice(0, 3);
@@ -40,5 +40,5 @@
     ds.ownCams = list;
     return ds;
   }
-  window.MIEVEGI_CAMS = { OWN_CAM, load, apply, ids, url, mirror, thumb, loadMirror, statusUrl: id => OWN_CAM + id + '/status.json' };
+  window.MIEVEGI_CAMS = { OWN_CAM, load, site, apply, ids, url, mirror, thumb, loadMirror, statusUrl: id => OWN_CAM + id + '/status.json' };
 })();

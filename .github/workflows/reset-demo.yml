@@ -1,7 +1,6 @@
 name: テスト店（デモ）を元の状態に戻す
 on:
-  schedule:
-    - cron: '7 18 * * *'   # 毎日 3:07（日本時間）
+  # 毎晩の戻しは、自分のサーバー（tools/vps-api.sh）が4時に行う
   workflow_dispatch:
     inputs:
       mode:

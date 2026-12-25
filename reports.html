@@ -41,11 +41,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2p
   <nav><a href="admin.html">カメラの稼働</a><a href="reports.html" aria-current="page">直売所からの報告</a></nav>
 </header>
 <main id="app"><p class="note">読み込み中…</p></main>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="dev-firebase.js"></script>
-<script src="cams.js?v=5"></script>
+<script src="mv-db.js?v=1"></script>
+<script src="cams.js?v=6"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -55,8 +52,8 @@ const S = { cams: {}, camTimes: {}, camMsg: '', hidden: [], hideMsg: '', hideId:
 
 function render() {
   if (!S.user) {
-    app.innerHTML = `<section><h2>ログイン</h2><p class="note" style="margin-bottom:10px">Veggieの管理者アカウントでログインしてください。</p>
-      <button class="btn solid" id="login">Googleでログイン</button>${S.msg ? `<p class="note" style="color:var(--red)">${esc(S.msg)}</p>` : ''}</section>`;
+    app.innerHTML = `<section><h2>ログイン</h2><p class="note" style="margin-bottom:10px">運営用のパスワードを入れてください。</p>
+      <form id="loginF"><input type="text" name="username" value="mievegi" autocomplete="username" hidden><input id="pw" type="password" autocomplete="current-password" aria-label="パスワード" style="width:100%;max-width:320px;min-height:48px;font-size:16px;padding:0 12px;border:1px solid #b9b2a4;border-radius:8px;margin-bottom:10px"><br><button class="btn solid" type="submit">ログイン</button></form>${S.msg ? `<p class="note" style="color:var(--red)">${esc(S.msg)}</p>` : ''}</section>`;
     return;
   }
   if (!S.admin) {
@@ -219,7 +216,6 @@ app.addEventListener('click', async e => {
       S.noteMsg = clear ? 'お知らせを消しました。' : (k === 'public' ? '一般のお客さんへのお知らせを出しました。見えベジのトップに出ています。' : '直売所の方へのお知らせを出しました。専用リンクの画面に出ています。'); }
     catch (err) { S.noteMsg = '保存できませんでした。（' + err.code + '）'; }
     render(); return; }
-  if (t.id === 'login') DEV.login().catch(err => { S.msg = 'ログインできませんでした。（' + err.code + '）'; render(); });
   if (t.id === 'logout') DEV.logout();
   if (t.dataset.st) {
     try { await db.doc('cameraReports/' + t.dataset.id).update({ status: t.dataset.st, updatedAt: DEV.now() }); S.msg = ''; }
@@ -271,6 +267,8 @@ app.addEventListener('click', async e => {
     catch (err) { S.msg = '解除できませんでした。（' + err.code + '）'; render(); }
   }
 });
+app.addEventListener('submit', e => { if (e.target.id !== 'loginF') return; e.preventDefault(); const W = { wrong: 'パスワードが違います。', 'too-many': '回数が多すぎます。15分ほど待ってください。', 'no-password': 'パスワードがまだ決まっていません。', offline: 'サーバーにつながりません。' };
+  DEV.login(document.getElementById('pw').value).catch(err => { S.msg = W[err.code] || 'ログインできませんでした。（' + err.code + '）'; render(); }); });
 auth.onAuthStateChanged(async u => {
   S.user = u; S.admin = false; S.msg = '';
   if (S.unsub) { S.unsub(); S.unsub = null; }
