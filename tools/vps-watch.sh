@@ -87,7 +87,8 @@ def once(now=None, first=False):
         if a < WAIT:
             if k in s['cam']: back.append((k, label(c)))
         elif k not in s['cam'] and ((c['open'] and a > WAIT) or a > MAXH): fresh.append(c)
-    oth = {c['id']: sum(1 for d in L if d['id'] == c['id'] and d['last'] and now - d['last'] < WAIT * 3600) for c in L}
+    down = set(s['cam']) | {K(c) for c in fresh}      # 夜は写真が止まるので、時刻ではなく「止まったカメラかどうか」で数える
+    oth = {c['id']: sum(1 for d in L if d['id'] == c['id'] and d['last'] and K(d) not in down) for c in L}
     line = lambda c: '■ %s\n最後の写真：%s\nお客さんには：%s' % (label(c), jd(c['last']), 'ほかのカメラの売場が見えています' if oth[c['id']] else '売場がまったく見えません')
     if first:      # 始めたとき：今止まっているカメラを1通にまとめる
         if send('カメラの見張りを始めました', '10分ごとに、カメラとサーバーの調子を見ます。\n\n今止まっているカメラ：%d台\n\n%s' % (len(fresh), '\n\n'.join(map(line, fresh)) or 'ありません')): s['cam'].update({K(c): now for c in fresh})
