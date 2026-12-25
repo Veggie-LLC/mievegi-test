@@ -123,6 +123,10 @@ def clean():
     try: old = json.load(open(os.path.join(OUT, 'index.json'))).get('date') != d
     except Exception: old = False
     if old: shutil.rmtree(OUT, ignore_errors=True)
+def someone(raw, im, c):
+    # 棚のまわり（頭が写る少し上まで）で頭を隠した＝人がいる写真。早送りには使わない
+    h, w = im.shape[:2]; x, y, k = c; cw = min(w, k * h * 4 / 3); cx = min(max((x + k / 2) * w, cw / 2), w - cw / 2); y0, y1, x0, x1 = int(max(0, y - .25) * h), int((y + k) * h), int(cx - cw / 2), int(cx + cw / 2)
+    return bool((raw[y0:y1, x0:x1] != im[y0:y1, x0:x1]).any())
 def plus():
     """見えベジ＋の写真（約2.7MB）を小さくして置く。通信を抑えるため10分に1回、昼だけ"""
     if not 6 <= now().hour < 20: return
@@ -138,10 +142,10 @@ def plus():
             if os.path.exists(f) and os.path.getmtime(f) >= up: info[m] = meta['updated']; continue
             im = cv2.imdecode(np.frombuffer(urllib.request.urlopen(u + '?alt=media', timeout=60).read(), 'uint8'), 1); h, w = im.shape[:2]
             # 顔検出は4:3でないと動かないので、下に黒を足して4:3にしてからかける
-            hh = max(h, (w * 3 + 3) // 4); im = cv2.copyMakeBorder(im, 0, hh - h, 0, 0, cv2.BORDER_CONSTANT); print('plus', m, '隠した数', mosaic(im), heads.mosaic_heads(im, '/opt/mievegi/pose.onnx'), flush=True); im = im[:h].copy()
+            hh = max(h, (w * 3 + 3) // 4); im = cv2.copyMakeBorder(im, 0, hh - h, 0, 0, cv2.BORDER_CONSTANT); raw = im.copy(); print('plus', m, '隠した数', mosaic(im), heads.mosaic_heads(im, '/opt/mievegi/pose.onnx'), flush=True); im = im[:h].copy()
             for s in SHOPS:      # 早送りの控え
                 lt = datetime.fromtimestamp(up, JST)
-                if s.get('plus') == m and START <= now().hour < END and lt.date() == now().date():
+                if s.get('plus') == m and START <= now().hour < END and lt.date() == now().date() and not someone(raw[:h], im, s.get('crop', [0, 0, 1])):
                     q = os.path.join(WORK, lt.strftime('%Y%m%d'), s['key'], lt.strftime('%H%M') + '.jpg'); os.makedirs(os.path.dirname(q), exist_ok=True)
                     cv2.imwrite(q, cv2.resize(im, (1600, round(1600 * h / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86])
             cv2.imwrite(f + '.tmp.jpg', cv2.resize(im, (TW, round(h * TW / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, TQ]); os.replace(f + '.tmp.jpg', f); os.utime(f, (up, up)); info[m] = meta['updated']
