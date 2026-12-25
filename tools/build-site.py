@@ -3,7 +3,7 @@
 #   python3 tools/build-site.py ../mievegi-pub                          … 本公開（1/5）
 import re, sys, shutil, pathlib, subprocess, tempfile
 root = pathlib.Path(__file__).resolve().parent.parent
-out = pathlib.Path(sys.argv[1]).resolve(); PRE = '--pre' in sys.argv
+out = pathlib.Path(sys.argv[1]).resolve(); PRE = '--pre' in sys.argv; OWNER = '--owner' in sys.argv   # --owner … 店主さんのページだけを先に置く
 out.mkdir(parents=True, exist_ok=True)
 TEST = 'https://veggie-llc.github.io/mievegi-test/'; SITE = 'https://mievegi.com/'
 HIDE = ['山田農園']   # 確認用に作ったお店。本公開では出さない
@@ -51,6 +51,7 @@ for f, title in (('hp.html', '直売所のページ｜見えベジ'), ('owner.ht
         x = re.sub(r"document\.getElementById\('testNote'\)\.textContent = PROD\n[^;]*;\n", '', x); x = re.sub(r"if \(q\.get\('sample'\) === '1'\) document\.getElementById\('testNote'\)\.remove\(\);[^\n]*\n", '', x)
         x = rep(x, '</head>', GA + '</head>')
     pages[f] = x.replace(TEST, SITE)
+if OWNER: pages = {k: pages[k] for k in ('owner.html', 'hp.html')}
 for f, x in pages.items():
     if PRE: x = re.sub(r'<meta name="robots"[^>]*>\n', '', x); x = rep(x, '<meta charset="utf-8">\n' if '<meta charset="utf-8">\n' in x else '<meta charset="utf-8">', '<meta charset="utf-8">\n' + NOIDX)
     head = re.sub(r'<script.*', '', x, flags=re.S)
@@ -60,7 +61,7 @@ for f, x in pages.items():
 for f in ('japanese-holidays.min.js', 'stores.js', 'tags.js', 'cams.js', 'mv-db.js', 'geo.json'): shutil.copy(root / f, out / f)
 for d in ('ph', 'img', 'brand'):
     if (root / d).is_dir(): shutil.copytree(root / d, out / d, dirs_exist_ok=True)
-if not PRE:
+if not PRE and not OWNER:
     (out / 'robots.txt').write_text('User-agent: *\nDisallow: /owner.html\nDisallow: /reports.html\nDisallow: /admin.html\nSitemap: https://mievegi.com/sitemap.xml\n')
     (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://mievegi.com/</loc></url><url><loc>https://mievegi.com/camera.html</loc></url></urlset>\n')
 print('できました:', out, '（公開前）' if PRE else '（本公開）', ', '.join(pages))

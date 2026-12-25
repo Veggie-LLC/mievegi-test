@@ -20,13 +20,13 @@ export function judge(status, now) {
 }
 export function lineText(d) {
   const cam = d.many > 1 ? `カメラ${d.n}` : 'カメラ';
-  return `いつもお世話になっております。見えベジの阿部です。\n売場の${cam}から、${jst(d.last)}を最後に写真が届いていません。\nお手すきのときに、カメラの電源プラグを抜いて、10秒ほど待って挿し直していただけますでしょうか。\n終わりましたら、このLINEに「挿しました」とお送りください。写真が届いたか、こちらで確認します。\nお手数をおかけしますが、よろしくお願いいたします。`;
+  return `いつもお世話になっております。見えベジの阿部です。\n売場の${cam}から、${jst(d.last)}を最後に写真が届いていません。\nお手すきのときに、カメラの電源プラグを抜いて、10秒ほど待って挿し直していただけますでしょうか。\n終わりましたら、「挿しました」とだけお返事ください。写真が届いたか、こちらで確認します。\nお手数をおかけしますが、よろしくお願いいたします。`;
 }
 const row = d => `■ ${d.name}　${d.many > 1 ? `カメラ${d.n}（${d.many}台のうち）` : 'カメラ'}\n　最後の写真：${jst(d.last)}${d.days ? `（${d.days}日前）` : ''}\n　お客さんには：${d.others ? 'ほかのカメラの売場が見えています' : '売場がまったく見えません'}`;
 export function mails({ fresh, back, dead, weekly }) {
   const out = [], foot = '\n\n管理画面（カメラの稼働）\nhttps://veggie-llc.github.io/mievegi-test/admin.html\n\n※見えベジが自動で送っています。';
   if (fresh.length) out.push({ subject: `【見えベジ】カメラが止まりました：${fresh[0].name}${fresh.length > 1 ? ` ほか${fresh.length - 1}台` : ''}`,
-    text: `カメラから写真が届いていません。\n\n${fresh.map(d => `${row(d)}\n\n　▼お店に送るLINEの文面（そのまま貼れます）\n${lineText(d).split('\n').map(x => '　' + x).join('\n')}`).join('\n\n')}${foot}` });
+    text: `カメラから写真が届いていません。\n\n${fresh.map(d => `${row(d)}\n\n　▼お店に送る文面（メールでもLINEでも、そのまま貼れます）\n${lineText(d).split('\n').map(x => '　' + x).join('\n')}`).join('\n\n')}${foot}` });
   if (back.length) out.push({ subject: `【見えベジ】カメラが直りました：${back[0]}${back.length > 1 ? ` ほか${back.length - 1}台` : ''}`, text: `また写真が届くようになりました。\n\n${back.map(x => '■ ' + x).join('\n')}${foot}` });
   if (weekly && dead.length) { const a = dead.filter(d => d.days < LONG_D), b = dead.filter(d => d.days >= LONG_D);
     out.push({ subject: `【見えベジ】今週のカメラ：止まったまま ${dead.length}台`, text: `${a.length ? '止まっているカメラ\n\n' + a.map(row).join('\n\n') : ''}${a.length && b.length ? '\n\n' : ''}${b.length ? `${LONG_D}日以上止まっているカメラ（外したのなら、Claudeに「外した」と伝えてください）\n\n` + b.map(row).join('\n\n') : ''}${foot}` }); }

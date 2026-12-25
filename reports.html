@@ -58,7 +58,7 @@ function render() {
   }
   if (!S.admin) {
     app.innerHTML = `<section><h2>このアカウントは管理者ではありません</h2><p class="note">ログイン中：${esc(S.user.email)}</p>
-      <p class="note">テスト用のデータベースで、このアカウントを管理者にする設定をVeggie側で行います。</p><button class="btn line" id="logout" style="margin-top:10px">ログアウト</button></section>`;
+      <p class="note">もう一度ログインしてください。</p><button class="btn line" id="logout" style="margin-top:10px">ログアウト</button></section>`;
     return;
   }
   const open = S.reports.filter(r => r.status !== 'done');
@@ -79,6 +79,7 @@ function render() {
       ${a.status !== 'done' ? `<button class="btn solid" data-ast="done" data-aid="${esc(a.id)}">完了にする</button>` : ''}</div></div>`;
   app.innerHTML = `
     ${S.msg ? `<p class="note" style="color:var(--red)">${esc(S.msg)}</p>` : ''}
+    ${newsSec()}
     <section style="border:2px solid ${appNew.length ? '#1f5a32' : 'transparent'}"><h2>カメラの申し込み・相談（${appNew.length}件）</h2>
       ${appNew.length ? appNew.map(appHtml).join('') : '<p class="note">いまは新しい申し込みはありません。</p>'}</section>
     <section style="border:2px solid ${open.length ? '#e0462c' : 'transparent'}"><h2>未対応・対応中の報告（${open.length}件）</h2>
@@ -165,14 +166,51 @@ async function camTimes() {
   await Promise.all(nos.map(async n => { try { const r = await fetch(MIEVEGI_CAMS.statusUrl(n) + '?t=' + Date.now()); if (r.ok) { const j = await r.json(); if (S.camTimes[n] !== j.updated) { S.camTimes[n] = j.updated; changed = true; } } } catch (e) {} }));
   if (changed) render();
 }
-const linkUrl = key => new URL('owner.html#k=' + key, location.href).href;
+const linkUrl = key => 'https://mievegi.com/owner.html#k=' + key;
+/* 公開のお知らせ：カメラのあるお店ごとに、専用リンク入りの文面を作る（メールでもLINEでも使える） */
+async function loadCamStores() { try { const j = await (await fetch('https://cam.mievegi.com/cam/data/live.json', { cache: 'no-cache' })).json(); S.camStores = j.rows.map(r => ({ id: r.found.name.split('/').pop(), name: ((r.found.fields.name || {}).stringValue || '').trim() })).sort((a, b) => a.name.localeCompare(b.name, 'ja')); } catch (e) {} }
+const linkOf = id => S.links.find(l => l.active && l.directSaleId === id);
+const newsText = (s, l) => `${s.name}
+ご担当者さま
+
+いつもお世話になっております。見えベジの阿部です。
+
+1月5日（火）から、見えベジが新しくなります。お客さんが、近くの直売所の売場をもっと見つけやすくなります。
+
+・カメラはそのままです。お店での作業はありません
+・料金やご契約の内容も変わりません
+・お店の情報を、ご自分で直せるようになります
+
+▼お店専用のページ（パスワードなしで開けます）
+${linkUrl(l.key)}
+
+営業時間や「入荷しました」などのひとことを、このページから出せます。営業時間は、今のうちに確かめておいていただけると助かります。
+
+このリンクを知っている人はだれでも直せてしまうので、お店の方だけでお使いください。わからないことは、このままお気軽にお返事ください。`;
+const mailHref = (s, l) => `mailto:?subject=${encodeURIComponent('【見えベジ】1月5日に新しくなります（お店専用ページのご案内）')}&body=${encodeURIComponent(newsText(s, l) + '\n\nVeggie株式会社　阿部')}`;
+function newsSec() { const C = S.camStores || []; if (!C.length) return '';
+  const none = C.filter(s => !linkOf(s.id)), sent = C.filter(s => (linkOf(s.id) || {}).sentAt);
+  return `<section id="newsSec" style="border:2px solid #1f5a32"><h2>1月5日 公開のお知らせ（${sent.length} / ${C.length}店 送信済み）</h2>
+    <p class="note" style="margin-bottom:8px">「メールを作る」を押すと、文面が入ったメールが開きます。宛先にそのお店を入れて送ってください。LINEでやり取りしているお店は「文面をコピー」で貼れます。送ったら「送った」を押すと、印がつきます。リンクはお店ごとに違うので、ほかのお店に送らないでください。</p>
+    ${none.length ? `<button class="btn solid" data-news="issue">${none.length}店の専用リンクをまとめて作る</button>` : ''}
+    ${S.newsMsg ? `<p class="note" role="status" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.newsMsg)}</p>` : ''}
+    ${C.filter(s => linkOf(s.id)).sort((a, b) => !!linkOf(a.id).sentAt - !!linkOf(b.id).sentAt).map(s => { const l = linkOf(s.id); return `<div class="rep"><div style="flex:1 1 260px;min-width:0"><p style="margin:0;font-weight:700">${esc(s.name)}${l.sentAt ? '<span class="badge" style="background:#1f5a32">送った</span>' : ''}</p>${l.sentAt ? `<p class="note">${fmt(l.sentAt)}</p>` : ''}</div>
+      <div class="btns"><a class="btn ${l.sentAt ? 'line' : 'solid'}" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(mailHref(s, l))}">メールを作る</a><button class="btn line" data-news="copy" data-id="${esc(s.id)}">文面をコピー</button><button class="btn line" data-news="${l.sentAt ? 'unsent' : 'sent'}" data-id="${esc(s.id)}">${l.sentAt ? '印を外す' : '送った'}</button><a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(linkUrl(l.key))}" target="_blank" rel="noopener">開く</a></div></div>`; }).join('')}</section>`; }
+async function onNews(t) { const k = t.dataset.news, s = (S.camStores || []).find(x => x.id === t.dataset.id), l = s && linkOf(s.id);
+  if (k === 'copy') { try { await navigator.clipboard.writeText(newsText(s, l)); t.textContent = 'コピーしました'; setTimeout(() => { if (t.isConnected) t.textContent = '文面をコピー'; }, 2500); } catch (e) { window.prompt('ここを長押しして、全部コピーしてください', newsText(s, l)); } return; }
+  t.disabled = true;
+  try {
+    if (k === 'issue') { const none = S.camStores.filter(x => !linkOf(x.id)); let n = 0; for (const x of none) { t.textContent = `作っています… ${++n} / ${none.length}`; await db.doc('ownerLinks/' + newKey()).set({ directSaleId: x.id, storeName: x.name, active: true, createdAt: DEV.now() }); } await loadLinks(); S.newsMsg = `${none.length}店のリンクを作りました。`; }
+    else { await db.doc('ownerLinks/' + l.key).update({ sentAt: k === 'sent' ? DEV.now() : null }); await loadLinks(); S.newsMsg = ''; }
+  } catch (e) { await loadLinks().catch(() => {}); S.newsMsg = 'できませんでした。もう一度押してください。（' + e.code + '）'; }
+  render(); }
 function newKey() { const a = new Uint8Array(24); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function watch() {
   if (S.unsub) S.unsub();
   S.unsub = db.collection('cameraReports').orderBy('createdAt', 'desc').limit(100).onSnapshot(async snap => {
     S.reports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     try { await loadMaint(); } catch (e) {}
-    try { await loadLinks(); } catch (e) {}
+    try { await Promise.all([loadLinks(), S.camStores ? 0 : loadCamStores()]); } catch (e) {}
     try { const a = await db.collection('cameraApplications').orderBy('createdAt', 'desc').limit(100).get(); S.apps = a.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { S.apps = []; }
     render();
   }, err => { S.msg = '報告を読み込めませんでした。（' + err.code + '）'; render(); });
@@ -180,6 +218,7 @@ function watch() {
 
 app.addEventListener('click', async e => {
   const t = e.target;
+  if (t.dataset && t.dataset.news) { onNews(t); return; }
   if (t.dataset && t.dataset.cam) {
     const add = t.dataset.cam === 'add';
     let id = add ? (document.getElementById('camStoreId').value.trim() || document.getElementById('camStore').value) : t.dataset.id;
