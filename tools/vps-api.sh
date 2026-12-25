@@ -397,7 +397,7 @@ if ! grep -q mievegi-api $F; then
   sed -i 's#^\( *\)location /cam/ {#\1include snippets/mievegi-api.conf;\n&#' $F
 fi
 nginx -t || { cp /root/nginx-mievegi.bak $F; echo NG-NGINX; exit 1; }
-runuser -u mvapi -- python3 /opt/mievegi-api/api.py migrate
+[ -f /var/lib/mievegi-api/mievegi.db ] || runuser -u mvapi -- python3 /opt/mievegi-api/api.py migrate
 systemctl daemon-reload && systemctl enable --now mievegi-api.service mievegi-views.timer && systemctl restart mievegi-api.service
 systemctl start mievegi-views.service || true
 systemctl reload nginx; sleep 2

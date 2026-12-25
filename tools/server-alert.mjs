@@ -7,6 +7,7 @@ if (!live) bad.push('サーバーにつながりません。サイトの写真�
 else {
   if (now - live.updated > 3600) bad.push('お店の情報が1時間以上、新しくなっていません。');
   const m = await get('cam/aws/index.json'); if (!m || now - m.updated > 3600) bad.push('SIMカメラの写真の受け取りが、1時間以上止まっています。');
+  const b = await get('cam/site/watch.json'); if (b && now - b.at > 3600) bad.push('サーバーの中の見張りが止まっています。');
   if (!await get('api/health')) bad.push('お店の方の編集と、申し込みの受け付けが止まっています。');
 }
 const api = (path, o = {}) => fetch(`https://api.github.com/repos/${repo}${path}`, { ...o, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });

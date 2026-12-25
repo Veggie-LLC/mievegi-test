@@ -36,6 +36,9 @@ async function main() {
   const { MAIL_USER, MAIL_PASS, GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token } = process.env;
   const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${repo}${path}`, { ...opt, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } })
     .then(async r => { if (!r.ok) throw new Error(`${r.status} ${await r.text()}`); return r.status === 204 ? null : r.json(); });
+  // サーバーの見張り（tools/vps-watch.sh）が動いていれば、そちらに任せる（同じメールを2通送らない）
+  const beat = await fetch('https://cam.mievegi.com/cam/site/watch.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (beat && Date.now() / 1000 - beat.at < 3600) { console.log('サーバーの見張りが動いています'); return; }
   const status = JSON.parse(fs.readFileSync('out/status.json', 'utf8')), now = Date.now(), { dead, alive, p } = judge(status, now);
   const all = (await api('/issues?state=open&per_page=100')).filter(x => !x.pull_request), open = all.filter(x => x.title.startsWith(TITLE)), norm = t => t.replace(/\s+/g, ' ').trim(), titles = new Set(open.map(x => norm(x.title)));
   const fresh = dead.filter(d => !titles.has(norm(d.title))), aliveN = new Set([...alive].map(norm)), back = open.filter(x => aliveN.has(norm(x.title)));
