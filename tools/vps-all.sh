@@ -204,7 +204,8 @@ def plus():
             f = os.path.join(o, m + '.jpg'); up = datetime.fromisoformat(meta['updated'].replace('Z', '+00:00')).timestamp()
             if os.path.exists(f) and os.path.getmtime(f) >= up: info[m] = meta['updated']; continue
             im = cv2.imdecode(np.frombuffer(urllib.request.urlopen(u + '?alt=media', timeout=60).read(), 'uint8'), 1); h, w = im.shape[:2]
-            mosaic(im); heads.mosaic_heads(im, '/opt/mievegi/pose.onnx')
+            # 顔検出は4:3でないと動かないので、下に黒を足して4:3にしてからかける
+            hh = max(h, (w * 3 + 3) // 4); im = cv2.copyMakeBorder(im, 0, hh - h, 0, 0, cv2.BORDER_CONSTANT); print('plus', m, '隠した数', mosaic(im), heads.mosaic_heads(im, '/opt/mievegi/pose.onnx'), flush=True); im = im[:h].copy()
             for s in SHOPS:      # 早送りの控え
                 lt = datetime.fromtimestamp(up, JST)
                 if s.get('plus') == m and START <= now().hour < END and lt.date() == now().date():
