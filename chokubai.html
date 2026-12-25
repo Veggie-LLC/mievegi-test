@@ -814,7 +814,7 @@ async function loadNight() {
     const ps = ts[1].timeDefines.map((x, n) => [x, +ts[1].areas[0].pops[n]]).filter(x => x[0].startsWith(ymd(day)) && (!night || /T(06|12)/.test(x[0]))).map(x => x[1]);
     const M = s => (/晴れ|くもり|雨|雪/.exec(s) || [''])[0], a = M(raw), p2 = raw.split(/後|のち/), b = p2[1] ? M(p2[1]) : '', pop = ps.length ? Math.max(...ps) : 0;
     state.wx = a ? { day: ymd(day), when: ymd(day) === ymd(new Date()) ? 'きょう' : 'あす', word: b && b !== a ? `${a}のち${b}`.replace('晴れ', '晴').replace('くもり', '曇') : a, kind: /雪/.test(a + b) ? 'snow' : /雨/.test(a + b) || pop >= 60 ? 'rain' : a === 'くもり' ? 'cloud' : 'sun',
-      tip: /雪/.test(a + b) ? '足もと注意' : pop >= 50 ? '傘を忘れずに' : pop >= 30 ? '折りたたみ傘を' : '傘いらず', full: raw.replace(/　/g, ' '), pop } : null; } catch (e) { state.wx = null; }
+      tip: /雪/.test(a + b) ? '足もと注意' : pop >= 50 ? '傘を忘れずに' : pop >= 30 ? '折り傘を' : '傘いらず', full: raw.replace(/　/g, ' '), pop } : null; } catch (e) { state.wx = null; }
   const last = new Date(); if (last.getHours() < 5) last.setDate(last.getDate() - 1);
   state.day = d && d.date === ymd(last).replace(/-/g, '') ? d : null;
   refresh();
