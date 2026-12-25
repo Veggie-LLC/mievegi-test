@@ -804,6 +804,7 @@ async function loadNight() {
   state.day = d && d.date === ymd(last).replace(/-/g, '') ? d : null;
   refresh();
 }
+const dayVideo = (v, d) => `<a href="#store-${esc(v.id)}"><video src="${CAM}day/${esc(v.video)}?d=${esc(d)}" poster="${CAM}day/${esc(v.poster)}?d=${esc(d)}" muted loop playsinline preload="none" data-step="${+v.step}" data-times="${esc(v.times.join(','))}"></video><strong>${esc(v.times[0].replace(/^0?(\d+)(\d\d)$/, '$1:$2'))}</strong><b>${esc(v.name)}</b></a>`;
 function nightNow() {
   if (timeSlot() !== 'night') return '';
   const day = nightDay(), w = new Date().getHours() < 5 ? '今日' : '明日', all = state.stores.filter(s => !s.test);
@@ -813,7 +814,10 @@ function nightNow() {
   let tm = all.map(s => ({ s, h: hoursOn(s, day) })).filter(x => x.h && x.h.st && x.h.st < '12:00').sort((a, b) => a.h.st.localeCompare(b.h.st));
   if (state.here) { const o = byNear(tm.map(x => x.s)); tm = o.map(s => tm.find(x => x.s === s)); }
   const wx = state.wx && state.wx.day === ymd(day) ? state.wx : null, D = state.day;
-  return (D && D.items.length ? `<section class="nt"><h2>今日の売場、早送り</h2><div class="dv">${D.items.map(v => `<a href="#store-${esc(v.id)}"><video src="${CAM}day/${esc(v.video)}?d=${esc(D.date)}" poster="${CAM}day/${esc(v.poster)}?d=${esc(D.date)}" muted loop playsinline preload="none" data-step="${+v.step}" data-times="${esc(v.times.join(','))}"></video><strong>${esc(v.times[0].replace(/^0?(\d+)(\d\d)$/, '$1:$2'))}</strong><b>${esc(v.name)}</b></a>`).join('')}</div><p class="nn">今日の写真だけで作り、翌朝に消します。</p></section>` : '')
+  // お気に入り → 近い順に、8店まで
+  const rank = v => { const s = state.stores.find(x => x.id === v.id); return (favs().includes(v.id) ? 0 : 1e6) + (s && state.here && s.lat ? km(state.here, s) : 1e5); };
+  const dv = D ? D.items.map((v, i) => ({ v, r: rank(v) + i / 1e3 })).sort((a, b) => a.r - b.r).slice(0, 8).map(x => x.v) : [];
+  return (dv.length ? `<section class="nt"><h2>今日の売場、早送り</h2><div class="dv">${dv.map(v => dayVideo(v, D.date)).join('')}</div><p class="nn">今日の写真だけで作り、翌朝に消します。</p></section>` : '')
     + (now.length ? `<section class="nt"><h2>今から行ける</h2>${now.map(s => { const b = getTodayHour(s); return row(s, b.inputType === InputHourType.is_24hrs ? '24時間' : `${b.dayHour.end.replace(/^0/, '')}まで`); }).join('')}</section>` : '')
     + (tm.length ? `<section class="nt"><h2>${w}の朝、行くなら</h2>${wx ? `<p class="wx"><b>${esc(wx.area)}</b>${esc(wx.text)}${wx.pop !== '' ? `<span>朝の雨 ${esc(wx.pop)}%</span>` : ''}</p>` : ''}${tm.slice(0, 5).map(x => row(x.s, `${x.h.st.replace(/^0/, '')}から`)).join('')}${wx ? '<p class="nn">天気：気象庁の予報をもとに作成</p>' : ''}</section>` : '');
 }
@@ -961,6 +965,7 @@ function storeView(s) {
   <div class="bar" style="padding:8px 16px"><a href="#top" style="min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:none">← 一覧へ</a></div>
   <div class="slides" id="sl" style="position:relative">${(sayOf(s.id) || {}).kind === 'sold' ? '<span class="stamp">完売御礼</span>' : ''}${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
   ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
+  ${(() => { const v = state.day && state.day.items.find(x => x.id === s.id); return v ? `<section class="nt"><h2>今日の売場、早送り</h2><div class="dv">${dayVideo(v, state.day.date)}</div></section>` : ''; })()}
   <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}${(state.dayShops || []).includes(s.id) ? '「今日の売場、早送り」のため、当日の写真だけを控え、翌朝に消します。' : '配信映像は保存していません。'}</p>
   ${ownerKey(s.id) ? (() => { const n = (state.tags && state.tags[s.id] || []).length, K = MIEVEGI_TAGS.KINDS;
     return `<div class="tagpanel"><p class="tp-h">🏷 売場の札${n ? `<span>今日 ${n}枚 立てています</span>` : '<span>まだ立てていません</span>'}</p>
@@ -982,6 +987,7 @@ function storeView(s) {
   <section class="sec"><h2>場所</h2><p style="margin:0">${esc(s.address)}</p></section>
   <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="chokubai.html" style="font-weight:700">直売所の方へ →</a></div>
   <div class="two" style="grid-template-columns:1fr;margin-top:-8px;margin-bottom:24px"><button type="button" class="line" data-share="${esc(s.id)}" style="font:inherit;font-weight:700;cursor:pointer;background:none">このお店を友だちに教える</button></div>`;
+  watchDay();
   window.scrollTo(0, 0);
   // 直売所の方が専用ページで書いた話・写真・リンク（テスト用データベース）があれば差し替える
   loadProf(s.id).then(pf => { const el = document.getElementById('prof'); if (pf && el && location.hash === '#store-' + s.id) el.innerHTML = profHtml(s, pf); }).catch(() => {});

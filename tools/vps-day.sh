@@ -7,23 +7,51 @@ set -e
 command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg)
 mkdir -p /opt/mievegi
 cat > /opt/mievegi/day.py <<'PY'
-import os, sys, time, json, shutil, subprocess, glob, urllib.request
+import os, re, sys, time, json, shutil, subprocess, glob, urllib.request
 from datetime import datetime, timezone, timedelta
 import cv2, numpy as np
 JST = timezone(timedelta(hours=9))
 ROOT = os.environ.get('MV_ROOT', '/var/www/mievegi/cam')
 WORK = os.environ.get('MV_WORK', '/opt/mievegi/day')     # 控え（外からは見えない場所）
 OUT = os.path.join(ROOT, 'day')
-# 早送りの了解をもらったお店だけ：キー、カメラの場所、直売所のID、名前
-SHOPS = json.load(open(os.environ.get('MV_SHOPS', '/opt/mievegi/day-shops.json')))
 SIZE = (960, 720); START, END = 6, 19
 PLUS = ['5041b972face', '5041b97e44bb', '5041B977776D']
+# お店の一覧は day.json（GitHub）から10分ごとに読む。on のお店だけ記録する。読めないときは前回の内容を使う
+CONF = os.environ.get('MV_SHOPS', '/opt/mievegi/day.json'); CONF_URL = 'https://raw.githubusercontent.com/veggie-llc/mievegi-test/main/day.json'
+SHOPS = []
+def ok(s):
+    c = s.get('crop', [0, 0, 1]); d = s.get('dir', '')
+    return bool(re.fullmatch(r'[a-z0-9]{2,30}', s.get('key', '')) and re.fullmatch(r'[A-Za-z0-9]{15,40}', s.get('id', '')) and '..' not in d and not d.startswith('/') and (d or s.get('plus') in PLUS)
+        and len(c) == 3 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in c) and c[2] >= .2 and c[0] + c[2] <= 1.001 and c[1] + c[2] <= 1.001)
+def conf(net=True):
+    global SHOPS
+    if net:
+        try:
+            b = urllib.request.urlopen(CONF_URL, timeout=20).read(200000); json.loads(b)['shops']
+            open(CONF + '.tmp', 'wb').write(b); os.replace(CONF + '.tmp', CONF)
+        except Exception as e: print('conf', e)
+    try: SHOPS = [s for s in json.load(open(CONF))['shops'] if s.get('on') and ok(s)]
+    except Exception as e: print('conf', e); return      # 一覧が読めないときは何も消さない
+    # 止めたお店の控えと動画は、その場で消す
+    keys = {s['key'] for s in SHOPS}
+    for x in glob.glob(os.path.join(WORK, '2*', '*')):
+        if os.path.basename(x) not in keys: shutil.rmtree(x, ignore_errors=True)
+    f = os.path.join(OUT, 'index.json')
+    if os.path.exists(f):
+        j = json.load(open(f)); gone = [i['key'] for i in j['items'] if i['key'] not in keys]
+        if gone:
+            j['items'] = [i for i in j['items'] if i['key'] in keys]; json.dump(j, open(f + '.t', 'w'), ensure_ascii=False); os.replace(f + '.t', f)
+            for g in gone:
+                for e in ('.mp4', '.jpg'):
+                    if os.path.exists(os.path.join(OUT, g + e)): os.remove(os.path.join(OUT, g + e))
+    json.dump([x['id'] for x in SHOPS], open(os.path.join(ROOT, 'day-shops.json'), 'w'))   # サイトの「写真の扱い」の説明に使う
 def now(): return datetime.now(JST)
 def small(im): return cv2.GaussianBlur(cv2.cvtColor(cv2.resize(im, (240, 180), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY), (0, 0), 1.6)
 def grab():
     t = now(); d = t.strftime('%Y%m%d')
     if not (START <= t.hour < END): return
     for s in SHOPS:
+        if s.get('plus'): continue
         src = os.path.join(ROOT, s['dir'], 'latest.jpg')
         try:
             mt = datetime.fromtimestamp(os.path.getmtime(src), JST)
@@ -41,7 +69,10 @@ def shelf(im, c):
     return cv2.resize(im, SIZE, interpolation=cv2.INTER_CUBIC)
 def pick(files, crop):
     """暗い写真・急に別物になった写真・一瞬だけ何か（人）が大きく写った写真を外す"""
-    A = [(f, cv2.imread(f)) for f in files]; A = [(f, shelf(i, crop)) for f, i in A if i is not None]
+    A = []
+    for f in files:
+        i = cv2.imread(f)
+        if i is not None: A.append((f, shelf(i, crop)))
     A = [(f, i, small(i)) for f, i in A]; A = [a for a in A if a[2].mean() > 38]
     if len(A) < 6: return []
     med = np.median(np.stack([a[2] for a in A]), 0)
@@ -96,29 +127,30 @@ def plus():
             f = os.path.join(o, m + '.jpg'); up = datetime.fromisoformat(meta['updated'].replace('Z', '+00:00')).timestamp()
             if os.path.exists(f) and os.path.getmtime(f) >= up: continue
             im = cv2.imdecode(np.frombuffer(urllib.request.urlopen(u + '?alt=media', timeout=60).read(), 'uint8'), 1); h, w = im.shape[:2]
+            for s in SHOPS:      # 早送りの控え
+                lt = datetime.fromtimestamp(up, JST)
+                if s.get('plus') == m and START <= now().hour < END and lt.date() == now().date():
+                    q = os.path.join(WORK, lt.strftime('%Y%m%d'), s['key'], lt.strftime('%H%M') + '.jpg'); os.makedirs(os.path.dirname(q), exist_ok=True)
+                    cv2.imwrite(q, cv2.resize(im, (1440, 1080), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 85])
             cv2.imwrite(f + '.tmp.jpg', cv2.resize(im, (720, round(h * 720 / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 74]); os.replace(f + '.tmp.jpg', f); os.utime(f, (up, up))
         except Exception as e: print('plus', m, e); info.pop(m, None)
     t = os.path.join(o, 'index.tmp'); json.dump(info, open(t, 'w')); os.replace(t, os.path.join(o, 'index.json'))
 if __name__ == '__main__':
-    if 'build' in sys.argv: build(); sys.exit()
+    if 'build' in sys.argv: conf(False); build(); sys.exit()
     if 'plus' in sys.argv: plus(); sys.exit()
     last_g = last_p = 0; last_b = ''
-    json.dump([x['id'] for x in SHOPS], open(os.path.join(ROOT, 'day-shops.json'), 'w'))   # サイトの「写真の扱い」の説明に使う
     while True:
         try:
             t = now()
             if t.hour == 5: clean()
-            if time.time() - last_g > 590: last_g = time.time(); grab()
+            if time.time() - last_g > 590: last_g = time.time(); conf(); grab()
             if time.time() - last_p > 590: last_p = time.time(); plus()
             slot = '%02d%d' % (t.hour, t.minute // 30)
             if (t.hour, t.minute) >= (17, 40) and t.hour < 20 and slot != last_b: last_b = slot; build()
         except Exception as e: print('err', e, flush=True)
         time.sleep(20)
 PY
-[ -f /opt/mievegi/day-shops.json ] || cat > /opt/mievegi/day-shops.json <<'EOF'
-[{"key":"yasuda","dir":"aws/やすだ農園","crop":[0.07,0.09,0.79],"id":"yDrm5HRkjW0C5OSKNWuI","name":"やすだ農園"},
- {"key":"kiyose","dir":"aws/23011301V1東京みらい清瀬①","crop":[0.29,0.02,0.63],"id":"rpxvwdpqObYj0276dKGj","name":"みらい清瀬新鮮館"}]
-EOF
+rm -f /opt/mievegi/day-shops.json
 cat > /etc/systemd/system/mievegi-day.service <<'EOF'
 [Unit]
 Description=mievegi one-day time lapse
@@ -131,7 +163,7 @@ Nice=15
 [Install]
 WantedBy=multi-user.target
 EOF
-cd /opt/mievegi && timeout 200 python3 day.py plus; ls -la /var/www/mievegi/cam/plus
+cd /opt/mievegi && python3 -m py_compile day.py && timeout 200 python3 day.py plus; ls -la /var/www/mievegi/cam/plus
 systemctl daemon-reload && systemctl enable --now mievegi-day.service && systemctl restart mievegi-day.service
-sleep 8; systemctl is-active mievegi-day.service; find /opt/mievegi/day -name '*.jpg' 2>/dev/null | head; df -h / | tail -1
+sleep 15; systemctl is-active mievegi-day.service; find /opt/mievegi/day -name '*.jpg' 2>/dev/null | head; df -h / | tail -1
 echo OK-DAY
