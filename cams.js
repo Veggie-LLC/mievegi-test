@@ -5,16 +5,20 @@
   const OWN_CAM = 'https://cam.mievegi.com/cam/';
   const SITE = OWN_CAM + 'site/site.json';
   let p = null;
+  // 5秒で返事がなければあきらめる（サーバーが固まっても、画面が止まらないように）
+  const tm = () => AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined;
   // ラプラス（AWS）のカメラ写真は、サーバーで顔にモザイクをかけた写しを使う（写しがあるものだけ）
   const AWS = 'https://agricam-dev.s3.ap-northeast-1.amazonaws.com/';
   let mirrored = null, mp = null;
-  function loadMirror() { if (!mp) mp = fetch(OWN_CAM + 'aws/index.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
-      .then(r => r.ok ? r.json() : null).then(j => { mirrored = new Set((j && j.folders) || []); }).catch(() => { mirrored = new Set(); }); return mp; }
+  let mt = 0;   // 開いたままの画面でも、4分ごとに写しの状態を見直す
+  function loadMirror() { if (mp && Date.now() - mt > 24e4) mp = null; if (!mp) mt = Date.now(); if (!mp) mp = fetch(OWN_CAM + 'aws/index.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal: tm() })
+      .then(r => r.ok ? r.json() : null).then(j => { mirrored = new Set(j && Date.now() / 1000 - (+j.updated || 0) < 2700 ? j.folders || [] : []); }).catch(() => { mirrored = new Set(); }); return mp; }
+  // モザイク済みの写しが無い・45分以上古いときは null を返す。元の写真（モザイク前）は絶対に出さない
   function mirror(u) { if (!u || !u.startsWith(AWS)) return u; const rest = u.slice(AWS.length), q = rest.indexOf('?'), path = q < 0 ? rest : rest.slice(0, q);
-    const folder = path.slice(0, path.lastIndexOf('/')); if (!mirrored || !mirrored.has(folder)) return u; return OWN_CAM + 'aws/' + path + (q < 0 ? '' : rest.slice(q)); }
+    const folder = path.slice(0, path.lastIndexOf('/')); if (!mirrored || !mirrored.has(folder)) return null; return OWN_CAM + 'aws/' + path + (q < 0 ? '' : rest.slice(q)); }
   // 一覧用の小さい写真（サーバーで作った latest_s.jpg）。作ってあるカメラだけ使う
   let thumbs = null, tp = null;
-  function loadThumbs() { if (!tp) tp = fetch(OWN_CAM + 'thumbs.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+  function loadThumbs() { if (!tp) tp = fetch(OWN_CAM + 'thumbs.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal: tm() })
       .then(r => r.ok ? r.json() : null).then(j => { thumbs = new Set((j && j.dirs) || []); }).catch(() => { thumbs = new Set(); }); return tp; }
   function thumb(u) { if (!u || !thumbs || !u.startsWith(OWN_CAM)) return u; const q = u.indexOf('?'), path = q < 0 ? u : u.slice(0, q);
     if (!path.endsWith('/latest.jpg')) return u; let dir = path.slice(OWN_CAM.length, -'/latest.jpg'.length);
@@ -22,8 +26,11 @@
     return thumbs.has(dir) ? path.slice(0, -'latest.jpg'.length) + 'latest_s.jpg' + (q < 0 ? '' : u.slice(q)) : u; }
   // 店主さん・運営が直した分のまとめ（ひとこと・札・お知らせ・営業時間など）。サーバーが作る1つのファイル
   let sp = null;
-  function site(fresh) { if (!sp || fresh) sp = fetch(SITE, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return sp; }
+  function site(fresh) { if (!sp || fresh) sp = fetch(SITE, { cache: 'no-cache', signal: tm() }).then(r => r.ok ? r.json() : null).catch(() => null); return sp; }
+  let pt = 0;
   function load() {
+    if (p && Date.now() - pt > 24e4) { p = null; sp = null; }
+    if (!p) pt = Date.now();
     loadMirror(); loadThumbs();
     if (!p) p = Promise.all([loadMirror(), site(), loadThumbs()]).then(a => { const out = {};
       for (const [k, v] of Object.entries((a[1] && a[1].cams) || {})) { const s = String(v || '').trim(); if (s && /^[A-Za-z0-9]{15,40}$/.test(k)) out[k] = s; } return out; }).catch(() => ({}));

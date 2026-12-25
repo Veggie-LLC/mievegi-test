@@ -97,7 +97,7 @@ footer p{margin:0;display:inline-flex;align-items:center;gap:6px}
 <div id="app"><p class="note" style="padding:16px">読み込み中…</p></div>
 <script src="japanese-holidays.min.js"></script>
 <script src="mv-db.js?v=1"></script>
-<script src="cams.js?v=6"></script>
+<script src="cams.js?v=7"></script>
 <script src="tags.js?v=7"></script>
 <script>
 {
@@ -193,14 +193,14 @@ const plusCams = ds => (ds.cameras || []).filter(c => c && c.mac && PLUS.mosaic 
 function camUrls(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
-  if (u.length) return u.map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
+  if (u.length) return u.map(x => { const m = MIEVEGI_CAMS.mirror(x); return m && m + (m.includes('?') ? '&' : '?') + 't=' + t; }).filter(Boolean);
   if (PROD) return plusCams(ds);
   return (ds.cameras || []).filter(c => c && c.mac).map(c => storageUrl('cameras/' + c.mac + '/latest.png') + '&t=' + t);
 }
 function camUrl(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
-  if (u) return (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+  if (u) { const m = MIEVEGI_CAMS.mirror(u); return m ? m + (m.includes('?') ? '&' : '?') + 't=' + Date.now() : null; }
   if (PROD) return plusCams(ds)[0] || null;
   const cam = (ds.cameras || []).find(c => c && c.mac);
   return cam ? storageUrl('cameras/' + cam.mac + '/latest.png') + '&t=' + Date.now() : null;

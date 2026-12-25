@@ -366,7 +366,7 @@ html.embed .hero::before{display:none!important}
 <script src="japanese-holidays.min.js"></script>
 <script src="stores.js"></script>
 <script src="tags.js?v=7"></script>
-<script src="cams.js?v=6"></script>
+<script src="cams.js?v=7"></script>
 <style>
 html.embed{color-scheme:light only!important}
 html.embed,html.embed body{background:transparent!important;margin:0}
@@ -412,7 +412,7 @@ const dataJson = (f, ms = 4000) => fetch(DATA + f, { signal: AbortSignal.timeout
 let DPH = {};
 const dphP = dataJson('ph/index.json').then(j => { DPH = j || {}; });
 const photoUrl = p => PH[p] ? 'ph/' + PH[p] : DPH[p] ? DATA + 'ph/' + DPH[p] : storageUrl(p);
-const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json'; // 画像の更新時刻（サーバー側で定期確認）
+const BACKUP_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/live.json'; // お店の情報の控え（見張りが置く）
 const LIVE_API = 'https://mievegi-api.pages.dev/'; // 開いた瞬間に画像の更新時刻を調べる（Cloudflare）
 // 自社カメラサーバー（ソリッドのSIMカメラ → KAGOYA VPS → 顔モザイク → latest.jpg）
 const OWN_CAM = 'https://cam.mievegi.com/cam/';
@@ -540,8 +540,10 @@ function cameraShotsRaw(ds, bust) {
   for (const u of urls) {
     const rec = st && st.shots.find(x => x.url === u);
     const updated = rec && rec.updated ? Date.parse(rec.updated) : null;
-    const live = updated ? (Date.now() - updated) <= STALE_MS : (state.status === undefined ? false : !state.status);
-    const src = (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + photoKey();
+    const live = updated ? (Date.now() - updated) <= STALE_MS : false;   // 時刻がわからない写真に LIVE は付けない
+    const m = MIEVEGI_CAMS.mirror(u);
+    if (!m) { shots.push({ live: false, maint: true }); continue; }   // モザイク済みの写真が無いときは出さない
+    const src = m + (m.includes('?') ? '&' : '?') + 't=' + photoKey();
     if (endImg.has(small(src))) { shots.push({ live: false, closed: true, src: photoUrl(CLOSED_IMG) }); continue; }
     // 丸1日以上止まっているカメラの古い写真は出さず「調整中」にする
     if (!live && updated && Date.now() - updated > 864e5) { shots.push({ live: false, maint: true }); continue; }
@@ -720,7 +722,7 @@ async function loadSite() {
 const tagsHtml = (id, i) => window.MIEVEGI_TAGS && state.tags && state.tags[id] ? MIEVEGI_TAGS.html(MIEVEGI_TAGS.ofCam(state.tags[id], i), false) : '';
 const sayOf = id => (state.says || {})[id];
 const sayHtml = id => { const y = sayOf(id); return y ? `<p class="say k-${esc(y.kind || 'msg')}"><small>お店からのひとこと${y.at ? '・' + esc(y.at) : ''}</small>${esc(y.text)}</p>` : ''; };
-function noticeHtml() { const n = state.notice; if (!n || !n.text) return '';
+function noticeHtml() { if (state.down) return '<p class="notice-band"><b>お知らせ</b>ただいま、売場の写真の受け取りが止まっています。お店の場所と営業時間は見られます。</p>'; const n = state.notice; if (!n || !n.text) return '';
   const inner = `<b>お知らせ</b>${esc(n.text)}`; return /^https?:\/\//.test(n.link) ? `<a class="notice-band" href="${esc(n.link)}" rel="noopener">${inner} →</a>` : `<p class="notice-band">${inner}</p>`; }
 function newsHtml() {
   const ids = Object.keys(state.says || {}); if (!ids.length) return '';
@@ -872,7 +874,7 @@ async function loadAllDS() {
   // 1日はこの端末に覚えておき、本番のデータベースを読む回数（費用）を減らす
   try { const c = JSON.parse(localStorage.getItem('mvAllDS3') || 'null'); if (c && Date.now() - c.t < 864e5 && Array.isArray(c.d)) return (allDS = c.d); } catch (e) {}
   // geo.json は、位置の登録がなかった直売所を住所から調べたもの（最後の1は「おおよその位置」）
-  const [mine, geo] = await Promise.all([dataJson('map.json', 8000), fetch('geo.json').then(r => r.ok ? r.json() : []).catch(() => [])]);
+  const [mine, geo] = await Promise.all([dataJson('map.json', 8000).then(j => j || fetch(BACKUP_URL.replace('live.json', 'map.json')).then(r => r.ok ? r.json() : null).catch(() => null)), fetch('geo.json').then(r => r.ok ? r.json() : []).catch(() => [])]);
   if (Array.isArray(mine) && mine.length > 1000) { const has = new Set(mine.map(r => r[0])); allDS = mine.concat(geo.filter(r => !has.has(r[0]))).map(([id, name, cat, pref, city, addr, lat, lng, near]) => ({ id, name, cat, pref, city, addr, lat, lng, near }));
     try { localStorage.removeItem('mvAllDS'); localStorage.setItem('mvAllDS3', JSON.stringify({ t: Date.now(), d: allDS })); } catch (e) {} return allDS; }
   const base = 'https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/convenience/directSalesMinimized/directSales?pageSize=50';
@@ -1108,7 +1110,7 @@ function openPhoto(s, id) {
 function tagImages(ds) {
   if (ds.test && cameraShots(ds, 0).shots[0].sample) return [SAMPLE_SHELF];
   const rv = ds.realtimeview || {}, t = Date.now();
-  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean).map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
+  const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean).map(x => { const m = MIEVEGI_CAMS.mirror(x); return m && m + (m.includes('?') ? '&' : '?') + 't=' + t; }).filter(Boolean);
   if (u.length) return u;
   const c = (ds.cameras || []).filter(x => x && x.mac).map(x => storageUrl(`cameras/${x.mac}/latest.png`, t));
   return c.length ? c : [SAMPLE_SHELF];
@@ -1472,7 +1474,10 @@ async function load(withStatus = true) {
   const storyP = loadSite().catch(() => {});
   // カメラを結びつけた本番のお店も一覧に入れる（新しく見えベジカムを付けたお店）
   try { ids = [...new Set([...ids, ...Object.keys(await camsP)])]; } catch (e) {}
-  const mine = await liveP, rows = mine && Array.isArray(mine.rows) ? mine.rows : [];
+  let mine = await liveP;
+  // サーバーが読めないときは、GitHub に置いてある控え（お店の情報だけ）を使う
+  if (!mine || !Array.isArray(mine.rows)) { state.down = true; mine = await fetch(BACKUP_URL, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.ok ? r.json() : null).catch(() => null); } else state.down = false;
+  const rows = mine && Array.isArray(mine.rows) ? mine.rows : [];
   const have = new Set(rows.map(r => r.found.name.split('/').pop())), rest = ids.filter(id => !have.has(id));
   if (rest.length && rows.length) {   // 一覧の写しにまだ無いお店は、1店ずつの写しから
     for (const d of await Promise.all(rest.map(id => dataJson('s/' + id + '.json').then(d => d && { found: { name: '/' + id, fields: d.fields } })))) if (d) rows.push(d);
@@ -1507,13 +1512,16 @@ async function loadStatus() {
   const urlsOf = ds => { const rv = ds.realtimeview || {}; return [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean); };
   try {
     const urls = state.stores.flatMap(urlsOf);
-    const r = await fetch(LIVE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls }) });
+    const r = await fetch(LIVE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls }), signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
     if (!r.ok) throw 0;
     const j = await r.json(); const stores = {};
     for (const ds of state.stores) stores[ds.id] = { shots: urlsOf(ds).map(u => ({ url: u, updated: j.times[u] || null })) };
     state.status = { checkedAt: j.checkedAt, stores }; await ownCamTimes(urlsOf); return;
   } catch (e) {}
-  try { const r = await fetch(STATUS_URL + '?t=' + Date.now()); state.status = r.ok ? await r.json() : null; } catch (e) { state.status = null; }
+  // 時刻を調べる係（Cloudflare）が使えないときは、自分のサーバーにある写しの時刻を見る
+  const times = {};
+  await Promise.all(state.stores.flatMap(urlsOf).map(async u => { const m = MIEVEGI_CAMS.mirror(u); if (!m) return; try { const r = await fetch(m.split('?')[0], { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }); const h = r.ok && r.headers.get('last-modified'); if (h) times[u] = new Date(h).toISOString(); } catch (e) {} }));
+  state.status = { checkedAt: new Date().toISOString(), stores: Object.fromEntries(state.stores.map(ds => [ds.id, { shots: urlsOf(ds).map(u => ({ url: u, updated: times[u] || null })) }])) };
   await ownCamTimes(urlsOf);
 }
 /* 自社カメラサーバーの画像は、隣の status.json に撮影時刻がある */

@@ -29,4 +29,7 @@ await Promise.all(live.rows.map(async r => {
 }));
 fs.mkdirSync('out', { recursive: true });
 fs.writeFileSync('out/status.json', JSON.stringify(out, null, 1));
+// サーバーが止まったときのための控え（公開している情報だけ）
+fs.writeFileSync('out/live.json', JSON.stringify(live));
+try { const m = await json(CAM + 'data/map.json'); if (m.length > 1000) fs.writeFileSync('out/map.json', JSON.stringify(m)); } catch (e) { console.log('map', e.message); }
 console.log(`checked ${Object.keys(out.stores).length} stores`);

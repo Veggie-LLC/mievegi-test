@@ -57,7 +57,7 @@ main{padding-bottom:96px}
 </div>
 <script src="mv-db.js?v=1"></script>
 <script src="tags.js?v=7"></script>
-<script src="cams.js?v=6"></script>
+<script src="cams.js?v=7"></script>
 <script>
 {
 const { auth, db, esc, fmt } = DEV;
@@ -84,13 +84,13 @@ const maintBox = '<div class="maint">' + CAM_SVG + '<b>ただいまカメラの�
 function camImages(ds) {
   const rv = ds.realtimeview || {}, t = Date.now();
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).filter(Boolean);
-  if (u.length) return u.map(x => (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(x) : x) + (x.includes('?') ? '&' : '?') + 't=' + t);
+  if (u.length) return u.map(x => { const m = MIEVEGI_CAMS.mirror(x); return m && m + (m.includes('?') ? '&' : '?') + 't=' + t; }).filter(Boolean);
   return (ds.cameras || []).filter(c => c && c.mac).map(c => `https://cam.mievegi.com/cam/plus/${c.mac}.jpg?t=${t}`);
 }
 function camImage(ds) {
   const rv = ds.realtimeview || {};
   const u = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(x => (x || '').trim()).find(Boolean);
-  if (u) return (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+  if (u) { const m = MIEVEGI_CAMS.mirror(u); return m ? m + (m.includes('?') ? '&' : '?') + 't=' + Date.now() : null; }
   const cam = (ds.cameras || []).find(c => c && c.mac);
   if (cam) return `https://cam.mievegi.com/cam/plus/${cam.mac}.jpg?t=${Date.now()}`;
   return null;
