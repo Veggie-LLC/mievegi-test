@@ -57,7 +57,7 @@ rep('プライバシーポリシー</a>　<a href="https://www.instagram.com/mie
 if 'テスト版' in s.split('<script>')[0]:
     sys.exit('テスト版の表示が残っています')
 (out / 'camera.html').write_text(s)
-for f in ['japanese-holidays.min.js', 'stores.js', 'tags.js', 'cams.js', 'dev-firebase.js']:
+for f in ['japanese-holidays.min.js', 'stores.js', 'tags.js', 'cams.js']:
     shutil.copy(root / f, out / f)
 (out / 'img' / 'cam').mkdir(parents=True, exist_ok=True)
 for f in (root / 'img' / 'cam').iterdir():
