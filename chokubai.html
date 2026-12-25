@@ -1358,11 +1358,15 @@ function mievegiView() {
     document.querySelectorAll('[data-who]').forEach(x => x.classList.toggle('on', x === b));
     document.getElementById('whobox').innerHTML = `<div class="lp-whobox"><h3>${w[1]}</h3><ul>${w[2].map(t => `<li>${t}</li>`).join('')}</ul></div>`;
   }));
-  const form = document.getElementById('f');
+  const form = document.getElementById('f'), t0 = Date.now();
+  form.insertAdjacentHTML('beforeend', '<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>この欄は空のままにしてください<input name="mvcheck" tabindex="-1" autocomplete="off"></label></div>');
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const v = id => document.getElementById(id).value.trim();
     const er = document.getElementById('er'), ok = document.getElementById('ok'), bt = document.getElementById('send');
+    // 迷惑送信（機械が入れる意味のない英字）を止める：人には見えない欄が埋まっている・開いてすぐ送る・日本語がどこにも無い
+    if (form.querySelector('[name=mvcheck]').value || Date.now() - t0 < 4000) { er.textContent = '送れませんでした。少し待ってから、もう一度押してください。'; return; }
+    if (v('nm') && v('sh') && !/[ぁ-んァ-ヶ一-龠々]/.test(v('nm') + v('sh') + v('ad') + v('msg'))) { er.textContent = 'お名前か直売所の名前を、日本語で入れてください。'; return; }
     if (!v('nm') || !v('sh')) { er.textContent = 'お名前と直売所の名前を入れてください。'; return; }
     if (!v('ml')) { er.textContent = 'メールアドレスを入れてください。'; return; }
     if (v('ml') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('ml'))) { er.textContent = 'メールアドレスの形を確かめてください。'; return; }

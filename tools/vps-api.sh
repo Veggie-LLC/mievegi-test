@@ -222,6 +222,7 @@ class H(BaseHTTPRequestHandler):
         limit('apply', s.ip(), 8, 3600); limit('applyall', '', 200, 86400)
         o = {k: txt(d.get(k), n).strip() for k, n in (('name', 80), ('shop', 80), ('area', 120), ('qty', 30), ('model', 80), ('tel', 40), ('mail', 160), ('message', 2000))}
         if not o['name'] or not o['shop'] or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', o['mail']): raise No(400, 'need-fields')
+        if not re.search(r'[ぁ-んァ-ヶ一-龠々]', o['name'] + o['shop'] + o['area'] + re.sub(r'【[^】]*】', '', o['message'])): raise No(400, 'spam')   # 意味のない英字だけの迷惑送信
         wr('cameraApplications', secrets.token_hex(10), {**o, 'status': 'new', 'createdAt': {'$t': now()}}); return {}
     def POST_hit(s, q, d):   # 売場が見られた回数（だれが見たかは残さない）
         i = str(d.get('id') or '')

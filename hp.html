@@ -108,7 +108,7 @@ const PROD = q.get('src') === 'prod'; // 本番データを読むだけの見本
 const BUCKET = PROD ? 'veggielcc-production.appspot.com' : 'veggielcc-development.appspot.com';
 document.getElementById('testNote').textContent = PROD
   ? 'テスト版の見本です。本番のお店の情報と写真を読み取って表示しているだけで、何も書き換えません。'
-  : 'テスト版です。テスト用のデータベースの内容を表示しています。';
+  : 'テスト版です。';
 if (q.get('sample') === '1') document.getElementById('testNote').remove(); // 会社サイトに埋め込む見本
 if (['soil', 'sky'].includes(q.get('theme'))) document.documentElement.dataset.theme = q.get('theme');
 const esc = DEV.esc;
