@@ -193,32 +193,36 @@ def clean():
 def plus():
     """見えベジ＋の写真（約2.7MB）を小さくして置く。通信を抑えるため10分に1回、昼だけ"""
     if not 6 <= now().hour < 20: return
+    sys.path.insert(0, '/opt/mievegi')
+    from process import mosaic          # ほかの店と同じ、顔と頭のモザイク
+    import heads                        # 頭の検出が使えないときは、ここで止めて写真を出さない
     o = os.path.join(ROOT, 'plus'); os.makedirs(o, exist_ok=True); info = {}
     for m in PLUS:
         try:
             u = 'https://firebasestorage.googleapis.com/v0/b/veggielcc-production.appspot.com/o/cameras%2F' + m + '%2Flatest.png'
-            meta = json.load(urllib.request.urlopen(u, timeout=20)); info[m] = meta['updated']
+            meta = json.load(urllib.request.urlopen(u, timeout=20)); 
             f = os.path.join(o, m + '.jpg'); up = datetime.fromisoformat(meta['updated'].replace('Z', '+00:00')).timestamp()
-            if os.path.exists(f) and os.path.getmtime(f) >= up: continue
+            if os.path.exists(f) and os.path.getmtime(f) >= up: info[m] = meta['updated']; continue
             im = cv2.imdecode(np.frombuffer(urllib.request.urlopen(u + '?alt=media', timeout=60).read(), 'uint8'), 1); h, w = im.shape[:2]
+            mosaic(im); heads.mosaic_heads(im, '/opt/mievegi/pose.onnx')
             for s in SHOPS:      # 早送りの控え
                 lt = datetime.fromtimestamp(up, JST)
                 if s.get('plus') == m and START <= now().hour < END and lt.date() == now().date():
                     q = os.path.join(WORK, lt.strftime('%Y%m%d'), s['key'], lt.strftime('%H%M') + '.jpg'); os.makedirs(os.path.dirname(q), exist_ok=True)
                     cv2.imwrite(q, cv2.resize(im, (1600, 1200), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 86])
-            cv2.imwrite(f + '.tmp.jpg', cv2.resize(im, (TW, round(h * TW / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, TQ]); os.replace(f + '.tmp.jpg', f); os.utime(f, (up, up))
+            cv2.imwrite(f + '.tmp.jpg', cv2.resize(im, (TW, round(h * TW / w)), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, TQ]); os.replace(f + '.tmp.jpg', f); os.utime(f, (up, up)); info[m] = meta['updated']
         except Exception as e: print('plus', m, e); info.pop(m, None)
-    t = os.path.join(o, 'index.tmp'); json.dump(info, open(t, 'w')); os.replace(t, os.path.join(o, 'index.json'))
+    t = os.path.join(o, 'index.tmp'); json.dump(dict(info, mosaic=1), open(t, 'w')); os.replace(t, os.path.join(o, 'index.json'))
 if __name__ == '__main__':
     if 'build' in sys.argv: conf(False); build(); sys.exit()
-    if 'plus' in sys.argv: plus(); sys.exit()
+    if 'plus' in sys.argv: conf(False); plus(); sys.exit()
     last_g = last_p = 0; last_b = ''
     while True:
         try:
             t = now()
             if t.hour == 5: clean()
             if time.time() - last_g > 590: last_g = time.time(); conf(); grab()
-            if time.time() - last_p > 590: last_p = time.time(); plus()
+            if time.time() - last_p > 590: last_p = time.time(); subprocess.run([sys.executable, os.path.abspath(__file__), 'plus'], timeout=400)   # モザイクはメモリを使うので、その都度別に動かして終わらせる
             slot = '%02d%d' % (t.hour, t.minute // 30)
             if (t.hour, t.minute) >= (17, 40) and t.hour < 20 and slot != last_b: last_b = slot; build()
         except Exception as e: print('err', e, flush=True)
@@ -237,7 +241,7 @@ Nice=15
 [Install]
 WantedBy=multi-user.target
 EOF
-rm -f /var/www/mievegi/cam/plus/*.jpg
+rm -f /var/www/mievegi/cam/plus/* ; rm -rf /opt/mievegi/day/2*/adachi /opt/mievegi/day/2*/yamazaki
 cd /opt/mievegi && python3 -m py_compile day.py && timeout 200 python3 day.py plus; ls -la /var/www/mievegi/cam/plus
 systemctl daemon-reload && systemctl enable --now mievegi-day.service && systemctl restart mievegi-day.service
 sleep 15; systemctl is-active mievegi-day.service; find /opt/mievegi/day -name '*.jpg' 2>/dev/null | head; df -h / | tail -1

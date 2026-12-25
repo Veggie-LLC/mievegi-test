@@ -507,7 +507,8 @@ function cameraShotsRaw(ds, bust) {
       const online = isCameraOnline(cam.lastSeen);
       // 時間外 → 今までどおり「本日は終了しました」。営業時間内なのにカメラだけ止まっている → 「カメラ調整中」
       if (hours && !online) { shots.push({ live: false, maint: true }); continue; }
-      shots.push({ live: hours, closed: !hours, updated: hours ? Date.parse(cam.lastSeen) : null, src: hours ? storageUrl(`cameras/${cam.mac}/latest.png`, photoKey()) : storageUrl(CLOSED_IMG) });
+      const okm = hours && plusOk(cam.mac);   // モザイク済みの写真があるときだけ出す
+      shots.push({ live: okm, closed: !okm, updated: okm ? Date.parse(state.plus[cam.mac]) : null, src: okm ? storageUrl(`cameras/${cam.mac}/latest.png`, photoKey()) : storageUrl(CLOSED_IMG) });
     }
     return { kind: '見えベジ＋', shots };
   }
@@ -636,7 +637,7 @@ async function warmImgs() {
 const CAM = 'https://cam.mievegi.com/cam/', getJson = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
 // 見えベジ＋の小さい写真（サーバーで作ったものがあれば使う）と、早送りをしているお店
 const plusP = Promise.race([Promise.all([getJson(CAM + 'plus/index.json').then(j => { state.plus = j || {}; }), getJson(CAM + 'day-shops.json').then(j => { state.dayShops = j || []; })]), new Promise(r => setTimeout(r, 1500))]);
-const plusOk = mac => { const u = state.plus && state.plus[mac]; return u && Date.now() - Date.parse(u) < 40 * 6e4; };
+const plusOk = mac => { const u = state.plus && state.plus.mosaic && state.plus[mac]; return u && Date.now() - Date.parse(u) < 40 * 6e4; };
 const plusUrl = u => { const m = /cameras%2F(\w+)%2Flatest\.png/.exec(u || ''); return m && plusOk(m[1]) ? `${CAM}plus/${m[1]}.jpg?t=${photoKey()}` : ''; };
 const small = u => plusUrl(u) || (window.MIEVEGI_CAMS && MIEVEGI_CAMS.thumb ? MIEVEGI_CAMS.thumb(u) : u);
 const shotHtml = (s, sh, kind, i = 0) => sh.closed && s.photos && s.photos.length
@@ -959,7 +960,7 @@ async function mapView() {
 // お店のページ：まず小さい写真を出し、元の写真（高画質）が届いたら差し替える
 function sharpen(s, cs) {
   const box = document.querySelectorAll('#sl .shot');
-  cs.shots.forEach((x, i) => { const im = box[i] && box[i].querySelector('img'); if (!im || !x.live || !x.src || small(x.src) === x.src) return;
+  cs.shots.forEach((x, i) => { const im = box[i] && box[i].querySelector('img'); if (!im || !x.live || !x.src || small(x.src) === x.src || plusUrl(x.src)) return;
     const big = new Image(); big.onload = () => { if (im.isConnected) im.src = x.src; }; big.src = x.src; });
 }
 function storeView(s) {
