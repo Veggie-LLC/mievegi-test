@@ -870,10 +870,11 @@ function loadLeaflet() {
 async function loadAllDS() {
   if (allDS) return allDS;
   // 1日はこの端末に覚えておき、本番のデータベースを読む回数（費用）を減らす
-  try { const c = JSON.parse(localStorage.getItem('mvAllDS2') || 'null'); if (c && Date.now() - c.t < 864e5 && Array.isArray(c.d)) return (allDS = c.d); } catch (e) {}
-  const mine = await dataJson('map.json', 8000);
-  if (Array.isArray(mine) && mine.length > 1000) { allDS = mine.map(([id, name, cat, pref, city, addr, lat, lng]) => ({ id, name, cat, pref, city, addr, lat, lng }));
-    try { localStorage.removeItem('mvAllDS'); localStorage.setItem('mvAllDS2', JSON.stringify({ t: Date.now(), d: allDS })); } catch (e) {} return allDS; }
+  try { const c = JSON.parse(localStorage.getItem('mvAllDS3') || 'null'); if (c && Date.now() - c.t < 864e5 && Array.isArray(c.d)) return (allDS = c.d); } catch (e) {}
+  // geo.json は、位置の登録がなかった直売所を住所から調べたもの（最後の1は「おおよその位置」）
+  const [mine, geo] = await Promise.all([dataJson('map.json', 8000), fetch('geo.json').then(r => r.ok ? r.json() : []).catch(() => [])]);
+  if (Array.isArray(mine) && mine.length > 1000) { const has = new Set(mine.map(r => r[0])); allDS = mine.concat(geo.filter(r => !has.has(r[0]))).map(([id, name, cat, pref, city, addr, lat, lng, near]) => ({ id, name, cat, pref, city, addr, lat, lng, near }));
+    try { localStorage.removeItem('mvAllDS'); localStorage.setItem('mvAllDS3', JSON.stringify({ t: Date.now(), d: allDS })); } catch (e) {} return allDS; }
   const base = 'https://firestore.googleapis.com/v1/projects/veggielcc-production/databases/(default)/documents/convenience/directSalesMinimized/directSales?pageSize=50';
   const r = await fetch(base); if (!r.ok) throw new Error(r.status);
   const out = [];
@@ -907,6 +908,7 @@ async function mapView() {
     if (!html) { if (lg) lg.style.display = ''; return; } if (lg) lg.style.display = 'none';
     const c = document.createElement('div'); c.className = 'mapcard'; c.innerHTML = '<button type="button" class="x" aria-label="閉じる">✕</button>' + html; document.querySelector('.mapwrap').appendChild(c);
     c.querySelector('.x').onclick = () => show(''); };
+  const dirA = d => d.near ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${d.name} ${d.pref}${d.city}${d.addr}`)}` : dir(d.lat, d.lng);   // おおよその位置の店は、住所で案内する
   const dir = (lat, lng) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
   // カメラのある店（上に重ねる）
   const camLayer = L.layerGroup();
@@ -925,8 +927,8 @@ async function mapView() {
     for (const d of all) { if (camIds.has(d.id) || hidden.has(d.id)) continue;
       L.circleMarker([d.lat, d.lng], { renderer: touch, radius: 5, color: '#fff', weight: 1.5, fillColor: '#8a948c', fillOpacity: .9, mvId: d.id })
         .on('click', () => { show(`<b>${esc(d.name)}</b><small>${esc(d.pref)}${esc(d.city)}${esc(d.addr)}${d.cat ? '・' + esc(d.cat) : ''}</small>
-          <small>チョクバイGO！に登録された情報です。閉店などで、今と違う場合があります。見えベジのカメラはまだありません。</small>
-          <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod&from=map">お店の情報</a><a class="go" href="${dir(d.lat, d.lng)}" target="_blank" rel="noopener">道順</a></div>
+          <small>以前に登録された情報です。閉店などで、今と違う場合があります。見えベジのカメラはまだありません。${d.near ? '地図の点は、住所から出したおおよその位置です。' : ''}</small>
+          <div class="row"><a href="hp.html?id=${encodeURIComponent(d.id)}&src=prod&from=map">お店の情報</a><a class="go" href="${dirA(d)}" target="_blank" rel="noopener">道順</a></div>
           <button type="button" class="rep" data-rep="1">閉店している・情報が違うときは知らせる</button>`);
           const c = document.querySelector('.mapcard');
           c.querySelector('[data-rep]').onclick = () => reportForm(c, d); })
@@ -1183,13 +1185,13 @@ function profHtml(s, pf) {
   return (intro || face || maker || own ? `<section class="sec"><h2 class="edh">お店の紹介${ed('intro')}</h2>${head}
       ${own ? `<p style="margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px"><button type="button" class="edbtn sm" style="margin:0" data-ed="maker">✏️ お名前を${maker ? '直す' : '入れる'}</button><label class="edbtn sm" style="margin:0;display:inline-flex;align-items:center">📷 顔写真を${face ? '変える' : '入れる'}<input type="file" accept="image/*" data-face="1" hidden></label>${face ? '<button type="button" class="edbtn sm" style="margin:0" data-delface="1">顔写真を消す</button>' : ''}</p>` : ''}
       <p class="desc">${intro ? esc(intro) : '<span style="color:var(--sub)">まだ書かれていません。「✏️ 直す」から書けます。</span>'}</p>
-      ${own && !(pf && pf.intro) && s.description ? '<p class="note" style="margin:6px 0 0;padding:0">今はチョクバイGOで登録した紹介文を出しています。</p>' : ''}</section>` : '')
+      ${own && !(pf && pf.intro) && s.description ? '<p class="note" style="margin:6px 0 0;padding:0">今は前のサイトで登録した紹介文を出しています。</p>' : ''}</section>` : '')
     + (story || own ? `<section class="sec"><h2 class="edh">農家さんの話${when ? `<span style="font-size:13px;color:var(--sub);font-weight:700;margin-left:8px">${when}</span>` : ''}${ed('story')}</h2>
       ${story ? `${title ? `<p style="margin:0 0 6px;font-weight:700;font-size:17px">${esc(title)}</p>` : ''}<p class="desc">${esc(story)}</p>` : '<p class="note" style="margin:0;padding:0">最近の話はまだありません。「✏️ 直す」から書けます。書かなくても大丈夫です。書くと、トップの「直売所の紹介」にも並びます。</p>'}</section>` : '')
     + (own ? (() => { const sl = (pf && pf.slots) || [];
         return `<section class="sec"><h2>写真（${sl.length} / 10枚）</h2><p class="note" style="margin:0 0 8px;padding:0">写真を押すと、差し替え・表紙にする・消すができます。いちばん左が表紙です。</p><div class="pthumbs">${sl.map((x, i) => `<button type="button" data-ph="${x.id}" aria-label="写真${i + 1}を直す" style="position:relative"><img src="${esc(x.data)}" alt="" loading="lazy">${x.id === 'p0' ? '<span class="cover">表紙</span>' : ''}</button>`).join('')}
           ${sl.length < 10 ? `<label class="addph">＋<span>写真を追加</span><input type="file" accept="image/*" data-addph="1" hidden></label>` : ''}</div>
-          ${sl.length ? '' : (s.photos || []).length ? '<p class="note" style="margin:8px 0 0;padding:0">今はチョクバイGOで登録した写真を出しています。ここで追加すると、こちらの写真に切り替わります。</p>' : ''}</section>`; })()
+          ${sl.length ? '' : (s.photos || []).length ? '<p class="note" style="margin:8px 0 0;padding:0">今は前のサイトで登録した写真を出しています。ここで追加すると、こちらの写真に切り替わります。</p>' : ''}</section>`; })()
       : photos.length ? `<section class="sec"><h2>写真</h2><div class="pthumbs">${photos.map(u => `<button type="button" data-big="${esc(u)}" aria-label="写真を大きく見る"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : '')
     + (links.length || own ? `<section class="sec"><h2 class="edh">SNS・リンク${ed('links')}</h2>${links.length ? '' : '<p class="note" style="margin:0;padding:0">まだありません。</p>'}<div class="two" style="padding:0;grid-template-columns:1fr 1fr">${links.map(([u, t]) => `<a class="line" href="${esc(u)}" rel="noopener">${t}</a>`).join('')}</div></section>` : '');
 }
