@@ -671,7 +671,7 @@ function favHtml() { const ids = favs(), list = ids.map(id => state.stores.find(
   if (!list.length) return '';
   // 今LIVEの店を先頭に。LIVEの店があれば見出しに件数を出す
   const live = list.filter(isLiveNow), rest = list.filter(x => !isLiveNow(x));
-  return `<section class="favs"><h2><span class="favs-h"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 5 6.4 5c2 0 3.4 1.1 4.1 2.2l1.5 2 1.5-2C14.2 6.1 15.6 5 17.6 5c3.5 0 5.5 3.6 4 6.9C19.5 16.4 12 21 12 21z"/></svg></span>お気に入りの直売所${live.length ? `<span class="fav-live"><span class="dot">●</span> ${live.length}件が今LIVE</span>` : ''}</h2><div class="list">${live.concat(rest).map(card).join('')}</div></section>`; }
+  return `<section class="favs"><h2><span class="favs-h"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 5 6.4 5c2 0 3.4 1.1 4.1 2.2l1.5 2 1.5-2C14.2 6.1 15.6 5 17.6 5c3.5 0 5.5 3.6 4 6.9C19.5 16.4 12 21 12 21z"/></svg></span>お気に入り</h2><div class="list">${live.concat(rest).map(card).join('')}</div></section>`; }
 function onFav(b) { const id = b.dataset.fav, on = toggleFav(id);
   // 直売所のページ：その場で表示だけ変える。一覧：お気に入り欄に移すので描き直す
   if (location.hash.startsWith('#store-')) document.querySelectorAll('[data-fav]').forEach(x => { if (x.dataset.fav !== id) return; const big = x.classList.contains('big');
@@ -769,7 +769,7 @@ function nightHtml(where) {
   const farmer = fs.map(([id, o]) => { const s = state.stores.find(x => x.id === id), isNew = o.storyAt && Date.now() - Date.parse(o.storyAt) < 3 * 864e5;
     return `<a class="story" href="#store-${esc(id)}">${s.photos && s.photos[0] ? `<img src="${esc(photoUrl(s.photos[0]))}" alt="" loading="lazy">` : ''}
       <div>${isNew ? '<span class="when" style="background:#e0462c;color:#fff;margin:0 0 6px">新しい話</span>' : ''}<b>${esc(o.title || s.name)}</b><p>${esc(o.story)}</p><span class="when">${esc(s.name)}</span></div></a>`; }).join('');
-  return `<section class="night"><h2>直売所の紹介</h2>
+  return `<section class="night"><h2>お店の紹介</h2>
     <div class="stories">${farmer}${st.map(s => { const n = nextOpen(s); return `<a class="story" href="#store-${esc(s.id)}"><img src="${esc(photoUrl(s.photos[0]))}" alt="" loading="lazy">
       <div><b>${esc(s.name)}</b><p>${esc(s.description)}</p>${n ? `<span class="when">${esc(n.label)}見られます</span>` : ''}</div></a>`; }).join('')}</div></section>`;
 }
