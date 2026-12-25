@@ -218,7 +218,7 @@ function render({ ds, st, prof, tags }) {
     : open === true ? `<span class="chip">営業中 ${esc(hourText(ds.businessHours[todayKey()]))}</span>`
     : open === false ? '<span class="chip off">営業時間外</span>' : '';
   const place = `${ds.prefecture || ''}${ds.city || ''}`;
-  const all = ((prof && prof.photos && prof.photos.length ? prof.photos : ds.imageStoragePaths) || []).filter(Boolean).slice(0, 10).map(storageUrl);
+  const all = ((prof && prof.photos && prof.photos.length ? prof.photos : ds.imageStoragePaths) || []).filter(Boolean).filter(p => !PROD || !Object.keys(DPH).length || DPH[p] || /^(https?:|data:)/.test(p)).slice(0, 10).map(storageUrl);   // 元から失われている写真は出さない
   const face = prof && prof.face;
   const intro = (prof && prof.intro) || ds.description || '', story = (prof && prof.story) || '';
   const when = prof && prof.storyAt && prof.storyAt.toDate ? (d => `${d.getMonth() + 1}月${d.getDate()}日`)(prof.storyAt.toDate()) : '';
