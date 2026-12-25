@@ -93,7 +93,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const S = {
   stop:  { label: '止まっている', color: 'var(--red)', rank: 0 },
   part:  { label: '一部止まっている', color: 'var(--orange)', rank: 1 },
-  long:  { label: '長く止まっている1台あり', color: 'var(--orange)', rank: 2 },
+  long:  { label: '長く止まっているカメラあり', color: 'var(--orange)', rank: 2 },
   ok:    { label: '正常', color: 'var(--green)', rank: 4 },
   off:   { label: '時間外', color: 'var(--gray)', rank: 5 },
   unk:   { label: '確認できない', color: 'var(--blue)', rank: 3 }
