@@ -541,6 +541,8 @@ function cameraShotsRaw(ds, bust) {
     const live = updated ? (Date.now() - updated) <= STALE_MS : (state.status === undefined ? false : !state.status);
     const src = (window.MIEVEGI_CAMS ? MIEVEGI_CAMS.mirror(u) : u) + (u.includes('?') ? '&' : '?') + 't=' + photoKey();
     if (endImg.has(small(src))) { shots.push({ live: false, closed: true, src: photoUrl(CLOSED_IMG) }); continue; }
+    // 丸1日以上止まっているカメラの古い写真は出さず「調整中」にする
+    if (!live && updated && Date.now() - updated > 864e5) { shots.push({ live: false, maint: true }); continue; }
     shots.push({ live, updated, src });
   }
   return { kind: '見えベジ', shots };
@@ -978,16 +980,19 @@ function sharpen(s, cs) {
     const big = new Image(); big.onload = () => { if (im.isConnected) im.src = x.src; }; big.src = x.src; });
 }
 function storeView(s) {
-  const cs = cameraShots(s, state.bust);
+  const cs = cameraShots(s, state.bust); cs.shots.forEach((x, i) => { x.ci = i; });
+  // 一覧で押した売場がそのまま開くように、映っているカメラだけを出す（お店の方には全部見せる）
+  const nAll = cs.shots.length; if (!ownerKey(s.id) && cs.shots.some(x => x.live)) cs.shots = cs.shots.filter(x => x.live);
+  const nOff = nAll - cs.shots.length;
   const isHol = isHoliday(new Date()), today = new Date().getDay();
   const order = [['monday',1],['tuesday',2],['wednesday',3],['thursday',4],['friday',5],['saturday',6],['sunday',0]];
   const hp = s.url ? `<a class="line" href="${esc(s.url)}" rel="noopener">${/instagram\.com/.test(s.url) ? 'Instagram' : 'ホームページ'}</a>` : `<a class="line" href="#top">ほかの売場</a>`;
   app.innerHTML = `
   <div class="bar" style="padding:8px 16px"><a href="#top" style="min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:none">← 一覧へ</a></div>
   <div class="slides" id="sl" style="position:relative">${(sayOf(s.id) || {}).kind === 'sold' ? '<span class="stamp">完売御礼</span>' : ''}${cs.shots.map((sh, i) => shotHtml(s, sh, cs.kind, i)).join('')}</div>
-  ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${i + 1}</button>`).join('')}</div>` : ''}
+  ${cs.shots.length > 1 ? `<div class="dots">${cs.shots.map((_, i) => `<button data-shot="${i}">カメラ${(cs.shots[i].ci ?? i) + 1}</button>`).join('')}</div>` : ''}
   ${(() => { const v = state.day && state.day.items.find(x => x.id === s.id); return v ? `<section class="nt"><h2>今日の売場、早送り</h2><div class="dv">${dayVideo(v, state.day.date)}</div></section>` : ''; })()}
-  <p class="note">${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}${(state.dayShops || []).includes(s.id) ? '「今日の売場、早送り」のため、当日の写真だけを控え、翌朝に消します。' : '配信映像は保存していません。'}</p>
+  <p class="note">${nOff ? `ほかの${nOff}台のカメラは調整中です。` : ''}${cs.kind === '見えベジ＋' ? '映った人物はモザイク処理しています。' : ''}${(state.dayShops || []).includes(s.id) ? '「今日の売場、早送り」のため、当日の写真だけを控え、翌朝に消します。' : '配信映像は保存していません。'}</p>
   ${ownerKey(s.id) ? (() => { const n = (state.tags && state.tags[s.id] || []).length, K = MIEVEGI_TAGS.KINDS;
     return `<div class="tagpanel"><p class="tp-h">🏷 売場の札${n ? `<span>今日 ${n}枚 立てています</span>` : '<span>まだ立てていません</span>'}</p>
       <p class="tp-l">売場の画像の上に、お客さんに見える札を立てられます。日付が変わると自動で消えます。</p>
