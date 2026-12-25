@@ -1,55 +1,32 @@
 // 見えベジ：各カメラの「画像が最後に更新された時刻」を調べて status.json に書き出す。
-// 画像を読みに行く（HEAD）だけで、AWS（ラプラス側）やFirebaseには何も書き込まない。
+// お店の情報は自分のサーバーの写しから読み、写真は更新時刻を見るだけ。AWS（ラプラス側）には何も書き込まない。
 import fs from 'node:fs';
 import vm from 'node:vm';
-
-const PROJECT = 'veggielcc-production';
-const BUCKET = 'veggielcc-production.appspot.com';
-const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
-
-const ctx = { window: {} };
-vm.runInNewContext(fs.readFileSync(new URL('../stores.js', import.meta.url), 'utf8'), ctx);
-const ids = ctx.window.MIEVEGI_STORE_IDS || [];
-
-const val = x => { if (!x) return null; if ('stringValue' in x) return x.stringValue; if ('timestampValue' in x) return x.timestampValue;
+const CAM = 'https://cam.mievegi.com/cam/';
+const val = x => { if (!x) return null; for (const k of ['stringValue', 'timestampValue', 'booleanValue', 'doubleValue']) if (k in x) return x[k]; if ('integerValue' in x) return +x.integerValue;
   if ('arrayValue' in x) return (x.arrayValue.values || []).map(val);
-  if ('mapValue' in x) { const o = {}; for (const [k, y] of Object.entries(x.mapValue.fields || {})) o[k] = val(y); return o; } return null; };
-
-async function lastModified(url) {
-  try {
-    const r = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(15000) });
-    if (!r.ok) return null;
-    const h = r.headers.get('last-modified');
-    return h ? new Date(h).toISOString() : null;
-  } catch { return null; }
-}
-async function storageUpdated(path) {
-  try {
-    const r = await fetch(`https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(path)}`, { signal: AbortSignal.timeout(15000) });
-    if (!r.ok) return null;
-    return (await r.json()).updated || null;
-  } catch { return null; }
-}
-
-const res = await fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) });
-const rows = await res.json();
+  if ('mapValue' in x) return Object.fromEntries(Object.entries(x.mapValue.fields || {}).map(([k, y]) => [k, val(y)])); return null; };
+const json = async u => { for (let i = 0; ; i++) try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.json(); } catch (e) { if (i > 2) throw e; await new Promise(r => setTimeout(r, 3000)); } };
+const lastModified = async url => { for (let i = 0; i < 2; i++) try { const r = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(15000) }); const h = r.ok && r.headers.get('last-modified'); if (h) return new Date(h).toISOString(); } catch {} return null; };
+const live = await json(CAM + 'data/live.json'), site = await json(CAM + 'site/site.json').catch(() => ({}));
+// 今日の、カメラを見せる時間（店主さんが直した時間を優先）
+const ctx = { window: {} }; ctx.globalThis = ctx; vm.runInNewContext(fs.readFileSync(new URL('../japanese-holidays.min.js', import.meta.url), 'utf8'), ctx);
+const JH = ctx.JapaneseHolidays || ctx.window.JapaneseHolidays;
+const jst = new Date(Date.now() + 9 * 3600e3), d0 = new Date(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate());
+const day = JH && JH.isHoliday(d0) ? 'publicHoliday' : ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][jst.getUTCDay()];
+function hours(bh) { const b = (bh || {})[day] || {};
+  if (b.inputType === '3') return { closed: true };
+  if (b.inputType === '0' && b.dayHour && b.dayHour.start && b.dayHour.end) return { from: (b.showCamera && b.showCamera.start) || b.dayHour.start, to: b.dayHour.end };
+  return {}; }
 const out = { checkedAt: new Date().toISOString(), stores: {} };
-for (const r of rows) {
-  if (!r.found) continue;
-  const id = r.found.name.split('/').pop();
-  const f = r.found.fields || {};
-  const cams = (val(f.cameras) || []).filter(c => c && c.mac);
-  const shots = [];
-  if (cams.length) {
-    for (const c of cams) shots.push({ camera: c.mac, updated: c.lastSeen || await storageUpdated(`cameras/${c.mac}/latest.png`) });
-  } else {
-    const rv = val(f.realtimeview) || {};
-    for (const u of [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean))
-      shots.push({ url: u, updated: await lastModified(u) });
-  }
-  out.stores[id] = { name: val(f.name) || '', shots };
-}
+await Promise.all(live.rows.map(async r => {
+  const id = r.found.name.split('/').pop(), f = r.found.fields || {}, own = String((site.cams || {})[id] || '').split(',').map(x => x.trim()).filter(Boolean);
+  const cams = (val(f.cameras) || []).filter(c => c && c.mac), rv = val(f.realtimeview) || {}; let shots;
+  if (own.length) shots = await Promise.all(own.map(async n => ({ url: `${CAM}${n}/latest.jpg`, updated: await json(`${CAM}${n}/status.json`).then(j => new Date(j.updated).toISOString()).catch(() => null) })));
+  else if (cams.length) shots = cams.map(c => ({ camera: c.mac, updated: c.lastSeen || null }));
+  else shots = await Promise.all([rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean).map(async u => ({ url: u, updated: await lastModified(u) })));
+  out.stores[id] = { name: (val(f.name) || '').trim(), kind: own.length ? 'own' : cams.length ? 'plus' : 'sim', hours: hours((site.hours || {})[id] || val(f.businessHours)), shots };
+}));
 fs.mkdirSync('out', { recursive: true });
 fs.writeFileSync('out/status.json', JSON.stringify(out, null, 1));
 console.log(`checked ${Object.keys(out.stores).length} stores`);

@@ -1,7 +1,7 @@
 name: カメラの更新時刻を調べる
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -28,10 +28,14 @@ jobs:
           git add status.json
           git commit -qm "カメラの更新時刻"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" status
-      - name: 止まったカメラを知らせる（Issueを作る／直ったら閉じる）
+      - name: 止まったカメラを、運営にメールで知らせる
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node tools/alert.mjs
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+        run: |
+          if [ -n "$MAIL_PASS" ]; then npm i --no-save --no-audit --no-fund nodemailer@6 >/dev/null; fi
+          node tools/alert.mjs
       - name: 止まったカメラをお店にメールで知らせる（設定があるときだけ）
         env:
           GITHUB_TOKEN: ${{ github.token }}

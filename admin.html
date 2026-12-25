@@ -55,11 +55,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #e0462c;outline-offset:2p
 <script src="stores.js"></script>
 <script>
 {
-const PROJECT = 'veggielcc-production';
-const BUCKET = 'veggielcc-production.appspot.com';
-const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
-const STATUS_URL = 'https://raw.githubusercontent.com/Veggie-LLC/mievegi-test/status/status.json';
-const storageUrl = (p, b) => `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(p)}?alt=media${b ? '&t=' + b : ''}`;
+const CAM = 'https://cam.mievegi.com/cam/', LIVE_API = 'https://mievegi-api.pages.dev/';
+const getJson = u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
 const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const LIMIT = { sim: 60 * MIN, plus: 30 * MIN }; // これ以上更新がなければ「止まっている」
 
@@ -125,40 +122,31 @@ function judge(ds) {
 const state = { rows: [], filter: 'problem', checkedAt: null };
 
 async function load() {
-  const ids = window.MIEVEGI_STORE_IDS || [];
-  const [fsRes, stRes] = await Promise.all([
-    fetch(`${FS}:batchGet`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ documents: ids.map(id => `projects/${PROJECT}/databases/(default)/documents/directSales/${id}`) }) }).then(r => r.json()),
-    fetch(STATUS_URL + '?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)
-  ]);
-  state.checkedAt = stRes && stRes.checkedAt ? Date.parse(stRes.checkedAt) : null;
-  const rows = [];
-  for (const r of fsRes) {
-    if (!r.found) continue;
-    const id = r.found.name.split('/').pop(), f = r.found.fields || {}, o = {};
-    for (const [k, y] of Object.entries(f)) o[k] = val(y);
-    const plus = (o.cameras || []).filter(c => c && c.mac);
-    const ds = { id, name: o.name || id, city: o.city || '', businessHours: o.businessHours || null };
-    if (plus.length) {
-      ds.kind = 'plus';
-      ds.cams = plus.map(c => ({ img: storageUrl(`cameras/${c.mac}/latest.png`, Date.now()), updated: c.lastSeen ? Date.parse(c.lastSeen) : null }));
-    } else {
-      ds.kind = 'sim';
-      const rv = o.realtimeview || {}, st = stRes && stRes.stores[id];
-      ds.cams = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean).map(u => {
-        const rec = st && st.shots.find(x => x.url === u);
-        return { img: u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), updated: rec && rec.updated ? Date.parse(rec.updated) : null };
-      });
-    }
-    rows.push(judge(ds));
+  // お店の情報は自分のサーバーの写しから、写真の時刻はその場で調べる
+  const [live, site, plus, mirror] = await Promise.all([getJson(CAM + 'data/live.json'), getJson(CAM + 'site/site.json'), getJson(CAM + 'plus/index.json'), getJson(CAM + 'aws/index.json')]);
+  if (!live) throw new Error('お店の情報を読めませんでした');
+  const AWS = 'https://agricam-dev.s3.ap-northeast-1.amazonaws.com/', folders = new Set((mirror && mirror.folders) || []), rows = [], q = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+  const masked = u => { if (!u.startsWith(AWS)) return u; const p = u.slice(AWS.length).split('?')[0]; return folders.has(p.slice(0, p.lastIndexOf('/'))) ? CAM + 'aws/' + p : null; };   // モザイク済みの写しだけを出す
+  for (const r of live.rows) {
+    const id = r.found.name.split('/').pop(), o = {}; for (const [k, y] of Object.entries(r.found.fields || {})) o[k] = val(y);
+    const own = String(((site || {}).cams || {})[id] || '').split(',').map(x => x.trim()).filter(Boolean), pc = (o.cameras || []).filter(c => c && c.mac);
+    const ds = { id, name: o.name || id, city: o.city || '', businessHours: ((site || {}).hours || {})[id] || o.businessHours || null };
+    if (own.length) { ds.kind = 'own'; ds.cams = await Promise.all(own.map(async n => { const s = await getJson(CAM + n + '/status.json'); return { img: q(CAM + n + '/latest.jpg'), updated: s && s.updated ? Date.parse(s.updated) : null }; })); }
+    else if (pc.length) { ds.kind = 'plus'; ds.cams = pc.map(c => ({ img: plus && plus.mosaic && plus[c.mac] ? q(CAM + 'plus/' + c.mac + '.jpg') : null, updated: c.lastSeen ? Date.parse(c.lastSeen) : null })); }
+    else { const rv = o.realtimeview || {}; ds.kind = 'sim'; ds.cams = [rv.imagePath, rv.imagePath1, rv.imagePath2].map(u => (u || '').trim()).filter(Boolean).map(u => ({ url: u, img: masked(u) && q(masked(u)), updated: null })); }
+    rows.push(ds);
   }
-  state.rows = rows.sort((a, b) => S[a.st].rank - S[b.st].rank || a.name.localeCompare(b.name, 'ja'));
+  const urls = rows.flatMap(r => r.cams.map(c => c.url).filter(Boolean));
+  const tm = await fetch(LIVE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls }) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  state.checkedAt = tm ? Date.now() : null;
+  if (tm) for (const r of rows) for (const c of r.cams) if (c.url && tm.times[c.url]) c.updated = Date.parse(tm.times[c.url]);
+  state.rows = rows.map(judge).sort((a, b) => S[a.st].rank - S[b.st].rank || a.name.localeCompare(b.name, 'ja'));
 }
 
 function render() {
   const R = state.rows, c = k => R.filter(r => r.st === k).length;
   document.getElementById('when').textContent = state.checkedAt
-    ? `カメラの確認：${fmt(state.checkedAt)}（10分ごと）` : 'カメラの確認記録を読めませんでした';
+    ? `カメラの確認：${fmt(state.checkedAt)}` : 'カメラの時刻を読めませんでした';
   const shown = state.filter === 'problem' ? R.filter(r => S[r.st].rank <= 3) : R;
   const btn = (k, t) => `<button data-f="${k}" aria-pressed="${state.filter === k}">${t}</button>`;
   document.getElementById('app').innerHTML = `
@@ -177,15 +165,15 @@ function render() {
       <thead><tr><th>直売所</th><th>カメラ</th><th>状態</th><th>各カメラの最後の画像</th></tr></thead>
       <tbody>${shown.map(r => `<tr>
         <td class="name"><a href="./#store-${esc(r.id)}">${esc(r.name)}</a><br><span style="font-weight:400;font-size:13px;color:var(--sub)">${esc(r.city)}</span></td>
-        <td>${r.kind === 'plus' ? '見えベジ＋' : '見えベジ（SIM）'}<br><span style="font-size:13px;color:var(--sub)">${r.cams.length}台</span></td>
+        <td>${r.kind === 'plus' ? '見えベジ＋' : r.kind === 'own' ? '見えベジカム' : '見えベジ（SIM）'}<br><span style="font-size:13px;color:var(--sub)">${r.cams.length}台</span></td>
         <td><span class="badge" style="background:${S[r.st].color}">${S[r.st].label}</span></td>
-        <td><div class="cams">${r.cams.map((cm, i) => `<div class="cam"><img src="${esc(cm.img)}" alt="${esc(r.name)} カメラ${i + 1}" loading="lazy">
+        <td><div class="cams">${r.cams.map((cm, i) => `<div class="cam">${cm.img ? `<img src="${esc(cm.img)}" alt="${esc(r.name)} カメラ${i + 1}" loading="lazy">` : '<div style="aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:#eee;font-size:12px">写真なし</div>'}
           <p class="${cm.st === 'dead' || cm.st === 'stale' ? 'old' : ''}">カメラ${i + 1}：${cm.updated ? `${fmt(cm.updated)}（${ago(cm.updated)}）` : '不明'}</p></div>`).join('')}</div></td>
       </tr>`).join('')}</tbody></table></div>` : '<p class="empty">気になる店はありません。</p>'}
   </section>
   <section>
-    <h2>このあと追加するもの</h2>
-    <p class="hint" style="margin:0">直売所からの報告の一覧、掲載のオン・オフ、契約メモ。書き込みが必要なので、ログインの仕組みと一緒にテスト用のデータベースで作ります。</p>
+    <h2>止まったときのお知らせ</h2>
+    <p class="hint" style="margin:0">お店が開いて3時間たっても新しい写真が来ないと、info@veggiejapan.com にメールが届きます。お店に送るLINEの文面も入っています。直ったときも届きます。</p>
   </section>`;
 }
 
