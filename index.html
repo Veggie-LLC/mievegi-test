@@ -955,6 +955,12 @@ async function mapView() {
   };
 }
 
+// お店のページ：まず小さい写真を出し、元の写真（高画質）が届いたら差し替える
+function sharpen(s, cs) {
+  const box = document.querySelectorAll('#sl .shot');
+  cs.shots.forEach((x, i) => { const im = box[i] && box[i].querySelector('img'); if (!im || !x.live || !x.src || small(x.src) === x.src) return;
+    const big = new Image(); big.onload = () => { if (im.isConnected) im.src = x.src; }; big.src = x.src; });
+}
 function storeView(s) {
   const cs = cameraShots(s, state.bust);
   const isHol = isHoliday(new Date()), today = new Date().getDay();
@@ -986,7 +992,7 @@ function storeView(s) {
   <section class="sec"><h2>場所</h2><p style="margin:0">${esc(s.address)}</p></section>
   <div class="box" style="background:none;border:1px dashed var(--line);margin-bottom:24px">この売場カメラは「見えベジ」です。あなたの直売所にも置けます。<br><a href="chokubai.html" style="font-weight:700">直売所の方へ →</a></div>
   <div class="two" style="grid-template-columns:1fr;margin-top:-8px;margin-bottom:24px"><button type="button" class="line" data-share="${esc(s.id)}" style="font:inherit;font-weight:700;cursor:pointer;background:none">このお店を友だちに教える</button></div>`;
-  watchDay();
+  watchDay(); sharpen(s, cs);
   window.scrollTo(0, 0);
   // 直売所の方が専用ページで書いた話・写真・リンク（テスト用データベース）があれば差し替える
   loadProf(s.id).then(pf => { const el = document.getElementById('prof'); if (pf && el && location.hash === '#store-' + s.id) el.innerHTML = profHtml(s, pf); }).catch(() => {});
