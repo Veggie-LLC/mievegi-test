@@ -115,7 +115,7 @@ def build():
     d = now().strftime('%Y%m%d'); items = []; os.makedirs(OUT, exist_ok=True)
     for s in SHOPS:
         fs = sorted(glob.glob(os.path.join(WORK, d, s['key'], '*.jpg'))); K = pick(fs, s.get('crop', [0, 0, 1]), [f for f in s.get('floor', []) if len(f) == 4])
-        if len(K) < 10: print(s['key'], '枚数不足', len(K)); continue
+        if len(K) < 8: print(s['key'], '枚数不足', len(K)); continue
         # 色を少しはっきりさせる（全部の写真に同じ直し方をする）
         lo, hi = np.percentile(np.stack([k[1][::12, ::12] for k in K]), [1, 98.5]); lut = np.clip((np.arange(256) - lo) / max(60, hi - lo) * 248, 0, 255).astype('uint8')
         for k in K: cv2.LUT(k[1], lut, k[1])
