@@ -177,7 +177,10 @@ const linkUrl = key => 'https://mievegi.com/owner.html#k=' + key;
 async function loadCamStores() { try { const j = await (await fetch('https://cam.mievegi.com/cam/data/live.json', { cache: 'no-cache' })).json(); S.camStores = j.rows.map(r => ({ id: r.found.name.split('/').pop(), name: ((r.found.fields.name || {}).stringValue || '').trim() })).sort((a, b) => a.name.localeCompare(b.name, 'ja')); } catch (e) {} }
 const linkOf = id => S.links.find(l => l.active && l.directSaleId === id);
 /* カメラが止まったときの自動メールの送り先 */
-const mailShops = () => { const m = new Map((S.camStores || []).map(s => [s.id, s.name])); for (const id of [...Object.keys(S.cams), ...S.stores.filter(d => d.mine).map(d => d.id)]) if (!m.has(id)) m.set(id, (S.stores.find(d => d.id === id) || {}).name || id); return [...m].map(([id, name]) => ({ id, name })); };
+const mailShops = () => { const m = new Map((S.camStores || []).map(s => [s.id, s.name])); for (const id of [...Object.keys(S.cams), ...S.stores.filter(d => d.mine).map(d => d.id)]) if (!m.has(id)) m.set(id, (S.stores.find(d => d.id === id) || {}).name || id); 
+  // 見本のお店と、非公開で送り先もないお店は出さない
+  const off = id => id === '2a9rnQ2yOG6uypxIOwax' || (!S.mails[id] && S.stores.some(d => d.id === id && d.mine && !d.pub));
+  return [...m].filter(([id]) => !off(id)).map(([id, name]) => ({ id, name })); };
 const nameKey = x => String(x || '').replace(/[\s　（）()｜|]|直売所/g, '');
 function mailSec() { if (!S.mails) return '';
   const all = mailShops(), none = all.filter(s => !S.mails[s.id]);
