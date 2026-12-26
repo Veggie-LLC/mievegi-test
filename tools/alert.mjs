@@ -1,5 +1,5 @@
 // 見えベジ：カメラが止まったら、運営（info@veggiejapan.com）に日本語のメールで知らせる
-// ・お店が開いて3時間たっても新しい写真が来ないカメラを「止まった」とみなす（休みの日・開店前は数えない）
+// ・お店には notify-owner.mjs が自動でメールする。運営に知らせるのは、3日たっても直らないカメラだけ
 // ・新しく止まったとき、直ったときに1通ずつ。止まったままのカメラは、月曜の朝にまとめて1通
 // ・同じ停止で何通も送らないための印は、GitHub の Issue に持つ（店名とカメラ番号だけ）
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ export function judge(status, now) {
     const from = toMin(s.hours && s.hours.from) ?? 9 * 60, to = toMin(s.hours && s.hours.to) ?? 17 * 60, open = !(s.hours && s.hours.closed) && p.min >= from + WAIT_H * 60 && p.min <= to;
     s.shots.forEach((sh, i) => { const t = sh.updated ? Date.parse(sh.updated) : null; if (!t) return;
       const age = now - t, title = `${TITLE}${s.name} カメラ${i + 1}`, x = { id, title, name: s.name, n: i + 1, many: s.shots.length, kind: s.kind, last: t, days: Math.floor(age / 864e5), others: s.shots.filter((o, j) => j !== i && o.updated && now - Date.parse(o.updated) < WAIT_H * H).length };
-      if (age < WAIT_H * H) alive.add(title); else if ((open && age > WAIT_H * H) || age > 72 * H) dead.push(x); }); }
+      if (age < WAIT_H * H) alive.add(title); else if (age > 72 * H) dead.push(x); }); }
   return { dead, alive, p };
 }
 export function lineText(d) {
@@ -25,7 +25,7 @@ export function lineText(d) {
 const row = d => `■ ${d.name}　${d.many > 1 ? `カメラ${d.n}（${d.many}台のうち）` : 'カメラ'}\n　最後の写真：${jst(d.last)}${d.days ? `（${d.days}日前）` : ''}\n　お客さんには：${d.others ? 'ほかのカメラの売場が見えています' : '売場がまったく見えません'}`;
 export function mails({ fresh, back, dead, weekly }) {
   const out = [], foot = '\n\n管理画面（カメラの稼働）\nhttps://veggie-llc.github.io/mievegi-test/admin.html\n\n※見えベジが自動で送っています。';
-  if (fresh.length) out.push({ subject: `【見えベジ】カメラが止まりました：${fresh[0].name}${fresh.length > 1 ? ` ほか${fresh.length - 1}台` : ''}`,
+  if (fresh.length) out.push({ subject: `【見えベジ】3日たっても直らないカメラ：${fresh[0].name}${fresh.length > 1 ? ` ほか${fresh.length - 1}台` : ''}`,
     text: `カメラから写真が届いていません。\n\n${fresh.map(d => `${row(d)}\n\n　▼お店に送る文面（メールでもLINEでも、そのまま貼れます）\n${lineText(d).split('\n').map(x => '　' + x).join('\n')}`).join('\n\n')}${foot}` });
   if (back.length) out.push({ subject: `【見えベジ】カメラが直りました：${back[0]}${back.length > 1 ? ` ほか${back.length - 1}台` : ''}`, text: `また写真が届くようになりました。\n\n${back.map(x => '■ ' + x).join('\n')}${foot}` });
   if (weekly && dead.length) { const a = dead.filter(d => d.days < LONG_D), b = dead.filter(d => d.days >= LONG_D);

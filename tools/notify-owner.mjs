@@ -1,70 +1,70 @@
-// 見えベジ：カメラが止まったら、そのお店にメールで知らせる（直ったらもう一度知らせる）
-// ・昼間（10〜17時）に、3時間以上画像が届いていないカメラ → お店にメール1通（運営にもBCC）
-// ・前の日から止まっているカメラ（24時間以上）は、もう知らせたか運営が把握している扱いで送らない
+// 見えベジ：カメラが止まったら、そのお店に自動でメールする（写真が戻ったら「直りました」と知らせる）
+// ・お店が開いて3時間たっても写真が来ないカメラが対象（休みの日・開店前は数えない）。閉店後は、閉店の3時間前から来ていないものを数える
+// ・送るのは朝8時〜夜8時だけ。同じ停止では1回だけ。4日より前から止まっているカメラには送らない
 // ・同じ停止で何通も送らないように、「送った」印を GitHub の Issue（店名だけ・メールアドレスは書かない）で持つ
-// 使うには GitHub の Secrets に3つ入れる（入っていなければ何もしない）：
-//   MAIL_USER     送信に使う Gmail（例 info@veggiejapan.com）
-//   MAIL_PASS     その Gmail の「アプリ パスワード」
-//   OWNER_EMAILS  お店のメール {"直売所のID":"mail@example.com", ...}
+// ・運営には写しを送らない（3日たっても直らないカメラだけ、見張りが運営に知らせる）
+// GitHub の Secrets：MAIL_USER（送信元）／MAIL_PASS（アプリ パスワード）／OWNER_EMAILS {"直売所のID":"mail@example.com", ...}
 import fs from 'node:fs';
-
-const STOP_H = 3, FORGET_H = 24, FROM_H = 10, TO_H = 17;
-const TITLE = '【お店に通知済み】';
-const { MAIL_USER, MAIL_PASS, OWNER_EMAILS, GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token } = process.env;
-if (!MAIL_USER || !MAIL_PASS || !OWNER_EMAILS) { console.log('メール設定がないので送りません'); process.exit(0); }
-let emails; try { emails = JSON.parse(OWNER_EMAILS); } catch { console.log('OWNER_EMAILS が読めません'); process.exit(0); }
-
-const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${repo}${path}`, {
-  ...opt, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }
-}).then(async r => { if (!r.ok) throw new Error(`${r.status} ${await r.text()}`); return r.status === 204 ? null : r.json(); });
-
-const { default: nodemailer } = await import('nodemailer');
-const mail = nodemailer.createTransport({ service: 'gmail', auth: { user: MAIL_USER, pass: MAIL_PASS } });
-const send = (to, subject, text) => mail.sendMail({ from: `見えベジ <${MAIL_USER}>`, to, bcc: MAIL_USER, subject, text });
-
-const status = JSON.parse(fs.readFileSync('out/status.json', 'utf8'));
-const now = Date.now();
-const hourJst = +new Date(now).toLocaleString('en-US', { timeZone: 'Asia/Tokyo', hour: 'numeric', hour12: false });
+import { pathToFileURL } from 'node:url';
+export const TITLE = '【お店に通知済み】';
+const H = 3600e3, STOP_H = 3, FORGET_H = 96, FROM_H = 8, TO_H = 20;
 const jst = t => new Date(t).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-const daytime = hourJst >= FROM_H && hourJst < TO_H;
-
-const stopped = new Map(), running = new Set();
-for (const [id, s] of Object.entries(status.stores)) {
-  if (!emails[id]) continue;
-  s.shots.forEach((sh, i) => {
-    const t = sh.updated ? Date.parse(sh.updated) : null; if (!t) return;
-    const key = `${TITLE}${s.name} カメラ${i + 1}`, age = now - t;
-    if (age < 30 * 60e3) running.add(key);
-    else if (age > STOP_H * 3600e3 && age < FORGET_H * 3600e3) stopped.set(key, { id, name: s.name, n: i + 1, many: s.shots.length > 1, last: t });
-  });
-}
-
-const open = (await api(`/issues?state=open&per_page=100`)).filter(x => !x.pull_request && x.title.startsWith(TITLE));
-const openTitles = new Set(open.map(x => x.title));
-
-if (daytime) for (const [title, d] of stopped) {
-  if (openTitles.has(title)) continue;
-  const cam = d.many ? `カメラ${d.n}` : 'カメラ';
-  await send(emails[d.id], `【見えベジ】${d.name}の${cam}から画像が届いていません`,
-    `${d.name} ご担当者さま\n\nいつも見えベジをご利用いただき、ありがとうございます。\n\n` +
-    `${cam}から、${jst(d.last)} 以降、売場の画像が届いていません。\n` +
-    `お手数ですが、カメラの電源プラグが抜けていないか、ご確認をお願いします。\n` +
-    `プラグを一度抜いて、10秒ほど待ってから挿し直すと直ることが多いです。\n\n` +
-    `画像がまた届くようになったら、こちらから自動でお知らせします。\n` +
-    `直らないときは、このメールに返信してください。\n\n見えベジ（Veggie株式会社）\n※このメールは自動で送っています。`);
-  await api('/issues', { method: 'POST', body: JSON.stringify({ title, body: `${d.name} の${cam}が止まったので、お店にメールで知らせました（最後の画像：${jst(d.last)}）。直ったら自動で閉じます。` }) });
-  console.log('notified', title);
-}
-
-for (const x of open) {
-  if (!running.has(x.title)) continue;
-  const d = Object.entries(status.stores).find(([, s]) => x.title.startsWith(`${TITLE}${s.name} `));
-  if (d && emails[d[0]]) {
-    await send(emails[d[0]], `【見えベジ】${d[1].name}のカメラが直りました`,
-      `${d[1].name} ご担当者さま\n\nカメラから、また売場の画像が届くようになりました。ご確認ありがとうございました。\n\n見えベジ（Veggie株式会社）\n※このメールは自動で送っています。`);
+const toMin = s => { const m = /^(\d{1,2}):(\d\d)$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const norm = t => t.replace(/\s+/g, ' ').trim();
+const foot = '\n\n見えベジ（Veggie株式会社）\n※このメールは自動で送っています。';
+const camName = (n, many) => many ? `カメラ${n}` : 'カメラ';
+export const sendable = now => { const h = new Date(now + 9 * H).getUTCHours(); return h >= FROM_H && h < TO_H; };
+export function findStopped(status, now) {
+  const d = new Date(now + 9 * H), min = d.getUTCHours() * 60 + d.getUTCMinutes(), out = [];
+  for (const [id, s] of Object.entries(status.stores)) {
+    const h = s.hours || {}; if (h.closed) continue;
+    const from = toMin(h.from) ?? 540, to = toMin(h.to) ?? 1020, at = Math.min(min, to); if (at < from + STOP_H * 60) continue;
+    const limit = now - (min - at) * 60e3 - STOP_H * H;
+    const cams = s.shots.map((x, i) => ({ n: i + 1, last: x.updated ? Date.parse(x.updated) : null, title: norm(`${TITLE}${s.name} カメラ${i + 1}`) })).filter(c => c.last && c.last < limit && now - c.last < FORGET_H * H);
+    if (cams.length) out.push({ id, name: s.name.trim(), many: s.shots.length > 1, cams });
   }
-  await api(`/issues/${x.number}/comments`, { method: 'POST', body: JSON.stringify({ body: '画像がまた届くようになったので、お店に「直りました」と知らせて閉じます。' }) });
-  await api(`/issues/${x.number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
-  console.log('recovered', x.title);
+  return out;
 }
-console.log(`daytime=${daytime} stopped=${stopped.size}`);
+export function stopMail(d) {
+  const names = d.cams.map(c => camName(c.n, d.many)).join('・');
+  return { subject: `【見えベジ】${names}から写真が届いていません`,
+    text: `${d.name} 様\n\nいつもお世話になっております。見えベジです。\n売場の${names}から、${jst(Math.max(...d.cams.map(c => c.last)))}を最後に写真が届いていません。\n\nお手すきのときに、カメラの電源プラグを抜いて、10秒ほど待って挿し直してください。\n写真が戻ったら、自動でお知らせします。お返事はいりません。\n\nお休みなどで電源を切っているときは、そのままで大丈夫です。\n挿し直しても直らないときだけ、このメールにお返事ください。${foot}` };
+}
+export function backMail(d) {
+  const names = d.cams.map(c => camName(c.n, d.many)).join('・');
+  return { subject: `【見えベジ】${names}が直りました`, text: `${d.name} 様\n\n見えベジです。\n${names}から、また写真が届くようになりました。\nご対応ありがとうございました。${foot}` };
+}
+async function main() {
+  const { MAIL_USER, MAIL_PASS, OWNER_EMAILS, GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token } = process.env, now = +process.env.NOW || Date.now();
+  if (!MAIL_USER || !MAIL_PASS || !OWNER_EMAILS) return console.log('メール設定がないので送りません');
+  let emails; try { emails = JSON.parse(OWNER_EMAILS); } catch { return console.log('OWNER_EMAILS が読めません'); }
+  if (!sendable(now)) return console.log('夜なので送りません');
+  const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${repo}${path}`, { ...opt, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } })
+    .then(async r => { if (!r.ok) throw new Error(`${r.status} ${await r.text()}`); return r.status === 204 ? null : r.json(); });
+  const { default: nodemailer } = await import('nodemailer');
+  const mail = nodemailer.createTransport({ service: 'gmail', auth: { user: MAIL_USER, pass: MAIL_PASS } });
+  const send = (id, m) => mail.sendMail({ from: `見えベジ <${MAIL_USER}>`, to: emails[id], ...m });
+  const status = JSON.parse(fs.readFileSync('out/status.json', 'utf8'));
+  const open = (await api('/issues?state=open&per_page=100')).filter(x => !x.pull_request && x.title.startsWith(TITLE)), marks = new Map(open.map(x => [norm(x.title), x]));
+  let ng = 0;
+  for (const d of findStopped(status, now)) {
+    d.cams = d.cams.filter(c => !marks.has(c.title)); if (!d.cams.length) continue;
+    if (!emails[d.id]) { console.log('メール未登録', d.name); continue; }
+    try {
+      await send(d.id, stopMail(d));
+      for (const c of d.cams) await api('/issues', { method: 'POST', body: JSON.stringify({ title: c.title, body: `お店に自動でメールしました（最後の写真：${jst(c.last)}）。直ったら自動で閉じます。` }) });
+      console.log('notified', d.name);
+    } catch (e) { ng++; console.log('送れませんでした', d.name, e.code || e.message); }
+  }
+  for (const [id, s] of Object.entries(status.stores)) {
+    const cams = s.shots.map((x, i) => ({ n: i + 1, last: x.updated ? Date.parse(x.updated) : 0, mark: marks.get(norm(`${TITLE}${s.name} カメラ${i + 1}`)) })).filter(c => c.mark && c.last > Date.parse(c.mark.created_at));
+    if (!cams.length) continue;
+    try {
+      if (emails[id]) await send(id, backMail({ name: s.name.trim(), many: s.shots.length > 1, cams }));
+      for (const c of cams) await api(`/issues/${c.mark.number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
+      console.log('recovered', s.name);
+    } catch (e) { ng++; console.log('送れませんでした', s.name, e.code || e.message); }
+  }
+  if (ng) process.exitCode = 1;
+}
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await main();
