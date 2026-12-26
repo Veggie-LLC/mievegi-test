@@ -90,14 +90,14 @@ def once(now=None, first=False):
         a = (now - c['last']) / 3600; k = K(c)
         if a < WAIT:
             if k in s['cam']: back.append((k, label(c)))
-        elif k not in s['cam'] and ((c['open'] and a > WAIT) or a > MAXH): fresh.append(c)
+        elif k not in s['cam'] and a > MAXH: fresh.append(c)      # お店には notify-owner.mjs が自動でメールする。運営に知らせるのは3日直らないときだけ
     down = set(s['cam']) | {K(c) for c in fresh}      # 夜は写真が止まるので、時刻ではなく「止まったカメラかどうか」で数える
     oth = {c['id']: sum(1 for d in L if d['id'] == c['id'] and d['last'] and K(d) not in down) for c in L}
     line = lambda c: '■ %s\n最後の写真：%s\nお客さんには：%s' % (label(c), jd(c['last']), 'ほかのカメラの売場が見えています' if oth[c['id']] else '売場がまったく見えません')
     if first:      # 始めたとき：今止まっているカメラを1通にまとめる
         if send('カメラの見張りを始めました', '10分ごとに、カメラとサーバーの調子を見ます。\n\n今止まっているカメラ：%d台\n\n%s' % (len(fresh), '\n\n'.join(map(line, fresh)) or 'ありません')): s['cam'].update({K(c): now for c in fresh})
     else:
-        if fresh and send('カメラが止まりました：' + label(fresh[0]) + ('' if len(fresh) < 2 else ' ほか%d台' % (len(fresh) - 1)), '\n\n'.join(line(c) + '\n\n▼お店に送る文面（そのまま貼れます）\n' + ask(c) for c in fresh)): s['cam'].update({K(c): now for c in fresh})
+        if fresh and send('3日たっても直らないカメラ：' + label(fresh[0]) + ('' if len(fresh) < 2 else ' ほか%d台' % (len(fresh) - 1)), '\n\n'.join(line(c) + '\n\n▼お店に送る文面（そのまま貼れます）\n' + ask(c) for c in fresh)): s['cam'].update({K(c): now for c in fresh})
         if back and send('カメラが直りました：' + back[0][1] + ('' if len(back) < 2 else ' ほか%d台' % (len(back) - 1)), 'また写真が届くようになりました。\n\n' + '\n'.join('■ ' + b for _, b in back)):
             for k, _ in back: s['cam'].pop(k, None)
         w = x.strftime('%G-%V'); dead = [c for c in L if K(c) in s['cam'] and c['last']]
