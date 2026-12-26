@@ -77,7 +77,7 @@ def send(sub, text):
             {'Content-Type': 'application/json', 'Accept': 'application/json', 'Origin': 'https://mievegi.com', 'Referer': 'https://mievegi.com/', 'User-Agent': 'Mozilla/5.0'})
         j = json.loads(urllib.request.urlopen(r, timeout=30).read()); ok = str(j.get('success')).lower() == 'true'; print('mail', sub, ok, '' if ok else j.get('message'), flush=True); return ok
     except Exception as e: print('mail NG', sub, type(e).__name__, e, flush=True); return False
-def ask(c): return 'いつもお世話になっております。見えベジの阿部です。\n売場の%sから、%sを最後に写真が届いていません。\nお手すきのときに、カメラの電源プラグを抜いて、10秒ほど待って挿し直していただけますでしょうか。\n終わりましたら、「挿しました」とだけお返事ください。写真が届いたか、こちらで確認します。\nお手数をおかけしますが、よろしくお願いいたします。' % ('カメラ%d' % c['n'] if c['many'] > 1 else 'カメラ', jd(c['last']))
+def ask(c): return 'いつもお世話になっております。見えベジです。\n売場の%sから、%sを最後に写真が届いていません。\nお手すきのときに、カメラの電源プラグを抜いて、10秒ほど待って挿し直していただけますでしょうか。\n終わりましたら、「挿しました」とだけお返事ください。写真が届いたか、こちらで確認します。\nお手数をおかけしますが、よろしくお願いいたします。' % ('カメラ%d' % c['n'] if c['many'] > 1 else 'カメラ', jd(c['last']))
 def label(c): return c['name'] + (' カメラ%d' % c['n'] if c['many'] > 1 else '')
 def once(now=None, first=False):
     now = now or time.time(); s = rd(ST, {}) or {}; s.setdefault('cam', {}); s.setdefault('sys', {}); x = datetime.fromtimestamp(now, JST)
