@@ -84,7 +84,7 @@ def shelf(im, c):
     h, w = im.shape[:2]; x, y, k = c; cw = min(w, k * h * 4 / 3); cx = min(max((x + k / 2) * w, cw / 2), w - cw / 2)   # 横長の写真でも縦横の比を変えない
     im = im[int(y * h):int((y + k) * h), int(cx - cw / 2):int(cx + cw / 2)]
     return cv2.resize(im, SIZE, interpolation=cv2.INTER_CUBIC)
-def pick(files, crop):
+def pick(files, crop, floor=()):
     """暗い写真・急に別物になった写真・一瞬だけ何か（人）が大きく写った写真を外す"""
     A = []
     for f in files:
@@ -94,6 +94,13 @@ def pick(files, crop):
     if len(A) < 6: return []
     med = np.median(np.stack([a[2] for a in A]), 0)
     A = [a for a in A if np.abs(a[2] - med).mean() < 42]
+    # 床が見える場所（day.json の floor。切り抜いた中での [左,上,幅,高さ]）に、いつもと違うもの＝人がいる写真は使わない
+    for x, y, w, h in floor:
+        c = lambda a: (a[2] - a[2].mean())[int(y * 180):int((y + h) * 180), int(x * 240):int((x + w) * 240)]
+        m = np.median(np.stack([c(a) for a in A]), 0); n = [float((np.abs(c(a) - m) > 20).mean()) for a in A]
+        if '-v' in sys.argv: print('床', [(os.path.basename(a[0])[:4], round(q, 2)) for a, q in zip(A, n)])
+        A = [a for a, q in zip(A, n) if q < .06]
+        if len(A) < 6: return []
     keep = []
     for k, a in enumerate(A):
         nb = [A[j][2] for j in range(max(0, k - 2), min(len(A), k + 3)) if j != k]
@@ -107,7 +114,7 @@ def pick(files, crop):
 def build():
     d = now().strftime('%Y%m%d'); items = []; os.makedirs(OUT, exist_ok=True)
     for s in SHOPS:
-        fs = sorted(glob.glob(os.path.join(WORK, d, s['key'], '*.jpg'))); K = pick(fs, s.get('crop', [0, 0, 1]))
+        fs = sorted(glob.glob(os.path.join(WORK, d, s['key'], '*.jpg'))); K = pick(fs, s.get('crop', [0, 0, 1]), [f for f in s.get('floor', []) if len(f) == 4])
         if len(K) < 10: print(s['key'], '枚数不足', len(K)); continue
         # 色を少しはっきりさせる（全部の写真に同じ直し方をする）
         lo, hi = np.percentile(np.stack([k[1][::12, ::12] for k in K]), [1, 98.5]); lut = np.clip((np.arange(256) - lo) / max(60, hi - lo) * 248, 0, 255).astype('uint8')
