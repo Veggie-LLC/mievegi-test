@@ -623,23 +623,32 @@ const km = (a, b) => { const r = x => x*Math.PI/180, R = 6371; const dl = r(b.la
   const x = Math.sin(dl/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
 const isLiveNow = s => cameraShots(s, state.bust).shots.some(x => x.live);
 // 暗くて売場が見えない写真の店は、一覧の後ろに回し、大きな写真には使わない
-const darkImg = new Map(), endImg = new Set();
+const darkImg = new Map(), lum = new Map(), endImg = new Set();
 // カメラ側から届く「本日は終了致しました。」の絵の特徴（これが届いている店はLIVEにしない）
 const END_SIG = 'e9ebede5d3c5d3dae0d6d2cfc4c0c6c7e8ebecdebdd0d6dde0babcb2b0bab6bde8ebedd9c1cbcfd8d8cad0bbadb9bfbee8eaeac0b6b6c1ccbeb9cecda8b3b7b8e7e9dbd3cfbdd3dcc6bfc9c8bdb7bdb6e7eadcd5c2958e9fa6a7bfcdd6c2afb0ece5dedfc78bb299b1afabbbc6b9b1aae2dcc9e6e7d1dacccfc2aeadc0baadace4cfb3bfbacfd5d1c0c9adbbc3cbb5afaca5b4b6cecac2c0b3bcd6d4dec2b0b6aba8afb1c4c5c2c7c5c3cbd0d3bdb7afacaab4b3b7c6cac5c6c0cad0c3aeb0b3'.match(/../g).map(x => parseInt(x, 16));
 async function checkDark() {
-  const h = new Date().getHours(); if (h >= 8 && h < 16) return;
+  const h = new Date().getHours(); if (h >= 8 && h < 15) return;
   const urls = [...new Set(state.stores.filter(s => !s.cameras || !s.cameras.length).flatMap(s => cameraShots(s, state.bust).shots.filter(x => x.src && !x.closed && !x.sample).map(x => small(x.src))))].filter(u => !darkImg.has(u));
   await Promise.all(urls.map(async u => { try {
     const bmp = await createImageBitmap(await (await fetch(u)).blob()), c = document.createElement('canvas'); c.width = 160; c.height = 120;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, 160, 120); const d = g.getImageData(0, 0, 160, 120).data, o = Array(192).fill(0);
     // 16×12マスの明るさの平均にして比べる
     for (let i = 0; i < 19200; i++) o[Math.floor(i / 1600) * 16 + Math.floor(i % 160 / 10)] += (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 300;
-    darkImg.set(u, o.reduce((a, b) => a + b, 0) / 192 < 28); if (o.reduce((a, b, i) => a + Math.abs(b - END_SIG[i]), 0) / 192 < 25) endImg.add(u);
+    lum.set(u, o.reduce((a, b) => a + b, 0) / 192); darkImg.set(u, lum.get(u) < 28); if (o.reduce((a, b, i) => a + Math.abs(b - END_SIG[i]), 0) / 192 < 25) endImg.add(u);
   } catch (e) {} }));
 }
 const isDark = s => { const l = cameraShots(s, state.bust).shots.filter(x => x.live && x.src); return l.length > 0 && l.every(x => darkImg.get(small(x.src))); };
 const heavy = s => (isDark(s) ? 3 : s.test ? 2 : s.cameras && s.cameras.length && !s.cameras.some(c => plusOk(c.mac)) ? 1 : 0);   // テスト店の見本は最後に
 const liveStores = () => { const l = state.stores.filter(s => !s.test && isLiveNow(s)).sort((a, b) => heavy(a) - heavy(b)), b = l.filter(s => !isDark(s)); return b.length ? b : l; };
+// トップの大きな写真に出す順番：野菜が並んで見える売場 → ロッカーなど → 何も置いていないことが多い売場は、ほかに無いときだけ。暗い写真（夕方など）は使わない
+const HERO = 'CUGkTAPI4aLnNrBTWGSy yDrm5HRkjW0C5OSKNWuI bEWgjH8ZJ9eStylFyJS7 1yoeAWoHrmj0CGbBDrMV rpxvwdpqObYj0276dKGj qEVX5zxZSZfug5uC2SA8 ghwlC1Peo0tZEajHpaMY Mg5W1djGw1UFTH6zzOsJ'.split(' ');
+const HERO_LAST = ['GvAWB5p9XgLRSZeEAYaV', 'tDWE0aTNXS0zfGi8Hqwu', 'y4Z62cKFYXlQlBsRgTJK'];
+const heroFrom = Math.floor(Date.now() / 6e5) % HERO.length;   // 最初のお店は10分ごとに交代（いつも同じお店にならないように）
+const heroRank = s => { const i = HERO.indexOf(s.id); return i < 0 ? 100 : (i - heroFrom + HERO.length) % HERO.length; };
+const heroShot = s => { const l = cameraShots(s, state.bust).shots.filter(x => x.live && x.src); return l.find(x => !(lum.get(small(x.src)) < 65)) || null; };
+function heroStores() { const all = liveStores(), lit = all.filter(heroShot), good = lit.filter(s => !HERO_LAST.includes(s.id));
+  return (good.length ? good : lit.length ? lit : all).slice().sort((a, b) => heroRank(a) - heroRank(b)); }
+const heroPick = s => heroShot(s) || cameraShots(s, state.bust).shots.find(x => x.live);
 const gotImg = new Set();   // 読み込み済みの写真
 const imgAttr = u => gotImg.has(u) ? 'loading="eager" decoding="sync"' : 'loading="lazy" decoding="async"';
 // 画面に入る前に、上から順に4枚ずつ読み込んでおく（スクロール中の空白をなくす）
@@ -754,8 +763,8 @@ function nightHtml(where) {
 }
 /* 次に出す売場の写真のURL（先に読み込んでおくため） */
 function peekSrc(n) {
-  const live = liveStores();
-  if (live.length) { const s = live[n % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live); return sh && sh.src; }
+  const live = heroStores();
+  if (live.length) { const s = live[n % live.length], sh = heroPick(s); return sh && sh.src; }
   const st = storyStores(); if (st.length) { const s = st[n % st.length]; return s.photos && s.photos[0] ? photoUrl(s.photos[0]) : ''; }
   return '';
 }
@@ -764,11 +773,11 @@ function preloadPeek(n) { let u = peekSrc(n); if (!u) return Promise.resolve(); 
   if (!peekCache[u]) peekCache[u] = new Promise(r => { const im = new Image(); im.onload = im.onerror = () => r(); im.src = u; });
   return peekCache[u]; }
 function peekHtml() {
-  const live = liveStores();
+  const live = heroStores(), all = liveStores().length;
   if (live.length) {
-    const s = live[(state.peek || 0) % live.length], sh = cameraShots(s, state.bust).shots.find(x => x.live);
+    const s = live[(state.peek || 0) % live.length], sh = heroPick(s);
     return `<a class="peek" href="#store-${esc(s.id)}"><div class="ph"><img src="${esc(small(sh.src))}" alt="${esc(s.name)}の今の売場"><p class="lv">● LIVE 今の売場</p></div>
-      <p class="cap"><b>${esc(s.name)}</b>　${esc(s.city)}${live.length > 1 ? `　（ライブ中 ${live.length}か所）` : ''}</p></a>`;
+      <p class="cap"><b>${esc(s.name)}</b>　${esc(s.city)}${all > 1 ? `　（ライブ中 ${all}か所）` : ''}</p></a>`;
   }
   const st = storyStores();
   if (st.length) {
@@ -1592,7 +1601,7 @@ setInterval(async () => {
 setTimeout(() => preloadPeek((state.peek || 0) + 1), 3000);
 setInterval(() => {
   if (location.hash && location.hash !== '#top') return;
-  const live = liveStores().length;
+  const live = heroStores().length;
   if (live === 1 || (live === 0 && storyStores().length < 2)) return;
   const nx = (state.peek || 0) + 1;
   preloadPeek(nx).then(() => {
