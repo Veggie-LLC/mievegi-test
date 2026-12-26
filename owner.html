@@ -104,9 +104,9 @@ async function loadShotTimes() {
 function camState() {
   const T = (S.shotAt || []).filter(Boolean), old = T.filter(x => Date.now() - x > 1728e5), d = x => { const a = new Date(x); return `${a.getMonth() + 1}/${a.getDate()} ${a.getHours()}:${String(a.getMinutes()).padStart(2, '0')}`; };
   const close = closedToday() ? '（今日は臨時休業の表示中）' : '';
-  if (!old.length) return `<div class="box"><p><b>カメラの映像を表示しています</b>${close}</p>${T.length ? `<p class="note" style="margin:4px 0 0">最新の写真：${d(Math.max(...T))}</p>` : ''}</div>`;
+  if (!old.length) return `<div class="box" style="display:block"><p><b>カメラの映像を表示しています</b>${close}</p>${T.length ? `<p class="note" style="margin:4px 0 0">最新の写真：${d(Math.max(...T))}</p>` : ''}</div>`;
   const all = old.length === T.length;
-  return `<div class="box warn"><p><b>${all ? 'カメラの写真が届いていません' : `カメラ${T.length}台のうち${old.length}台の写真が届いていません`}</b>${close}<br>最後の写真：${d(Math.max(...old))}</p>
+  return `<div class="box warn" style="display:block"><p><b>${all ? 'カメラの写真が届いていません' : `カメラ${T.length}台のうち${old.length}台の写真が届いていません`}</b>${close}<br>最後の写真：${d(Math.max(...old))}</p>
     <p class="note" style="margin:6px 0 0;color:var(--ink)">カメラの電源プラグを抜いて、10秒ほど待って挿し直してください。お休みで電源を切っているときは、そのままで大丈夫です。${all ? 'お客さんの画面には、自動で「調整中」と出ています。' : 'お客さんには、動いているカメラだけを見せています。'}</p></div>`;
 }
 
