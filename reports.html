@@ -180,19 +180,19 @@ const mailShops = () => { const m = new Map((S.camStores || []).map(s => [s.id, 
 const nameKey = x => String(x || '').replace(/[\s　（）()｜|]|直売所/g, '');
 function mailSec() { if (!S.mails) return '';
   const all = mailShops(), none = all.filter(s => !S.mails[s.id]);
-  const row = s => { const a = S.mails[s.id] ? null : (S.apps || []).find(a => a.mail && nameKey(a.shop) && nameKey(a.shop) === nameKey(s.name)); return `<div class="rep addf" style="display:flex"><label style="flex:1 1 260px;min-width:0"><b style="color:var(--ink,#222)">${esc(s.name)}</b><input type="email" id="ml_${esc(s.id)}" value="${esc(S.mails[s.id] || (a ? a.mail : ''))}" placeholder="未登録"></label>
-    <div class="btns" style="align-self:flex-end"><button class="btn ${S.mails[s.id] ? 'line' : 'solid'}" data-mail="${esc(s.id)}">保存する</button></div></div>`; };
+  const row = s => { const a = S.mails[s.id] ? null : (S.apps || []).find(a => a.mail && nameKey(a.shop) && nameKey(a.shop) === nameKey(s.name)); return `<div class="rep addf" style="display:flex"><label style="flex:1 1 260px;min-width:0"><b style="color:var(--ink,#222)">${esc(s.name)}</b><input type="email" data-ml="${esc(s.id)}" value="${esc(S.mails[s.id] || (a ? a.mail : ''))}" placeholder="未登録"></label></div>`; };
   return `<section id="mailSec"><h2>止まったときのメールの送り先（${all.length - none.length} / ${all.length}店 登録済み）</h2>
     <p class="note">カメラが止まったとき・直ったときに、お店へ自動で届きます。</p>
     ${none.map(row).join('')}
     ${all.length > none.length ? `<details style="margin-top:10px"${S.mailOpen ? ' open' : ''} id="mailDone"><summary style="cursor:pointer;min-height:44px;font-weight:700">登録済みのお店</summary>${all.filter(s => S.mails[s.id]).map(row).join('')}</details>` : ''}
+    <div class="btns" style="margin-top:12px"><button class="btn solid" data-mail="all">まとめて保存する</button></div>
     ${S.mailMsg ? `<p class="note" role="status" style="margin-top:8px;font-weight:700">${esc(S.mailMsg)}</p>` : ''}</section>`; }
-async function onMail(t) { const id = t.dataset.mail, v = document.getElementById('ml_' + id).value.trim(), nm = (mailShops().find(s => s.id === id) || {}).name || id, d = document.getElementById('mailDone'); S.mailOpen = !!(d && d.open);
-  if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { S.mailMsg = 'メールアドレスの形を確かめてください。'; render(); return; }
-  t.disabled = true;
-  try { if (v) await db.doc('ownerMail/' + id).set({ mail: v, updatedAt: DEV.now() }); else await db.doc('ownerMail/' + id).delete(); if (v) S.mails[id] = v; else delete S.mails[id]; S.mailMsg = v ? `${nm} の送り先を保存しました。` : `${nm} の送り先を消しました。`; }
-  catch (e) { S.mailMsg = e.code === 'bad-mail' ? 'メールアドレスの形を確かめてください。' : '保存できませんでした。（' + e.code + '）'; }
-  render(); }
+async function onMail(t) { const ins = [...document.querySelectorAll('#mailSec [data-ml]')], chg = ins.map(i => ({ i, id: i.dataset.ml, v: i.value.trim() })).filter(x => x.v !== (S.mails[x.id] || '')), bad = chg.filter(x => x.v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.v)), nm = id => (mailShops().find(s => s.id === id) || {}).name || id, d = document.getElementById('mailDone');
+  if (bad.length) { alert('メールアドレスの形を確かめてください：' + bad.map(x => nm(x.id)).join('、')); bad[0].i.focus(); return; }
+  if (!chg.length) return;
+  S.mailOpen = !!(d && d.open); t.disabled = true; t.textContent = '保存中…'; const ng = [];
+  for (const x of chg) try { if (x.v) { await db.doc('ownerMail/' + x.id).set({ mail: x.v, updatedAt: DEV.now() }); S.mails[x.id] = x.v; } else { await db.doc('ownerMail/' + x.id).delete(); delete S.mails[x.id]; } } catch (e) { ng.push(nm(x.id)); }
+  S.mailMsg = `${chg.length - ng.length}店の送り先を保存しました。${ng.length ? '保存できなかったお店：' + ng.join('、') : ''}`; render(); }
 const newsText = (s, l) => `${s.name}
 ご担当者さま
 
