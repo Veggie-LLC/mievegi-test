@@ -407,6 +407,11 @@ function render() {
       <h2>営業時間とカメラの時間</h2>
       <p class="note" style="margin:0">曜日ごとの営業時間と、カメラを開店の何分前から見せるかを変えられます。お店のページと見えベジの売場の画面に出ます。</p>
       <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="openHours">営業時間とカメラの時間を変える</button></section>
+    ${S.mail == null ? '' : `<section style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
+      <h2>お知らせメール</h2>
+      <p class="note" style="margin:0">カメラが止まったとき、このアドレスに自動でお知らせします。</p>
+      <input id="ownMail" type="email" autocomplete="email" maxlength="160" aria-label="メールアドレス" value="${esc(S.mail)}" placeholder="メールアドレス" style="width:100%;min-height:48px;font-size:16px;padding:0 12px;border:1px solid #b9b2a4">
+      <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="saveMail" ${S.busy ? 'disabled' : ''}>アドレスを保存する</button></section>`}
     <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
       <p class="note">このページのアドレスは、直売所の方だけにお送りしています。スマホのホーム画面に追加しておくと便利です。</p>
       <p class="note" style="margin-top:8px">店名や住所などを変えたいときは、Veggieにご連絡ください。</p>
@@ -450,6 +455,7 @@ async function start() {
     try { MIEVEGI_CAMS.apply(S.ds, await MIEVEGI_CAMS.load()); } catch (e) {}
     // 写真は重いので後から（「発信」タブで使う）
     loadPhotos().then(() => { if (S.mode === 'view') { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
+    DEV.call('mail').then(r => { S.mail = r.mail || ''; if (S.mode === 'view') { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
     loadViews().then(() => { if (S.mode === 'view') { const y = scrollY; render(); scrollTo(0, y); } }).catch(() => {});
   } catch (e) { S.err = '読み込めませんでした。電波のよいところで開き直してください。（' + (e.code || e.message) + '）'; }
   S.ready = true; render();
@@ -569,6 +575,9 @@ app.addEventListener('click', e => {
     await photoCol().doc('p0').set({ data: b, createdAt: DEV.now() });
     if (a) await photoCol().doc(cov).set({ data: a, createdAt: DEV.now() }); else await photoCol().doc(cov).delete();
     await loadPhotos(); }, '表紙を変えました。');
+  if (id === 'saveMail') { const v = document.getElementById('ownMail').value.trim();
+    if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { alert('メールアドレスの形を確かめてください。'); return; }
+    act(async () => { await DEV.call('mail', { mail: v }); S.mail = v; }, v ? 'お知らせ先を保存しました。' : 'お知らせメールを止めました。'); return; }
   if (id === 'saveStory') { const t = document.getElementById('story').value.trim().slice(0, 400), ti = document.getElementById('storyTitle').value.trim().slice(0, 30);
     act(() => db.doc('mievegiProfile/' + S.link.directSaleId).set({ title: ti, story: t, storyAt: DEV.now(), updatedAt: DEV.now() }, { merge: true }), (() => { const h = new Date().getHours(); return h >= 18 || h < 7 ? '農家さんの話を載せました。いま、見えベジのトップの「今夜読みたい、農家さんの話」に並んでいます。' : '農家さんの話を載せました。今夜6時から、見えベジのトップに並びます。'; })()); }
   if (id === 'saveIntro') { const v = document.getElementById('intro').value.trim().slice(0, 600);

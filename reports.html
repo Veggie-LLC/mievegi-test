@@ -76,7 +76,9 @@ function render() {
       <p class="note">${a.tel ? `電話：<a href="tel:${esc(a.tel)}">${esc(a.tel)}</a>　` : ''}${a.mail ? `メール：<a href="mailto:${esc(a.mail)}">${esc(a.mail)}</a>` : ''}</p>
       ${a.message ? `<p class="memo">「${esc(a.message)}」</p>` : ''}</div>
       <div class="btns">${a.status === 'new' ? `<button class="btn line" data-ast="contacted" data-aid="${esc(a.id)}">連絡済みにする</button>` : ''}
+      ${a.status !== 'done' ? `<button class="btn line" data-draft="${esc(a.id)}">お店を追加する</button>` : ''}
       ${a.status !== 'done' ? `<button class="btn solid" data-ast="done" data-aid="${esc(a.id)}">完了にする</button>` : ''}</div></div>`;
+  const D = S.draft || {};
   app.innerHTML = `
     ${S.msg ? `<p class="note" style="color:var(--red)">${esc(S.msg)}</p>` : ''}
     ${newsSec()}
@@ -106,6 +108,7 @@ function render() {
         <div class="btns"><a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="./?camopen#store-${encodeURIComponent(id)}" target="_blank" rel="noopener">お店のページ</a><button class="btn line" data-cam="del" data-id="${esc(id)}">外す</button></div></div>`; }).join('') : '<p class="note" style="margin-top:8px">まだ結びついているカメラはありません。</p>'}
       ${S.camMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.camMsg)}</p>` : ''}
     </section>
+    ${mailSec()}
     <section><h2>お知らせを出す</h2>
       <p class="note" style="margin-bottom:8px">書いて「出す」を押すと、すぐに表示されます。消すときは「消す」を押します。</p>
       ${[['public', '一般のお客さんへ（見えベジのトップの一番上に出ます）', '例：12月から、練馬区の直売所が3か所増えました'], ['owners', '直売所の方へ（専用リンクの画面の一番上に出ます）', '例：年末年始もカメラは動いています。休むときは「臨時休業」ボタンを押してください']].map(([k, l, ph]) => { const n = S.notices[k] || {}; return `
@@ -114,13 +117,14 @@ function render() {
       <div class="btns" style="margin-top:6px"><button class="btn solid" data-notice="${k}">出す</button>${n.text ? `<button class="btn line" data-notice="${k}" data-clear="1">消す</button><span class="note" style="align-self:center">いま表示中</span>` : ''}</div>`; }).join('')}
       ${S.noteMsg ? `<p class="note" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.noteMsg)}</p>` : ''}
     </section>
-    <section><h2>お店を追加する</h2>
+    <section id="addSec"><h2>お店を追加する</h2>
       <p class="note" style="margin-bottom:8px">ここで登録したお店は、「公開する」を押すと見えベジの一覧に載ります。営業時間は、お店の方が専用リンクの画面から入れます。</p>
       <div class="addf">
-        <label>店名<input id="a_nm" placeholder="例：〇〇農園 直売所"></label>
-        <label>都道府県<input id="a_pf" value="東京都"></label>
-        <label>市区町村<input id="a_ct" placeholder="例：練馬区"></label>
-        <label>番地など<input id="a_ad" placeholder="例：大泉町1-2-3"></label>
+        <label>店名<input id="a_nm" value="${esc(D.nm)}" placeholder="例：〇〇農園 直売所"></label>
+        <label>都道府県<input id="a_pf" value="${esc(D.pf || '東京都')}"></label>
+        <label>市区町村<input id="a_ct" value="${esc(D.ct)}" placeholder="例：練馬区"></label>
+        <label>番地など<input id="a_ad" value="${esc(D.ad)}" placeholder="例：大泉町1-2-3"></label>
+        ${S.mails ? `<label class="w">メールアドレス（カメラが止まると自動でお知らせ）<input id="a_ml" type="email" value="${esc(D.ml)}" placeholder="例：shop@example.com"></label>` : ''}
         <label class="w">ひとこと紹介<input id="a_ds" placeholder="例：朝どれの葉物と季節の果物"></label>
         <label class="w">カメラ画像のURL（あとからでも可）<input id="a_im" placeholder="https://..."></label>
       </div>
@@ -155,6 +159,7 @@ async function loadLinks() {
   if (nt) { S.notices = {}; nt.docs.forEach(d => { S.notices[d.id] = d.data(); }); }
   try { const h = await db.doc('mievegiHidden/map').get(); S.hidden = h.exists ? (h.data().ids || []) : []; } catch (e) {}
   try { const c = await db.doc('mievegiCams/map').get(); S.cams = c.exists ? (c.data().cams || {}) : {}; } catch (e) {}
+  try { S.mails = Object.fromEntries((await db.collection('ownerMail').get()).docs.map(d => [d.id, d.data().mail])); } catch (e) { S.mails = null; }
   camTimes();
   S.links = ls.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   if (ds) S.stores = ds.docs.map(d => ({ id: d.id, name: d.data().name || d.id, pub: d.data().mievegiPublished === true, mine: !!d.data().mievegiCreated, addr: `${d.data().city || ''}${d.data().otherCityAddress || ''}` })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
@@ -170,6 +175,24 @@ const linkUrl = key => 'https://mievegi.com/owner.html#k=' + key;
 /* 公開のお知らせ：カメラのあるお店ごとに、専用リンク入りの文面を作る（メールでもLINEでも使える） */
 async function loadCamStores() { try { const j = await (await fetch('https://cam.mievegi.com/cam/data/live.json', { cache: 'no-cache' })).json(); S.camStores = j.rows.map(r => ({ id: r.found.name.split('/').pop(), name: ((r.found.fields.name || {}).stringValue || '').trim() })).sort((a, b) => a.name.localeCompare(b.name, 'ja')); } catch (e) {} }
 const linkOf = id => S.links.find(l => l.active && l.directSaleId === id);
+/* カメラが止まったときの自動メールの送り先 */
+const mailShops = () => { const m = new Map((S.camStores || []).map(s => [s.id, s.name])); for (const id of [...Object.keys(S.cams), ...S.stores.filter(d => d.mine).map(d => d.id)]) if (!m.has(id)) m.set(id, (S.stores.find(d => d.id === id) || {}).name || id); return [...m].map(([id, name]) => ({ id, name })); };
+const nameKey = x => String(x || '').replace(/[\s　（）()｜|]|直売所/g, '');
+function mailSec() { if (!S.mails) return '';
+  const all = mailShops(), none = all.filter(s => !S.mails[s.id]);
+  const row = s => { const a = S.mails[s.id] ? null : (S.apps || []).find(a => a.mail && nameKey(a.shop) && nameKey(a.shop) === nameKey(s.name)); return `<div class="rep addf" style="display:flex"><label style="flex:1 1 260px;min-width:0"><b style="color:var(--ink,#222)">${esc(s.name)}</b><input type="email" id="ml_${esc(s.id)}" value="${esc(S.mails[s.id] || (a ? a.mail : ''))}" placeholder="未登録"></label>
+    <div class="btns" style="align-self:flex-end"><button class="btn ${S.mails[s.id] ? 'line' : 'solid'}" data-mail="${esc(s.id)}">保存する</button></div></div>`; };
+  return `<section id="mailSec"><h2>止まったときのメールの送り先（${all.length - none.length} / ${all.length}店 登録済み）</h2>
+    <p class="note">カメラが止まったとき・直ったときに、お店へ自動で届きます。</p>
+    ${none.map(row).join('')}
+    ${all.length > none.length ? `<details style="margin-top:10px"${S.mailOpen ? ' open' : ''} id="mailDone"><summary style="cursor:pointer;min-height:44px;font-weight:700">登録済みのお店</summary>${all.filter(s => S.mails[s.id]).map(row).join('')}</details>` : ''}
+    ${S.mailMsg ? `<p class="note" role="status" style="margin-top:8px;font-weight:700">${esc(S.mailMsg)}</p>` : ''}</section>`; }
+async function onMail(t) { const id = t.dataset.mail, v = document.getElementById('ml_' + id).value.trim(), nm = (mailShops().find(s => s.id === id) || {}).name || id, d = document.getElementById('mailDone'); S.mailOpen = !!(d && d.open);
+  if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { S.mailMsg = 'メールアドレスの形を確かめてください。'; render(); return; }
+  t.disabled = true;
+  try { if (v) await db.doc('ownerMail/' + id).set({ mail: v, updatedAt: DEV.now() }); else await db.doc('ownerMail/' + id).delete(); if (v) S.mails[id] = v; else delete S.mails[id]; S.mailMsg = v ? `${nm} の送り先を保存しました。` : `${nm} の送り先を消しました。`; }
+  catch (e) { S.mailMsg = e.code === 'bad-mail' ? 'メールアドレスの形を確かめてください。' : '保存できませんでした。（' + e.code + '）'; }
+  render(); }
 const newsText = (s, l) => `${s.name}
 ご担当者さま
 
@@ -219,6 +242,10 @@ function watch() {
 app.addEventListener('click', async e => {
   const t = e.target;
   if (t.dataset && t.dataset.news) { onNews(t); return; }
+  if (t.dataset && t.dataset.mail) { onMail(t); return; }
+  if (t.dataset && t.dataset.draft) { const a = (S.apps || []).find(x => x.id === t.dataset.draft); if (!a) return;
+    const m = /^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)?\s*((?:.+?郡.+?[町村])|(?:.+?市.+?区)|(?:.+?[市区町村]))?\s*(.*)$/.exec(a.area || '') || [];
+    S.draft = { nm: a.shop, pf: m[1] || '', ct: m[2] || '', ad: m[3] || '', ml: a.mail || '' }; S.addMsg = ''; render(); document.getElementById('addSec').scrollIntoView({ block: 'start' }); return; }
   if (t.dataset && t.dataset.cam) {
     const add = t.dataset.cam === 'add';
     let id = add ? (document.getElementById('camStoreId').value.trim() || document.getElementById('camStore').value) : t.dataset.id;
@@ -273,12 +300,15 @@ app.addEventListener('click', async e => {
     if (!g('a_nm') || !g('a_ct')) { S.msg = '店名と市区町村を入れてください。'; render(); return; }
     const none = { inputType: '4', dayHour: { start: '', end: '' }, showCamera: { start: '', end: '' } };
     const bh = {}; ['sunday','monday','tuesday','wednesday','thursday','friday','saturday','publicHoliday'].forEach(k => bh[k] = none);
+    const ml = document.getElementById('a_ml') ? g('a_ml') : ''; S.draft = { nm: g('a_nm'), pf: g('a_pf'), ct: g('a_ct'), ad: g('a_ad'), ml };
+    if (ml && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ml)) { S.addMsg = 'メールアドレスの形を確かめてください。'; render(); return; }
     t.disabled = true; t.textContent = '追加しています…';
     try {
       const at = await place(g('a_pf'), g('a_ct'), g('a_ad'));
-      await db.collection('directSales').add({ ...(at ? { location: at } : {}), name: g('a_nm'), prefecture: g('a_pf'), city: g('a_ct'), otherCityAddress: g('a_ad'), description: g('a_ds'),
+      const made = await db.collection('directSales').add({ ...(at ? { location: at } : {}), name: g('a_nm'), prefecture: g('a_pf'), city: g('a_ct'), otherCityAddress: g('a_ad'), description: g('a_ds'),
         realtimeview: { imagePath: g('a_im') }, businessHours: bh, mievegiPublished: false, mievegiCreated: DEV.now() });
-      S.msg = ''; S.addMsg = `「${g('a_nm')}」を追加しました。下の「公開する」を押すと一覧に載ります。${at ? '' : '住所から場所が見つからなかったので、近い順と地図には出ません。住所を確かめて、追加し直してください。'}`; await loadLinks(); render();
+      let mlNg = ''; if (ml) try { await db.doc('ownerMail/' + made.id).set({ mail: ml, updatedAt: DEV.now() }); } catch (e) { mlNg = 'メールアドレスは保存できませんでした。「止まったときのメールの送り先」から入れてください。'; }
+      S.draft = null; S.msg = ''; S.addMsg = `「${g('a_nm')}」を追加しました。${mlNg}下の「公開する」を押すと一覧に載ります。${at ? '' : '住所から場所が見つからなかったので、近い順と地図には出ません。住所を確かめて、追加し直してください。'}`; await loadLinks(); render();
     } catch (err) { S.addMsg = '追加できませんでした。（' + err.code + '）'; render(); }
   }
   if (t.dataset.pub) {

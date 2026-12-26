@@ -19,7 +19,8 @@ DEMO = '2a9rnQ2yOG6uypxIOwax'; SAMPLE = '3go4jGCbB2bKiKDn62RB'
 ID = re.compile(r'[A-Za-z0-9_-]{1,64}'); SID = re.compile(r'[A-Za-z0-9]{15,40}')
 SLOTS = {'p%d' % i for i in range(10)} | {'face'}
 PUBLIC = {'mievegiProfile', 'mievegiTags', 'mievegiStatus', 'mievegiHidden', 'mievegiCams', 'directSales'}   # だれでも読める
-ADMIN = PUBLIC | {'mievegiNotice', 'ownerLinks', 'cameraReports', 'cameraApplications'}
+ADMIN = PUBLIC | {'mievegiNotice', 'ownerLinks', 'cameraReports', 'cameraApplications', 'ownerMail'}   # ownerMail：カメラが止まったときの送り先（外には出さない）
+MAILOK = re.compile(r'[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+')
 L = threading.RLock()
 class No(Exception):
     def __init__(s, code, why): s.code, s.why = code, why
@@ -175,6 +176,17 @@ class H(BaseHTTPRequestHandler):
     def GET_health(s, q, d): return {'ok': 1}
     def GET_link(s, q, d):
         l = s.link(); return {'data': {k: l[k] for k in ('directSaleId', 'storeName', 'active') if k in l} if l else None}
+    def shop(s):
+        l = s.link()
+        if not l or l['directSaleId'] == DEMO: raise No(403, 'permission-denied')
+        return l['directSaleId']
+    def GET_mail(s, q, d): return {'mail': (rd('ownerMail', s.shop()) or {}).get('mail', '')}
+    def POST_mail(s, q, d):   # お店の方が、自分のお店のお知らせ先を直す
+        i = s.shop(); m = str(d.get('mail') or '').strip(); limit('mail', i, 20, 3600)
+        if m and (len(m) > 160 or not MAILOK.fullmatch(m)): raise No(400, 'bad-mail')
+        if m: wr('ownerMail', i, {'mail': m, 'by': 'owner', 'updatedAt': {'$t': now()}})
+        else: rm('ownerMail', i)
+        return {}
     def GET_doc(s, q, d):
         c, i, sub = split(q.get('p'))
         if not (c in PUBLIC or sub or (c == 'mievegiNotice' and (i == 'public' or s.link())) or s.admin()): raise No(403, 'permission-denied')
@@ -210,8 +222,11 @@ class H(BaseHTTPRequestHandler):
                 else:
                     if c == 'directSales' and op != 'update': raise No(403, 'permission-denied')
                     data = owner_clean('photo' if sub else c, data)
+            if c == 'ownerMail' and op != 'delete' and not (len(str(data.get('mail'))) <= 160 and MAILOK.fullmatch(str(data.get('mail')))): raise No(400, 'bad-mail')
             old = rd(c, i)
-            if op == 'delete': rm(c, i)
+            if op == 'delete':
+                rm(c, i)
+                if c == 'directSales' and not base(i): rm('ownerMail', i)
             elif op == 'set': wr(c, i, data)
             else:
                 if op == 'update' and old is None and not (c == 'directSales' and base(i)): raise No(404, 'not-found')

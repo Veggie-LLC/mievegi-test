@@ -46,6 +46,12 @@ async function main() {
   const send = (id, m) => mail.sendMail({ from: `見えベジ <${MAIL_USER}>`, to: emails[id], ...m });
   const status = JSON.parse(fs.readFileSync('out/status.json', 'utf8'));
   const open = (await api('/issues?state=open&per_page=100')).filter(x => !x.pull_request && x.title.startsWith(TITLE)), marks = new Map(open.map(x => [norm(x.title), x]));
+  // サーバーの見張りがお店へのメールを受け持っていれば、そちらに任せる（印だけ片づける）
+  const beat = await fetch('https://cam.mievegi.com/cam/site/watch.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (beat && beat.shops && now / 1000 - beat.at < 3600) {
+    for (const x of open) await api(`/issues/${x.number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
+    return console.log('サーバーがお店にメールしています');
+  }
   let ng = 0;
   for (const d of findStopped(status, now)) {
     d.cams = d.cams.filter(c => !marks.has(c.title)); if (!d.cams.length) continue;

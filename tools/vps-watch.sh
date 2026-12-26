@@ -1,9 +1,13 @@
 #!/bin/bash
-# 見張り：カメラとサーバー自身の調子を10分ごとに見て、おかしければ info@veggiejapan.com にメールで知らせる
+# 見張り：カメラとサーバー自身の調子を10分ごとに見る
+#  ・カメラが止まったら、そのお店に自動でメールする（直ったときも）。運営には3日直らないときだけ知らせる
+#  ・お店へのメールは、送信用のパスワードを入れてから始まる：runuser -u mvapi -- python3 /opt/mievegi-api/watch.py mailpass
 set -e
 cat > /opt/mievegi-api/watch.py <<'PY'
 # 見えベジの見張り：10分ごとに、カメラとサーバー自身の調子を見て、おかしければ運営にメールで知らせる
-import os, re, sys, ssl, json, time, shutil, socket, urllib.request
+import os, re, sys, ssl, json, time, shutil, socket, sqlite3, smtplib, urllib.request
+from email.message import EmailMessage
+from email.utils import formataddr
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
@@ -77,6 +81,52 @@ def send(sub, text):
             {'Content-Type': 'application/json', 'Accept': 'application/json', 'Origin': 'https://mievegi.com', 'Referer': 'https://mievegi.com/', 'User-Agent': 'Mozilla/5.0'})
         j = json.loads(urllib.request.urlopen(r, timeout=30).read()); ok = str(j.get('success')).lower() == 'true'; print('mail', sub, ok, '' if ok else j.get('message'), flush=True); return ok
     except Exception as e: print('mail NG', sub, type(e).__name__, e, flush=True); return False
+# ---- お店への自動メール
+SMTP = E('MW_SMTP', '/var/lib/mievegi-api/smtp.json'); DBF = E('MW_DB', '/var/lib/mievegi-api/mievegi.db'); ISS = E('MW_ISS', 'https://api.github.com/repos/Veggie-LLC/mievegi-test/issues?state=open&per_page=100')
+def smtp(): x = smtplib.SMTP_SSL(E('MW_SMTPHOST', 'smtp.gmail.com'), 465, timeout=30, context=ssl.create_default_context()); return x
+def mails():
+    c = sqlite3.connect(DBF, timeout=20)
+    try: return {i: (json.loads(d) or {}).get('mail') for i, d in c.execute("select id,data from doc where coll='ownerMail'")}
+    finally: c.close()
+def toshop(jobs):
+    """[(宛先, 件名, 本文)] を送る。送れたものは True"""
+    k = rd(SMTP); out = [False] * len(jobs)
+    try:
+        with smtp() as x:
+            x.login(k['user'], k['pass'])
+            for n, (to, sub, text) in enumerate(jobs):
+                m = EmailMessage(); m['From'] = formataddr(('見えベジ', k['user'])); m['To'] = to; m['Subject'] = '【見えベジ】' + sub; m.set_content(text + '\n\n見えベジ（Veggie株式会社）\n※このメールは自動で送っています。')
+                try: x.send_message(m); out[n] = True
+                except smtplib.SMTPResponseException as e: print('shop NG', n, e.smtp_code, flush=True); x.rset()
+                except smtplib.SMTPRecipientsRefused: print('shop NG', n, 'refused', flush=True); out[n] = None; x.rset()
+        return out, ''
+    except Exception as e: print('shop NG', type(e).__name__, flush=True); return out, 'お店への自動メールを送れません（送信用のパスワードを確かめてください）'
+def shops(s, L, now):
+    """止まった・直ったを、そのお店に1回だけ知らせる。運営に知らせる困りごとを返す"""
+    if not rd(SMTP): return []
+    if 'own' not in s:      # 始めるとき：前の仕組み（GitHub）が知らせた分を引き継ぎ、同じメールを2通送らない
+        try: old = {re.sub(r'\s+', ' ', x['title']).strip(): ts(x['created_at']) for x in json.loads(urllib.request.urlopen(ISS, timeout=20).read()) if x['title'].startswith('【お店に通知済み】')}
+        except Exception as e: print('own', type(e).__name__, flush=True); return []
+        s['own'] = {c['id'] + '/' + str(c['n']): old[t] for c in L for t in ['【お店に通知済み】%s カメラ%d' % (re.sub(r'\s+', ' ', c['name']), c['n'])] if t in old}
+    if not 8 <= datetime.fromtimestamp(now, JST).hour < 20: return []
+    own, to, K = s['own'], mails(), lambda c: c['id'] + '/' + str(c['n']); stale = now - float((rd(CAM + '/data/live.json') or {}).get('updated') or 0) > 3600
+    group = lambda cs: list({c['id']: [d for d in cs if d['id'] == c['id']] for c in cs}.values()); names = lambda cs: '・'.join('カメラ%d' % c['n'] if c['many'] > 1 else 'カメラ' for c in cs)
+    stop = [c for c in L if c['last'] and c['open'] and WAIT < (now - c['last']) / 3600 < 96 and K(c) not in own and not (stale and c['src'][0] == 't')]
+    back = [c for c in L if c['last'] and own.get(K(c)) and c['last'] > own[K(c)]]
+    if len({c['id'] for c in stop}) >= max(5, len({c['id'] for c in L}) * .4): return ['たくさんのお店のカメラが同時に止まりました。お店ではなく通信やサーバーが原因と思われるので、お店へのメールは止めています']
+    J = [('stop', g, ('%sから写真が届いていません' % names(g), '%s 様\n\nいつもお世話になっております。見えベジです。\n売場の%sから、%sを最後に写真が届いていません。\n\nお手すきのときに、カメラの電源プラグを抜いて、10秒ほど待って挿し直してください。\n写真が戻ったら、自動でお知らせします。お返事はいりません。\n\nお休みなどで電源を切っているときは、そのままで大丈夫です。\n挿し直しても直らないときだけ、このメールにお返事ください。' % (g[0]['name'], names(g), jd(max(c['last'] for c in g))))) for g in group(stop)]
+    J += [('back', g, ('%sが直りました' % names(g), '%s 様\n\n見えベジです。\n%sから、また写真が届くようになりました。\nご対応ありがとうございました。' % (g[0]['name'], names(g)))) for g in group(back)]
+    for k, g, _ in J:
+        if k == 'back' and not to.get(g[0]['id']): [own.pop(K(c), None) for c in g]
+    J = [j for j in J if to.get(j[1][0]['id'])]
+    if not J: return []
+    ok, why = toshop([(to[g[0]['id']], a, b) for _, g, (a, b) in J]); bad = [why] if why else []
+    for (k, g, _), r in zip(J, ok):
+        if r is None: bad.append('「%s」のメールアドレスに届きません。管理画面で送り先を直してください' % g[0]['name'])
+        if r is not False:
+            for c in g: own.pop(K(c), None) if k == 'back' else own.update({K(c): now})
+        print('shop', k, g[0]['name'], r, flush=True)
+    return bad
 def ask(c): return 'いつもお世話になっております。見えベジです。\n売場の%sから、%sを最後に写真が届いていません。\nお手すきのときに、カメラの電源プラグを抜いて、10秒ほど待って挿し直していただけますでしょうか。\n終わりましたら、「挿しました」とだけお返事ください。写真が届いたか、こちらで確認します。\nお手数をおかけしますが、よろしくお願いいたします。' % ('カメラ%d' % c['n'] if c['many'] > 1 else 'カメラ', jd(c['last']))
 def label(c): return c['name'] + (' カメラ%d' % c['n'] if c['many'] > 1 else '')
 def once(now=None, first=False):
@@ -97,12 +147,15 @@ def once(now=None, first=False):
     if first:      # 始めたとき：今止まっているカメラを1通にまとめる
         if send('カメラの見張りを始めました', '10分ごとに、カメラとサーバーの調子を見ます。\n\n今止まっているカメラ：%d台\n\n%s' % (len(fresh), '\n\n'.join(map(line, fresh)) or 'ありません')): s['cam'].update({K(c): now for c in fresh})
     else:
-        if fresh and send('3日たっても直らないカメラ：' + label(fresh[0]) + ('' if len(fresh) < 2 else ' ほか%d台' % (len(fresh) - 1)), '\n\n'.join(line(c) + '\n\n▼お店に送る文面（そのまま貼れます）\n' + ask(c) for c in fresh)): s['cam'].update({K(c): now for c in fresh})
+        if fresh and send('3日たっても直らないカメラ：' + label(fresh[0]) + ('' if len(fresh) < 2 else ' ほか%d台' % (len(fresh) - 1)), '\n\n'.join(line(c) + ('\nお店には自動でメール済みです。' if K(c) in s.get('own', {}) else '\n\n▼お店に送る文面（そのまま貼れます）\n' + ask(c)) for c in fresh)): s['cam'].update({K(c): now for c in fresh})
         if back and send('カメラが直りました：' + back[0][1] + ('' if len(back) < 2 else ' ほか%d台' % (len(back) - 1)), 'また写真が届くようになりました。\n\n' + '\n'.join('■ ' + b for _, b in back)):
             for k, _ in back: s['cam'].pop(k, None)
         w = x.strftime('%G-%V'); dead = [c for c in L if K(c) in s['cam'] and c['last']]
         if x.weekday() == 0 and x.hour >= 8 and s.get('week') != w and (not dead or send('今週のカメラ：止まったまま %d台' % len(dead), '\n\n'.join(map(line, dead)))): s['week'] = w
-    bad = selfcheck(now)      # 2回続けておかしいときだけ知らせる（一瞬の乱れで騒がない）
+    try: shopbad = shops(s, L, now)
+    except Exception as e: print('shops', type(e).__name__, e, flush=True); shopbad = ['お店への自動メールの仕組みでエラーが出ています']
+    for b in [b for b in shopbad if 'アドレスに届きません' in b]: send('お店にメールが届きません', b)
+    bad = selfcheck(now) + [b for b in shopbad if 'アドレスに届きません' not in b]      # 2回続けておかしいときだけ知らせる（一瞬の乱れで騒がない）
     for b in bad: s['sys'][re.sub(r'\d+', '', b)] = s['sys'].get(re.sub(r'\d+', '', b), 0) + 1
     new = [b for b in bad if s['sys'][re.sub(r'\d+', '', b)] == 2]
     if new and not send('【至急】サーバーに問題があります', '次の問題が起きています。\n\n' + '\n'.join('・' + b for b in new) + '\n\nClaudeに、このメールの内容を伝えてください。'):
@@ -111,10 +164,18 @@ def once(now=None, first=False):
     if fixed: send('サーバーの問題が直りました', '\n'.join('・' + k for k in fixed))
     s['sys'] = {k: v for k, v in s['sys'].items() if k in now_bad}; s['at'] = now
     open(ST + '.t', 'w').write(json.dumps(s, ensure_ascii=False)); os.replace(ST + '.t', ST)
-    try: p = CAM + '/site/watch.json'; open(p + '.t', 'w').write(json.dumps({'at': int(now)})); os.chmod(p + '.t', 0o644); os.replace(p + '.t', p)      # 見張りが生きている印
+    try: p = CAM + '/site/watch.json'; open(p + '.t', 'w').write(json.dumps({'at': int(now), 'shops': bool(rd(SMTP)) and 'own' in s})); os.chmod(p + '.t', 0o644); os.replace(p + '.t', p)      # 見張りが生きている印
     except OSError as e: print('beat', e)
     return dict(cams=len(L), fresh=[label(c) for c in fresh], back=[b for _, b in back], stopped=len(s['cam']), bad=bad)
 if __name__ == '__main__':
+    if 'mailpass' in sys.argv:      # 送信用のパスワードを入れる（画面には出ない）。送れるか確かめてから保存する
+        import getpass
+        u = 'info@veggiejapan.com'; p = re.sub(r'\s', '', getpass.getpass('Gmail app password (16): '))
+        try:
+            with smtp() as c: c.login(u, p)
+        except smtplib.SMTPAuthenticationError: print('NG: password'); sys.exit(1)
+        os.umask(0o077); open(SMTP + '.t', 'w').write(json.dumps({'user': u, 'pass': p})); os.replace(SMTP + '.t', SMTP)
+        print('OK-MAIL' if toshop([(u, '自動メールの準備ができました', '見えベジです。\nカメラが止まったお店に、このアドレスから自動でメールを送ります。')])[0][0] else 'NG: send'); sys.exit()
     if 'once' in sys.argv: print(once(first=not os.path.exists(ST))); sys.exit()
     while True:
         try: once()
