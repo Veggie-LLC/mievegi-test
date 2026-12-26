@@ -9,12 +9,13 @@ cat > /opt/mievegi-api/api.py <<'PY'
 # 見えベジの保存係：店主さんの編集・申し込み・カメラの報告・見られた回数を、このサーバーに保存する（Firebase の代わり）
 #  ・お店の方は「専用リンクの鍵」で、自分のお店の分だけ書ける。運営は合言葉（パスワード）でログインする
 #  ・みんなが見る分（ひとこと・札・お知らせなど）は、1つのファイル site.json にまとめて出す
-import os, re, sys, json, time, hmac, html, sqlite3, hashlib, secrets, threading, urllib.request, urllib.parse
+import os, re, ssl, sys, json, time, hmac, html, sqlite3, hashlib, secrets, smtplib, threading, unicodedata, urllib.request, urllib.parse
+from email.message import EmailMessage
 from datetime import datetime, timezone, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 E = os.environ.get; JST = timezone(timedelta(hours=9))
 HOME = E('MA_HOME', '/var/lib/mievegi-api'); PUB = E('MA_PUB', '/var/www/mievegi/cam/site'); BASE = E('MA_BASE', '/var/www/mievegi/cam/data'); OLDV = E('MA_OLDV', '/opt/mievegi-views')
-PORT = int(E('MA_PORT', '8787')); DB = os.path.join(HOME, 'mievegi.db')
+PORT = int(E('MA_PORT', '8787')); DB = os.path.join(HOME, 'mievegi.db'); SMTPF = os.path.join(HOME, 'smtp.json'); SSLC = lambda: ssl.create_default_context(cafile=E('MA_CA'))
 DEMO = '2a9rnQ2yOG6uypxIOwax'; SAMPLE = '3go4jGCbB2bKiKDn62RB'
 ID = re.compile(r'[A-Za-z0-9_-]{1,64}'); SID = re.compile(r'[A-Za-z0-9]{15,40}')
 SLOTS = {'p%d' % i for i in range(10)} | {'face'}
@@ -187,6 +188,23 @@ class H(BaseHTTPRequestHandler):
         if m: wr('ownerMail', i, {'mail': m, 'by': 'owner', 'updatedAt': {'$t': now()}})
         else: rm('ownerMail', i)
         return {}
+    def GET_smtp(s, q, d):   # 自動メールの送信用パスワードが入っているか（中身は返さない）
+        if not s.admin(): raise No(403, 'permission-denied')
+        return {'on': os.path.exists(SMTPF)}
+    def POST_smtp(s, q, d):   # 運営が送信用パスワード（Gmailのアプリ パスワード）を入れる。送れるか確かめてから、この中だけに保存する
+        if not s.admin(): raise No(403, 'permission-denied')
+        limit('smtp', '', 10, 3600); p = re.sub(r'\s', '', unicodedata.normalize('NFKC', str(d.get('pass') or ''))).lower()
+        if not re.fullmatch(r'[a-z]{16}', p): raise No(400, 'bad-pass')
+        u = 'info@veggiejapan.com'; m = EmailMessage(); m['From'] = m['To'] = u; m['Subject'] = '【見えベジ】自動メールの準備ができました'
+        m.set_content('見えベジです。\nカメラが止まったお店に、このアドレスから自動でメールを送ります。\n\n※このメールは自動で送っています。')
+        try:
+            with smtplib.SMTP_SSL(E('MA_SMTPHOST', 'smtp.gmail.com'), int(E('MA_SMTPPORT', '465')), timeout=20, context=SSLC()) as x: x.login(u, p); x.send_message(m)
+        except smtplib.SMTPAuthenticationError: raise No(401, 'wrong')
+        except (OSError, smtplib.SMTPException) as e: print('smtp', type(e).__name__, flush=True); raise No(502, 'no-send')
+        o = os.umask(0o077)
+        try: open(SMTPF + '.t', 'w').write(json.dumps({'user': u, 'pass': p})); os.replace(SMTPF + '.t', SMTPF)
+        finally: os.umask(o)
+        return {'on': True}
     def GET_doc(s, q, d):
         c, i, sub = split(q.get('p'))
         if not (c in PUBLIC or sub or (c == 'mievegiNotice' and (i == 'public' or s.link())) or s.admin()): raise No(403, 'permission-denied')

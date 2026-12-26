@@ -159,6 +159,7 @@ async function loadLinks() {
   if (nt) { S.notices = {}; nt.docs.forEach(d => { S.notices[d.id] = d.data(); }); }
   try { const h = await db.doc('mievegiHidden/map').get(); S.hidden = h.exists ? (h.data().ids || []) : []; } catch (e) {}
   try { const c = await db.doc('mievegiCams/map').get(); S.cams = c.exists ? (c.data().cams || {}) : {}; } catch (e) {}
+  try { S.smtp = (await DEV.call('smtp')).on; } catch (e) { S.smtp = null; }
   try { S.mails = Object.fromEntries((await db.collection('ownerMail').get()).docs.map(d => [d.id, d.data().mail])); } catch (e) { S.mails = null; }
   camTimes();
   S.links = ls.docs.map(d => ({ key: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
@@ -183,10 +184,20 @@ function mailSec() { if (!S.mails) return '';
   const row = s => { const a = S.mails[s.id] ? null : (S.apps || []).find(a => a.mail && nameKey(a.shop) && nameKey(a.shop) === nameKey(s.name)); return `<div class="rep addf" style="display:flex"><label style="flex:1 1 260px;min-width:0"><b style="color:var(--ink,#222)">${esc(s.name)}</b><input type="email" data-ml="${esc(s.id)}" value="${esc(S.mails[s.id] || (a ? a.mail : ''))}" placeholder="未登録"></label></div>`; };
   return `<section id="mailSec"><h2>止まったときのメールの送り先（${all.length - none.length} / ${all.length}店 登録済み）</h2>
     <p class="note">カメラが止まったとき・直ったときに、お店へ自動で届きます。</p>
+    ${S.smtp === false ? `<div style="margin:10px 0 16px;padding:14px;background:#fff3d6;border:1px solid #e0b95a"><p style="margin:0;font-weight:700">まだ動いていません。送信用パスワードを入れると始まります。</p>
+      <p class="note" style="margin:6px 0 10px"><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="font-weight:700">Googleの画面</a>で16文字を作って、ここに貼り付けてください。</p>
+      <input id="smtpPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="送信用パスワード" placeholder="16文字を貼り付け" style="width:100%;max-width:340px;min-height:48px;font-size:16px;padding:0 12px;border:1px solid #b9b2a4">
+      <div class="btns" style="margin-top:10px"><button class="btn solid" data-smtp="1">入れて始める</button></div></div>` : ''}
+    ${S.smtpMsg ? `<p class="note" role="status" style="margin:8px 0;padding:10px 12px;background:#eef6ea;color:#1f5a32;font-weight:700">${esc(S.smtpMsg)}</p>` : ''}
     ${none.map(row).join('')}
     ${all.length > none.length ? `<details style="margin-top:10px"${S.mailOpen ? ' open' : ''} id="mailDone"><summary style="cursor:pointer;min-height:44px;font-weight:700">登録済みのお店</summary>${all.filter(s => S.mails[s.id]).map(row).join('')}</details>` : ''}
     <div class="btns" style="margin-top:12px"><button class="btn solid" data-mail="all">まとめて保存する</button></div>
     ${S.mailMsg ? `<p class="note" role="status" style="margin-top:8px;font-weight:700">${esc(S.mailMsg)}</p>` : ''}</section>`; }
+async function onSmtp(t) { const el = document.getElementById('smtpPw'), v = el.value; if (!v.trim()) { el.focus(); return; }
+  t.disabled = true; t.textContent = '確かめています…';
+  try { await DEV.call('smtp', { pass: v }); S.smtp = true; S.smtpMsg = '自動メールが始まりました。確認のメールを info@veggiejapan.com に送りました。'; }
+  catch (e) { S.smtpMsg = ({ 'bad-pass': '16文字の英字ではないようです。もう一度コピーして貼り付けてください。', wrong: 'Googleに断られました。info@veggiejapan.com で作った16文字か確かめてください。', 'too-many': '回数が多すぎます。1時間ほど待ってください。' })[e.code] || 'つながりませんでした。少し待って、もう一度押してください。（' + e.code + '）'; }
+  render(); const m = document.getElementById('mailSec'); if (m) m.scrollIntoView({ block: 'start' }); }
 async function onMail(t) { const ins = [...document.querySelectorAll('#mailSec [data-ml]')], chg = ins.map(i => ({ i, id: i.dataset.ml, v: i.value.trim() })).filter(x => x.v !== (S.mails[x.id] || '')), bad = chg.filter(x => x.v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.v)), nm = id => (mailShops().find(s => s.id === id) || {}).name || id, d = document.getElementById('mailDone');
   if (bad.length) { alert('メールアドレスの形を確かめてください：' + bad.map(x => nm(x.id)).join('、')); bad[0].i.focus(); return; }
   if (!chg.length) return;
@@ -242,6 +253,7 @@ function watch() {
 app.addEventListener('click', async e => {
   const t = e.target;
   if (t.dataset && t.dataset.news) { onNews(t); return; }
+  if (t.dataset && t.dataset.smtp) { onSmtp(t); return; }
   if (t.dataset && t.dataset.mail) { onMail(t); return; }
   if (t.dataset && t.dataset.draft) { const a = (S.apps || []).find(x => x.id === t.dataset.draft); if (!a) return;
     const m = /^(東京都|北海道|(?:京都|大阪)府|.{2,3}県)?\s*((?:.+?郡.+?[町村])|(?:.+?市.+?区)|(?:.+?[市区町村]))?\s*(.*)$/.exec(a.area || '') || [];
