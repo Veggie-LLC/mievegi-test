@@ -222,6 +222,9 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
 @media(min-width:760px){.lp-seen{gap:40px;padding:22px 26px}.lp-seen-n b{font-size:68px}.lp-seen-g .bars{height:120px}.lp-seen2{grid-template-columns:1fr 1fr}}
 .lp-feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:760px){.lp-feat{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .lp-feat>div{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:12px;background:var(--kraft)}.lp-feat .lp-ic{flex:none}.lp-feat b{font-size:13px;line-height:1.35}
+.lp2v{position:relative;margin-bottom:12px}.lp2v video{display:block;width:100%;height:auto;aspect-ratio:18/25;background:#0f4426}
+.lp2v button{position:absolute;right:0;top:0;min-height:44px;padding:0 16px;border:0;border-radius:0;background:var(--red);color:#fff;font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+@media (min-width:900px){.lp2w{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:stretch}.lp2v{margin:0}.lp2w .lp3{grid-template-columns:1fr}}
 .lp-livelink{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--leaf);font-weight:700;text-decoration:none}
 .lp-q{margin-bottom:10px}.lp-q p{margin:0 0 6px;font-weight:700}
 .lp-qbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1282,10 +1285,13 @@ function mievegiView() {
     </div></section>
 
   <section class="sec" id="three"><h2 class="lp-h">1台で、3つの役割</h2>
+    <div class="lp2w">
+    <div class="lp2v"><video id="v2w" src="img/cam/2way.mp4" poster="img/cam/2way.jpg" width="720" height="1000" muted loop playsinline preload="none" aria-label="見えベジカムの紹介動画。昼は売場をスマホに公開し、夜は防犯カメラとして録画する"></video><button type="button" id="v2s" aria-pressed="false">音を出す</button></div>
     <div class="lp3">
       <div class="lp3c c1"><span class="lp3t">集客</span><span class="lp-ic">${ico('tag', 30)}</span><b>「見てから来る」お客さんに</b><p>「新入荷」の札で呼んで、♡で常連に。</p></div>
       <div class="lp3c c2"><span class="lp3t">分析</span><span class="lp-ic">${ico('chart', 30)}</span><b>売場が数字でわかる</b><p>見られた回数と、よく見られる曜日。</p></div>
       <div class="lp3c c3"><span class="lp3t">安心</span><span class="lp-ic">${ico('shield', 30)}</span><b>AIモザイク＋防犯録画</b><p>配信は顔に自動でモザイク。SDカードを入れれば防犯カメラにも。</p></div>
+    </div>
     </div>
     <a class="lp-livelink" href="https://www.instagram.com/mievegi/" target="_blank" rel="noopener">動画で見る（Instagram）→</a></section>
 
@@ -1415,6 +1421,13 @@ function mievegiView() {
     if (a2) { a2.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a2)); pick(a2.dataset.q2 === 'wide' ? 2 : 1); }
     if (pk) { document.getElementById('mdl').value = CAM_MODELS[+pk.dataset.pick].name; document.getElementById('apply').scrollIntoView({ behavior: 'smooth' }); }
   });
+  // 紹介動画：見えているあいだだけ音なしで再生し、ボタンで音を出す
+  const v2 = document.getElementById('v2w'), v2b = document.getElementById('v2s');
+  const v2t = () => { v2b.textContent = v2.muted ? '音を出す' : '音を消す'; v2b.setAttribute('aria-pressed', !v2.muted); };
+  v2.muted = true;
+  v2b.addEventListener('click', () => { v2.muted = !v2.muted; if (!v2.muted) v2.currentTime = 0; v2.play().catch(() => {}); v2t(); });
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) v2.controls = true;
+  else new IntersectionObserver(([en]) => { if (en.isIntersecting) v2.play().catch(() => {}); else { v2.pause(); v2.muted = true; v2t(); } }, { threshold: .35 }).observe(v2);
   // 申し込み欄が見えているときは、下の固定ボタンを隠す
   // 下の固定ボタン：最初の画面と申し込み欄が見えているあいだは隠す
   const st = document.getElementById('sticky'), seen = { hero: true, apply: false };
