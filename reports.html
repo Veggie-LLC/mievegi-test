@@ -223,7 +223,14 @@ ${linkUrl(l.key)}
 
 営業時間や「入荷しました」などのひとことを、このページから出せます。営業時間は、今のうちに確かめておいていただけると助かります。
 
-このリンクを知っている人はだれでも直せてしまうので、お店の方だけでお使いください。わからないことは、このままお気軽にお返事ください。`;
+このリンクを知っている人はだれでも直せてしまうので、お店の方だけでお使いください。
+
+▼困ったときはLINEへ（友だち追加）
+https://line.me/R/ti/p/%40351cyebe
+
+カメラが映らないときの直し方が、メニューからすぐ見られます。ご相談も、このLINEにそのまま送ってください。友だち追加のあと、お店の名前を一言いただけると助かります。
+
+LINEをお使いでない方は、このままお返事ください。`;
 const mailHref = (s, l) => `mailto:?subject=${encodeURIComponent('【見えベジ】1月5日に新しくなります（お店専用ページのご案内）')}&body=${encodeURIComponent(newsText(s, l) + '\n\nVeggie株式会社　阿部')}`;
 function newsSec() { const C = S.camStores || []; if (!C.length) return '';
   const none = C.filter(s => !linkOf(s.id)), sent = C.filter(s => (linkOf(s.id) || {}).sentAt);
