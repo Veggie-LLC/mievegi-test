@@ -9,14 +9,15 @@ cat > /opt/mievegi-api/api.py <<'PY'
 # 見えベジの保存係：店主さんの編集・申し込み・カメラの報告・見られた回数を、このサーバーに保存する（Firebase の代わり）
 #  ・お店の方は「専用リンクの鍵」で、自分のお店の分だけ書ける。運営は合言葉（パスワード）でログインする
 #  ・みんなが見る分（ひとこと・札・お知らせなど）は、1つのファイル site.json にまとめて出す
-import os, re, ssl, sys, json, time, hmac, html, sqlite3, hashlib, secrets, smtplib, threading, unicodedata, urllib.request, urllib.parse
+import os, re, ssl, sys, json, time, hmac, html, sqlite3, hashlib, secrets, smtplib, threading, unicodedata, urllib.request, urllib.parse, urllib.error
 from email.message import EmailMessage
 from datetime import datetime, timezone, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 E = os.environ.get; JST = timezone(timedelta(hours=9))
 HOME = E('MA_HOME', '/var/lib/mievegi-api'); PUB = E('MA_PUB', '/var/www/mievegi/cam/site'); BASE = E('MA_BASE', '/var/www/mievegi/cam/data'); OLDV = E('MA_OLDV', '/opt/mievegi-views')
-PORT = int(E('MA_PORT', '8787')); DB = os.path.join(HOME, 'mievegi.db'); SMTPF = os.path.join(HOME, 'smtp.json'); SSLC = lambda: ssl.create_default_context(cafile=E('MA_CA'))
+PORT = int(E('MA_PORT', '8787')); DB = os.path.join(HOME, 'mievegi.db'); SMTPF = os.path.join(HOME, 'smtp.json'); LINEF = os.path.join(HOME, 'line.json'); LINE = E('MA_LINE', 'https://api.line.me/oauth2/v2.1/'); SSLC = lambda: ssl.create_default_context(cafile=E('MA_CA'))
 DEMO = '2a9rnQ2yOG6uypxIOwax'; SAMPLE = '3go4jGCbB2bKiKDn62RB'
+BACK = {'https://mievegi.com/owner.html', 'https://veggie-llc.github.io/mievegi-test/owner.html'}   # LINEから戻ってきてよいページ
 ID = re.compile(r'[A-Za-z0-9_-]{1,64}'); SID = re.compile(r'[A-Za-z0-9]{15,40}')
 SLOTS = {'p%d' % i for i in range(10)} | {'face'}
 PUBLIC = {'mievegiProfile', 'mievegiTags', 'mievegiStatus', 'mievegiHidden', 'mievegiCams', 'directSales'}   # だれでも読める
@@ -205,6 +206,48 @@ class H(BaseHTTPRequestHandler):
         try: open(SMTPF + '.t', 'w').write(json.dumps({'user': u, 'pass': p})); os.replace(SMTPF + '.t', SMTPF)
         finally: os.umask(o)
         return {'on': True}
+    # ---- お店の方のLINEログイン
+    #  ・最初の1回だけ専用リンクから「LINEでつなぐ」を押すと、そのLINEとお店が結びつく。次からはLINEだけで入れる
+    #  ・結びつきは「どの専用リンクから来たか」で覚える。そのリンクを無効にすると、LINEからも入れなくなる
+    #  ・LINEの名前・写真・メールは受け取らない（番号だけ）
+    def GET_line(s, q, d):
+        try: return {'id': json.load(open(LINEF))['id']}
+        except (OSError, ValueError, KeyError): return {'id': ''}
+    def POST_linecfg(s, q, d):   # 運営が、LINEログインのチャネルIDと秘密の鍵を入れる
+        if not s.admin(): raise No(403, 'permission-denied')
+        i, k = (re.sub(r'\s', '', unicodedata.normalize('NFKC', str(d.get(x) or ''))) for x in ('id', 'secret'))
+        if d.get('off') is True:
+            if os.path.exists(LINEF): os.remove(LINEF)
+            return {'id': ''}
+        if not re.fullmatch(r'\d{8,12}', i) or not re.fullmatch(r'[0-9a-f]{32}', k): raise No(400, 'bad-line')
+        o = os.umask(0o077)
+        try: open(LINEF + '.t', 'w').write(json.dumps({'id': i, 'secret': k})); os.replace(LINEF + '.t', LINEF)
+        finally: os.umask(o)
+        return {'id': i}
+    def POST_line(s, q, d):
+        limit('line', s.ip(), 30, 600)
+        try: cf = json.load(open(LINEF))
+        except (OSError, ValueError): raise No(409, 'no-line')
+        code, ver, nonce, back = (str(d.get(x) or '')[:600] for x in ('code', 'verifier', 'nonce', 'back'))
+        if back not in BACK or not code or not re.fullmatch(r'[A-Za-z0-9_-]{43,128}', ver) or not re.fullmatch(r'[A-Za-z0-9_-]{20,64}', nonce): raise No(400, 'bad-request')
+        def ask(p, o):
+            try: return json.loads(urllib.request.urlopen(urllib.request.Request(LINE + p, urllib.parse.urlencode(o).encode()), timeout=15, context=SSLC() if LINE.startswith('https') else None).read(200000))
+            except urllib.error.HTTPError as e: print('line', p, e.code, flush=True); raise No(401, 'line-ng')
+            except OSError as e: print('line', p, type(e).__name__, flush=True); raise No(502, 'line-off')
+        tk = ask('token', {'grant_type': 'authorization_code', 'code': code, 'redirect_uri': back, 'client_id': cf['id'], 'client_secret': cf['secret'], 'code_verifier': ver})
+        v = ask('verify', {'id_token': tk.get('id_token') or '', 'client_id': cf['id'], 'nonce': nonce})
+        if v.get('aud') != cf['id'] or v.get('nonce') != nonce or not re.fullmatch(r'U[0-9a-f]{32}', str(v.get('sub'))): raise No(401, 'line-ng')
+        i = hashlib.sha256(('line:' + v['sub']).encode()).hexdigest(); key = str(d.get('key') or '')
+        with L:
+            u = rd('ownerLine', i) or {'keys': []}
+            if key:
+                l = rd('ownerLinks', key) if re.fullmatch(r'[A-Za-z0-9_-]{20,64}', key) else None
+                if not l or l.get('active') is not True: limit('badkey', s.ip(), 60, 600); raise No(403, 'permission-denied')
+                if l['directSaleId'] == DEMO: raise No(403, 'permission-denied')
+                if key not in u['keys']: u['keys'] = (u['keys'] + [key])[-30:]
+            got = [(k, rd('ownerLinks', k)) for k in u['keys']]; got = [(k, l) for k, l in got if l and l.get('active') is True]
+            if u['keys']: wr('ownerLine', i, {'keys': [k for k, _ in got], 'at': {'$t': now()}})
+        return {'shops': [{'id': l['directSaleId'], 'name': l.get('storeName', ''), 'key': k} for k, l in got]}
     def GET_doc(s, q, d):
         c, i, sub = split(q.get('p'))
         if not (c in PUBLIC or sub or (c == 'mievegiNotice' and (i == 'public' or s.link())) or s.admin()): raise No(403, 'permission-denied')
