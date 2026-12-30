@@ -338,7 +338,7 @@ function render() {
   if (!S.ready) { app.innerHTML = '<p class="note">読み込み中…</p>'; return; }
   if (S.err) {
     document.getElementById('storeName').textContent = '';
-    app.innerHTML = `<h2>このリンクは使えません</h2><p>${esc(S.err)}</p><p class="note">お手数ですが、Veggie株式会社（見えベジ）にご連絡ください。新しいリンクをお送りします。</p>`;
+    app.innerHTML = `<h2>このリンクは使えません</h2><p>${esc(S.err)}</p><p class="note">お手数ですが、見えベジにLINEでご連絡ください。新しいリンクをお送りします。</p>${lineBtn()}`;
     return;
   }
   const ds = S.ds, on = !!(S.st && S.st.maintenance);
@@ -368,6 +368,7 @@ function render() {
       body += on
         ? `<button class="big solid" id="fixed" ${S.busy ? 'disabled' : ''}>直った（カメラの映像に戻す）</button>`
         : `<button class="big alert" id="open">カメラが映らないとき</button>`;
+      body += lineBtn();
       body += sayView();
       body += `<section style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>今日の営業</h2>` + (closedToday()
@@ -428,11 +429,14 @@ function render() {
       <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="saveMail" ${S.busy ? 'disabled' : ''}>アドレスを保存する</button></section>`}
     <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
       <p class="note">このページのアドレスは、直売所の方だけにお送りしています。スマホのホーム画面に追加しておくと便利です。</p>
-      <p class="note" style="margin-top:8px">店名や住所などを変えたいときは、Veggieにご連絡ください。</p>
+      <p class="note" style="margin:8px 0">店名や住所などを変えたいときも、LINEでどうぞ。</p>${lineBtn()}
     </div>` : '') + (S.mode === 'view' ? `
     <nav class="tabbar" aria-label="画面の切り替え">${tabs.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k ? 'page' : 'false'}" style="position:relative">
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg><span>${l}</span>${dot(k)}</button>`).join('')}</nav>` : '');
 }
+
+// 見えベジのLINEを開く。どのお店かわかるように、お店の名前を入力欄に入れておく（送るのはご本人）
+const lineBtn = () => `<a class="big" style="display:flex;align-items:center;justify-content:center;background:#06c755;color:#fff;text-decoration:none" href="https://line.me/R/oaMessage/%40351cyebe/?${encodeURIComponent((S.ds && S.ds.name || S.link && S.link.storeName || '直売所') + 'です。\n')}" target="_blank" rel="noopener">LINEで相談する</a>`;
 
 async function loadState() {
   const id = S.link.directSaleId;
