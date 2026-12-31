@@ -423,7 +423,7 @@ function render() {
       <p class="note" style="margin:0">曜日ごとの営業時間と、カメラを開店の何分前から見せるかを変えられます。お店のページと見えベジの売場の画面に出ます。</p>
       <button class="big ghost" style="border:1.5px solid var(--ink);color:var(--ink)" id="openHours">営業時間とカメラの時間を変える</button></section>
     ${S.lineId && S.link.directSaleId !== '2a9rnQ2yOG6uypxIOwax' ? `<section style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
-      <h2>LINEでログイン</h2>${lineOn() ? '<p class="note" style="color:var(--green);font-weight:700">このお店とLINEがつながっています。</p>' : lineBtn('LINEでつなぐ') + '<p class="note">一度つなぐと、専用リンクをなくしても、LINEで入れます。</p>'}</section>` : ''}
+      <h2>LINEでログイン</h2>${lineOn() ? '<p class="note" style="color:var(--green);font-weight:700">このお店とLINEがつながっています。</p>' : loginBtn('LINEでつなぐ') + '<p class="note">一度つなぐと、専用リンクをなくしても、LINEで入れます。</p>'}</section>` : ''}
     ${S.mail == null ? '' : `<section style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px">
       <h2>お知らせメール</h2>
       <p class="note" style="margin:0">カメラが止まったとき、このアドレスに自動でお知らせします。</p>
@@ -462,7 +462,7 @@ async function act(fn, ok) {
 const LINE_ID = DEV.call('line').then(r => r.id || '').catch(() => '');
 const BACK = location.origin + location.pathname;
 const rnd = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(36)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const lineBtn = t => `<button class="big" data-line="1" style="border:0;background:#06C755;color:#fff">${t}</button>`;
+const loginBtn = t => `<button class="big" data-line="1" style="border:0;background:#06C755;color:#fff">${t}</button>`;
 async function lineGo() {
   const o = { state: rnd().replace(/[-_]/g, 'x'), nonce: rnd(), verifier: rnd(), key: KEY, at: Date.now() };
   localStorage.setItem('mvLineTry', JSON.stringify(o));
@@ -471,7 +471,7 @@ async function lineGo() {
 }
 const lineScreen = (msg, shops) => { S.ready = true; document.getElementById('storeName').textContent = '';
   app.innerHTML = `<h2>${shops ? 'お店を選んでください' : 'お店の方のログイン'}</h2>${msg ? `<div class="box warn"><p>${esc(msg)}</p></div>` : ''}
-    ${shops ? shops.map(x => `<a class="big solid" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(BACK)}#k=${esc(x.key)}" data-shop="1">${esc(x.name)}</a>`).join('') : lineBtn('LINEでログイン') + '<p class="note">はじめての方は、お送りした専用リンクを開いて「LINEでつなぐ」を押してください。次からは、ここから入れます。</p>'}`; };
+    ${shops ? shops.map(x => `<a class="big solid" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(BACK)}#k=${esc(x.key)}" data-shop="1">${esc(x.name)}</a>`).join('') : loginBtn('LINEでログイン') + '<p class="note">はじめての方は、お送りした専用リンクを開いて「LINEでつなぐ」を押してください。次からは、ここから入れます。</p>'}`; };
 const open1 = k => { location.replace(BACK + '#k=' + k); location.reload(); };
 async function lineStart() {
   const q = new URLSearchParams(location.search);
