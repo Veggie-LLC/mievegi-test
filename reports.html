@@ -143,6 +143,12 @@ function render() {
         <p class="note" style="word-break:break-all">${esc(linkUrl(l.key))}</p><p class="note">${fmt(l.createdAt)} 発行</p></div>
         <div class="btns">${l.active ? `<a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(linkUrl(l.key))}" target="_blank" rel="noopener">開く</a><button class="btn line" data-copy="${esc(l.key)}">コピー</button><button class="btn line" data-revoke="${esc(l.key)}">無効にする</button>` : ''}</div></div>`).join('')}
     </section>
+    <section><h2>お店の方のLINEログイン</h2>
+      ${S.lineId ? `<p class="note" style="color:#1f5a32;font-weight:700">動いています（チャネルID：${esc(S.lineId)}）</p><div class="btns" style="margin-top:8px"><button class="btn line" data-lineoff="1">止める</button></div>`
+        : `<p class="note" style="margin-bottom:8px">LINE Developers の「LINEログイン」チャネルの2つを入れると始まります。入れるまで、お店の方の画面には何も出ません。</p>
+      <div class="addf"><label>チャネルID<input id="lnId" inputmode="numeric" autocomplete="off" placeholder="10けたの数字"></label><label>チャネルシークレット<input id="lnSec" type="password" autocomplete="off" placeholder="32文字を貼り付け"></label></div>
+      <button class="btn solid" data-lineon="1" style="margin-top:8px">入れて始める</button>`}
+      ${S.lineMsg ? `<p class="note" role="status" style="margin-top:8px;font-weight:700">${esc(S.lineMsg)}</p>` : ''}</section>
     <section><h2>解決済み（最近20件）</h2>${S.reports.filter(r => r.status === 'done').slice(0, 20).map(repHtml).join('') || '<p class="note">ありません。</p>'}</section>
     <p class="note">ログイン中：${esc(S.user.email)}　<button class="btn line" id="logout">ログアウト</button></p>`;
 }
@@ -159,6 +165,7 @@ async function loadLinks() {
   if (nt) { S.notices = {}; nt.docs.forEach(d => { S.notices[d.id] = d.data(); }); }
   try { const h = await db.doc('mievegiHidden/map').get(); S.hidden = h.exists ? (h.data().ids || []) : []; } catch (e) {}
   try { const c = await db.doc('mievegiCams/map').get(); S.cams = c.exists ? (c.data().cams || {}) : {}; } catch (e) {}
+  try { S.lineId = (await DEV.call('line')).id; } catch (e) { S.lineId = ''; }
   try { S.smtp = (await DEV.call('smtp')).on; } catch (e) { S.smtp = null; }
   try { S.mails = Object.fromEntries((await db.collection('ownerMail').get()).docs.map(d => [d.id, d.data().mail])); } catch (e) { S.mails = null; }
   camTimes();
@@ -362,6 +369,10 @@ app.addEventListener('click', async e => {
     catch (err) { S.msg = '解除できませんでした。（' + err.code + '）'; render(); }
   }
 });
+app.addEventListener('click', async e => { const t = e.target.closest('[data-lineon],[data-lineoff]'); if (!t) return; const off = !!t.dataset.lineoff;
+  if (off && !confirm('LINEログインを止めますか？（専用リンクはそのまま使えます）')) return;
+  try { const r = await DEV.call('linecfg', off ? { off: true } : { id: document.getElementById('lnId').value, secret: document.getElementById('lnSec').value }); S.lineId = r.id; S.lineMsg = off ? '止めました。' : '始まりました。'; }
+  catch (x) { S.lineMsg = x.code === 'bad-line' ? 'チャネルIDかシークレットの形が違います。' : '保存できませんでした。（' + x.code + '）'; } render(); });
 app.addEventListener('submit', e => { if (e.target.id !== 'loginF') return; e.preventDefault(); const W = { wrong: 'パスワードが違います。', 'too-many': '回数が多すぎます。15分ほど待ってください。', 'no-password': 'パスワードがまだ決まっていません。', offline: 'サーバーにつながりません。' };
   DEV.login(document.getElementById('pw').value).catch(err => { S.msg = W[err.code] || 'ログインできませんでした。（' + err.code + '）'; render(); }); });
 auth.onAuthStateChanged(async u => {
